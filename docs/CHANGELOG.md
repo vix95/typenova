@@ -2,6 +2,17 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.170] - 2026-11-28
+
+### Added
+
+- **The order of the project folders can be changed** in a tree with several of them: by dragging the row of a folder (only the folders are shown during the drag, a line marks the place, Escape gives up), with Alt+Up / Alt+Down on the row (with Shift to the very top / bottom) and from its context menu. The order is remembered.
+
+### Fixed
+
+- **The chosen entry of a dropdown did not reach the right edge of the list** (for example the repository in Git history): space for a scrollbar was kept even without one.
+- **Dragging or cutting a project folder could move it on disk** into another folder of the tree. A project folder is no longer moved from the tree.
+
 ## [0.5.169] - 2026-11-28
 
 ### Fixed

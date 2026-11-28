@@ -802,7 +802,7 @@ html[data-theme="contrast"] .outline-row .outline-item.active {
   position: fixed; z-index: 2147483000; display: flex; flex-direction: column; gap: 2px; min-width: 120px;
   max-width: calc(100vw - 16px); max-height: 280px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
   padding: 5px; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-panel);
-  color: var(--ui-text); box-shadow: var(--ui-shadow-popover); scrollbar-gutter: stable; outline: none;
+  color: var(--ui-text); box-shadow: var(--ui-shadow-popover); outline: none;
 }
 .tn-select-menu[hidden] { display: none !important; }
 .tn-select-option {

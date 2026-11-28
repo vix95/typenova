@@ -7,9 +7,12 @@ import { performTreeMoveOrCopy, projectTreeState, setTreeClipboard } from "./pro
 import { handleTreeContextAction, showTreeContextMenu, treeContextMenuElement } from "./tree-context-menu";
 import { showToast } from "../ui/toast";
 import { hasSingleProjectRoot, projectRootFor } from "./project-roots";
+import { beginRootDrag, dropRoot, endRootDrag, moveRoot, paintRootDrop, type RootMove } from "./root-order";
 
 type PointerDragState = {
   pointerId: number; path: string; isDirectory: boolean; row: HTMLElement;
+  /** The row of a project folder: dragging it changes the order of the folders and never moves anything on disk. */
+  isRoot: boolean;
   startX: number; startY: number; active: boolean;
 };
 type TreeDropTarget = { path: string; row: HTMLElement | null; container: HTMLElement | null; valid: boolean; insideProject: boolean };
@@ -17,6 +20,7 @@ type TreeDropTarget = { path: string; row: HTMLElement | null; container: HTMLEl
 const clearDropTargets = () => document.querySelectorAll(".tree-drop-target, .tree-drop-container-target").forEach(element => element.classList.remove("tree-drop-target", "tree-drop-container-target"));
 const clearPointerDragVisuals = () => {
   clearDropTargets();
+  endRootDrag();
   document.body.classList.remove("tree-pointer-dragging");
   document.querySelectorAll(".tree-dragging").forEach(element => element.classList.remove("tree-dragging"));
 };
@@ -83,8 +87,10 @@ function installPointerDrag(files: HTMLElement, head: HTMLElement | null): void 
     const state = pointerDrag;
     if (!state || event.pointerId !== state.pointerId) return;
     const wasDragging = state.active;
-    const target = wasDragging && !cancelled ? resolveDropTarget(head, event.clientX, event.clientY, state.path, state.isDirectory) : null;
+    const target = wasDragging && !cancelled && !state.isRoot ? resolveDropTarget(head, event.clientX, event.clientY, state.path, state.isDirectory) : null;
     pointerDrag = null;
+    // Before the tree opens up again: the place is read from the rows as they are during the drag.
+    if (wasDragging && !cancelled && state.isRoot) dropRoot(state.path, event.clientX, event.clientY);
     clearPointerDragVisuals();
     if (!wasDragging) return; // A regular click remains a regular click.
 
@@ -107,7 +113,7 @@ function installPointerDrag(files: HTMLElement, head: HTMLElement | null): void 
     if (e.button !== 0 || e.isPrimary === false || !(e.pointerType === "mouse" || e.pointerType === "pen")) return;
     const row = (e.target as Element | null)?.closest<HTMLElement>("#projectFiles .tree-entry");
     if (!row || !row.dataset.filePath) return;
-    pointerDrag = { pointerId: e.pointerId, path: row.dataset.filePath, isDirectory: row.dataset.entryType === "directory", row, startX: e.clientX, startY: e.clientY, active: false };
+    pointerDrag = { pointerId: e.pointerId, path: row.dataset.filePath, isDirectory: row.dataset.entryType === "directory", isRoot: row.dataset.projectRoot === "true", row, startX: e.clientX, startY: e.clientY, active: false };
   }, true);
 
   document.addEventListener("pointermove", event => {
@@ -120,13 +126,24 @@ function installPointerDrag(files: HTMLElement, head: HTMLElement | null): void 
       state.active = true;
       state.row.classList.add("tree-dragging");
       document.body.classList.add("tree-pointer-dragging");
+      if (state.isRoot) beginRootDrag();
     }
     e.preventDefault();
+    if (state.isRoot) { paintRootDrop(state.path, e.clientX, e.clientY); return; }
     paintDropTarget(files, resolveDropTarget(head, e.clientX, e.clientY, state.path, state.isDirectory));
   }, true);
 
   document.addEventListener("pointerup", event => finishPointerDrag(event as PointerEvent), true);
   document.addEventListener("pointercancel", event => finishPointerDrag(event as PointerEvent, true), true);
+  // Escape gives up the drag: the release that follows changes nothing.
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !pointerDrag?.active) return;
+    event.preventDefault(); event.stopPropagation();
+    pointerDrag = null;
+    clearPointerDragVisuals();
+    suppressClickAfterDrag = true;
+    document.addEventListener("pointerup", () => window.setTimeout(() => { suppressClickAfterDrag = false; }, 0), { once: true, capture: true });
+  }, true);
   document.addEventListener("click", event => {
     if (suppressClickAfterDrag) {
       const clickedElement = event.target as Element | null;
@@ -141,12 +158,19 @@ function installPointerDrag(files: HTMLElement, head: HTMLElement | null): void 
   }, true);
 }
 
-/** Ctrl+C / Ctrl+X / Ctrl+V / Delete on the focused tree row, and Escape closing the context menu. */
+/** Ctrl+C / Ctrl+X / Ctrl+V / Delete on the focused tree row, Alt+Up / Alt+Down on a project folder, and Escape closing the context menu. */
 function installTreeKeyboardShortcuts(files: HTMLElement): void {
   files.addEventListener("keydown", event => {
     const e = event as KeyboardEvent; const row = (e.target as Element | null)?.closest<HTMLElement>(".tree-entry"); if (!row?.dataset.filePath) return;
     projectTreeState.keyboardActive = true; projectTreeState.lastTarget = { path: row.dataset.filePath, isDirectory: row.dataset.entryType === "directory", isRoot: false };
     const type = row.dataset.entryType; const path = row.dataset.filePath; const modifier = e.ctrlKey || e.metaKey;
+    // Alt+Up / Alt+Down (with Shift to the very top / bottom) changes the order of the project folders.
+    if (row.dataset.projectRoot === "true" && e.altKey && !modifier && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      e.preventDefault(); e.stopPropagation();
+      const move: RootMove = e.key === "ArrowUp" ? (e.shiftKey ? "top" : "up") : (e.shiftKey ? "bottom" : "down");
+      void moveRoot(path, move);
+      return;
+    }
     if (modifier && !e.altKey) {
       if (e.key.toLowerCase() === "c") { e.preventDefault(); setTreeClipboard(path, "copy", type === "directory"); return; }
       if (e.key.toLowerCase() === "x") { e.preventDefault(); setTreeClipboard(path, "cut", type === "directory"); return; }

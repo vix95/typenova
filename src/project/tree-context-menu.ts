@@ -23,6 +23,7 @@ import { buildGraph } from "../graph-ui/indexing";
 import { langText } from "../i18n/language";
 import { isFilesystemScopeError, markTreeClipboardState, performTreeMoveOrCopy, performTreeRename, projectTreeController, projectTreeState, setTreeClipboard } from "./project-tree-ops";
 import { addProjectFolder, openProject, removeProjectFolder, renderProjectTree } from "./project-tree-view";
+import { canMoveRoot, moveRoot, type RootMove } from "./root-order";
 import { isOpenProjectRoot, projectRootFor } from "./project-roots";
 import { refreshProjectTree } from "./project-tree-sync";
 import { appAlert, appConfirm } from "../ui/dialogs";
@@ -37,6 +38,14 @@ export function treeContextMenuElement() {
   document.body.append(menu);
   return menu;
 }
+/** The entries that change the order of the folders of a tree with several of them. */
+const ROOT_MOVES: readonly (readonly [RootMove, string, string, string])[] = [
+  ["up", "Przenieś wyżej", "Move up", "Alt+↑"],
+  ["down", "Przenieś niżej", "Move down", "Alt+↓"],
+  ["top", "Przenieś na górę", "Move to the top", "Alt+Shift+↑"],
+  ["bottom", "Przenieś na dół", "Move to the bottom", "Alt+Shift+↓"],
+];
+
 export function showTreeContextMenu(event: MouseEvent, row: HTMLElement | null, isRoot = false) {
   event.preventDefault(); event.stopPropagation();
   const menu = treeContextMenuElement();
@@ -78,6 +87,10 @@ export function showTreeContextMenu(event: MouseEvent, row: HTMLElement | null, 
     // Files copied in the system file manager can be pasted too; whether there are any is only known asynchronously.
     if (paste.disabled) void systemClipboardFiles().then(files => { if (files.names.length && menu && !menu.hidden) paste.disabled = false; });
     if (!isRoot) { const hr = document.createElement("hr"); menu.append(hr); add(langText("Usuń", "Delete"), "delete", { danger: true, shortcut: "Delete" }); }
+    if (rootRow) {
+      const hr = document.createElement("hr"); menu.append(hr);
+      for (const [move, pl, en, shortcut] of ROOT_MOVES) add(langText(pl, en), `root-${move}`, { disabled: !canMoveRoot(path, move), shortcut });
+    }
     if (rootRow) { const hr = document.createElement("hr"); menu.append(hr); add(langText("Usuń folder z drzewa", "Remove folder from tree"), "remove-root"); }
     { const hr = document.createElement("hr"); menu.append(hr); add(langText("Pokaż w eksploratorze", "Show in file explorer"), "reveal"); add(langText("Kopiuj pełną ścieżkę", "Copy full path"), "copy-path"); }
   }
@@ -293,7 +306,9 @@ export async function handleTreeContextAction(action: string) {
   const { path, isDirectory, isRoot } = target;
   const destinationFolder = isRoot ? path : (isDirectory ? path : parentPath(path));
   try {
+    const rootMove = ROOT_MOVES.find(([move]) => action === `root-${move}`)?.[0];
     if (action === "remove-root") await removeProjectFolder(path);
+    else if (rootMove) await moveRoot(path, rootMove);
     else if (action === "open" && !isRoot) await openProjectTreeEntry(path, isDirectory);
     else if (action === "data-view" && !isRoot) await openInDataViewer(path);
     else if (action === "ai-summary" && isDirectory) runFolderTask("summary", path);

@@ -53,3 +53,18 @@ export function parseStoredProjectRoots(raw: string | null, legacyRoot: string |
   for (const root of roots) if (!isProjectRoot(result, root)) result.push(root);
   return result;
 }
+
+/** The list with one folder moved to `index` (its place in the new list; out-of-range places are the ends). The same order when the folder is not in the list. */
+export function moveProjectRoot(roots: readonly string[], path: string, index: number): string[] {
+  const target = normalizedFsPath(path);
+  const moved = roots.find(root => normalizedFsPath(root) === target);
+  if (moved === undefined) return [...roots];
+  const others = removeProjectRoot(roots, path);
+  others.splice(Math.max(0, Math.min(index, others.length)), 0, moved);
+  return others;
+}
+
+/** The place a folder dropped at a height takes in the list: before the first of the others whose middle lies below the pointer. `middles` are those of every folder, in order. */
+export function dropIndex(middles: readonly number[], from: number, pointerY: number): number {
+  return middles.filter((middle, index) => index !== from && middle < pointerY).length;
+}
