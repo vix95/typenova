@@ -1,6 +1,6 @@
 # TODO
 
-Work that follows from the product roadmap (`docs/PRODUCT-AUDIT-AND-ROADMAP.md`, branch `docs/typenova-product-roadmap`), compared with the code of 0.5.168 (commit 5262124) on 2026-11-26. The comparison read the code; nothing was run or measured for it, so check an item again before starting it.
+Work that follows from the product roadmap ([`docs/PRODUCT-AUDIT-AND-ROADMAP.md`](docs/PRODUCT-AUDIT-AND-ROADMAP.md)), compared with the code of 0.5.168 (commit 5262124) on 2026-11-26. The comparison read the code; nothing was run or measured for it, so check an item again before starting it.
 
 Size: **S** small, **M** medium, **L** large. Items are in the proposed order. Tick an item when it is done, tested in the running program and described in `docs/CHANGELOG.md`.
 
