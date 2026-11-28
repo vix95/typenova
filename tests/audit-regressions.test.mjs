@@ -546,3 +546,24 @@ test("a companion never overwrites a file at its new place, and a folder takes n
   await controller.renameEntry("/project/webpack", "bundler", true);
   assert.ok(files.has("/project/webpack.config.json") && !files.has("/project/bundler.config.json"));
 });
+
+test("a project folder changes its place in the list, and a place out of range is an end of it", async () => {
+  const { moveProjectRoot, dropIndex } = await import("../.test-build/filesystem/project-roots.js");
+  const roots = ["C:/a", "C:/b", "C:/c", "C:/d"];
+  assert.deepEqual(moveProjectRoot(roots, "C:/d", 0), ["C:/d", "C:/a", "C:/b", "C:/c"]);
+  assert.deepEqual(moveProjectRoot(roots, "C:/a", 99), ["C:/b", "C:/c", "C:/d", "C:/a"]);
+  assert.deepEqual(moveProjectRoot(roots, "C:/b", 2), ["C:/a", "C:/c", "C:/b", "C:/d"]);
+  assert.deepEqual(moveProjectRoot(roots, "C:/c", -5), ["C:/c", "C:/a", "C:/b", "C:/d"]);
+  assert.deepEqual(moveProjectRoot(roots, "C:/other", 0), roots);
+  const middles = [10, 30, 50, 70];
+  assert.equal(dropIndex(middles, 3, 0), 0, "the last one dropped above the first");
+  assert.equal(dropIndex(middles, 0, 200), 3, "the first one dropped below the last");
+  assert.equal(dropIndex(middles, 1, 34), 1, "a small move over its own row changes nothing");
+  assert.equal(dropIndex(middles, 0, 40), 1);
+});
+
+test("a project folder cannot be cut and pasted into another folder of the tree", async () => {
+  const { files, controller } = createControllerHarness();
+  await assert.rejects(controller.moveOrCopy("/project", "/project/dest", "cut", true), /cannot remove project root/);
+  assert.ok(files.has("/project/sub/note.md"));
+});

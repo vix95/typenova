@@ -136,6 +136,8 @@ export class ProjectTreeController {
     if (!rootContaining(roots, source) || !rootContaining(roots, destinationFolder)) {
       throw new Error(this.options.getOutsideProjectMessage());
     }
+    // A folder of the tree itself is not moved on disk from here (its copy may be made).
+    if (operation === "cut" && !forceDuplicate && isProjectRoot(roots, source)) throw new Error(this.options.getProjectRootMutationMessage());
     if (isDirectory && pathIsInside(source, destinationFolder)) {
       throw new Error(this.options.getDescendantMoveMessage());
     }

@@ -161,6 +161,15 @@ html[data-theme="contrast"] .brain-node > rect:first-child { stroke-width: 1.7; 
 .tree-entry.tree-cut-pending { opacity: .48; }
 .tree-entry.tree-copy-pending { box-shadow: inset 2px 0 0 var(--ui-accent); }
 .tree-entry.tree-dragging { opacity: .35; }
+/* Changing the order of the project folders (src/project/root-order.ts): only their rows are shown during the drag, with a line at the place of the drop. */
+#projectFiles.tree-root-dragging > div[data-path] { display: none; }
+#projectFiles .tree-root-insert-before::before, #projectFiles .tree-root-insert-after::after { content: ""; position: absolute; left: 4px; right: 4px; height: 3px; border-radius: 2px; background: var(--ui-accent); pointer-events: none; }
+#projectFiles .tree-root-insert-before::before { top: 0; }
+#projectFiles .tree-root-insert-after::after { bottom: 0; }
+/* The row under the pointer is not a place to drop into, so it is not lit. */
+#projectFiles.tree-root-dragging .tree-entry:hover { background: transparent !important; }
+html[data-theme="contrast"] #projectFiles .tree-root-insert-before::before, html[data-theme="contrast"] #projectFiles .tree-root-insert-after::after { height: 5px; }
+@media (forced-colors: active) { #projectFiles .tree-root-insert-before::before, #projectFiles .tree-root-insert-after::after { background: Highlight; } }
 .tree-entry.tree-drop-target, .project-tree-head.tree-drop-target {
   background: color-mix(in srgb, var(--ui-accent) 16%, var(--ui-panel)) !important;
   outline: 1px solid var(--ui-accent) !important;

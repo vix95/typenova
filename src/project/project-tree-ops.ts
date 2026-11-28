@@ -28,7 +28,7 @@ export const projectTreeController = createProjectTreeController({
   getAlreadyExistsMessage: () => langText("Element o tej nazwie już istnieje w folderze docelowym.", "An item with that name already exists in the destination folder."),
   getProjectRequiredMessage: () => langText("Najpierw otwórz projekt.", "Open a project first."),
   getOutsideProjectMessage: () => langText("Operacja musi pozostać w otwartych folderach projektu.", "The operation must stay within the open project folders."),
-  getProjectRootMutationMessage: () => langText("Nie można usunąć katalogu głównego projektu. Użyj „Usuń folder z drzewa”.", "The project root cannot be deleted. Use “Remove folder from tree”."),
+  getProjectRootMutationMessage: () => langText("Folderu projektu nie można stąd przenieść, zmienić mu nazwy ani usunąć. Możesz użyć „Usuń folder z drzewa”.", "A project folder cannot be moved, renamed or deleted from here. You can use “Remove folder from tree”."),
   getDescendantMoveMessage: () => langText("Nie można przenieść folderu do niego samego ani do jego podfolderu.", "A folder cannot be moved into itself or one of its descendants."),
   onPathMoved: (oldPath, newPath) => remapOpenProjectPaths(oldPath, newPath),
 });
