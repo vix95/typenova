@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "TypeNova",
-  "version": "0.5.168",
+  "version": "0.5.169",
   "identifier": "pl.itvix.typenova",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -17,6 +17,7 @@
         "height": 896,
         "minWidth": 900,
         "minHeight": 500,
+        "visible": false,
         "backgroundColor": "#101521"
       }
     ],
