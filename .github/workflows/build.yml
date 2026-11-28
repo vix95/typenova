@@ -46,8 +46,9 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
       - name: Install frontend dependencies
         run: npm install --no-audit --no-fund
+      # The update files are signed only when a release is built (scripts/build-release.ps1): the private key is not available here.
       - name: Build Tauri application
-        run: npm run tauri:build
+        run: npm run tauri:build -- --config src-tauri/tauri.ci.conf.json
       - name: Upload Windows installers
         uses: actions/upload-artifact@v4
         with:
