@@ -1,12 +1,12 @@
 /** Synchronised scrolling between editor and preview, with gesture-ownership locking. */
 import { preview } from "../app/workspace-dom";
 import { registerViewSetup, view } from "./editor-view";
+import { editorScrollFor, previewScrollFor, type ScrollPanes } from "./scroll-map";
 import { updateMinimapViewport } from "./minimap";
 import { updateActiveOutline } from "../outline/outline";
-import { previewContentScrollTop, previewPaddingTop } from "../preview/preview-observers";
 import { cancelQueuedPreviewAnchor } from "../preview/preview-scroll-memory";
 import { previewState } from "../preview/preview-state";
-import { findBlockAtOffset, scheduleVirtualRefresh } from "../preview/virtual-window";
+import { scheduleVirtualRefresh } from "../preview/virtual-window";
 import { installScrollArrows } from "../ui/scroll-arrows";
 
 // Scroll synchronization is locked to the pane the user is actively scrolling.
@@ -15,6 +15,7 @@ import { installScrollArrows } from "../ui/scroll-arrows";
 type ScrollPane = "preview" | "editor";
 export let scrollSyncIdleTimer = 0;
 const SCROLL_SYNC_IDLE_MS = 240;
+const SLIP_PX = 60;
 export const scrollSyncState = {
   syncScroll: (localStorage.getItem("typenova.syncScroll") !== "false") as boolean,
   scrollSyncOwner: null as ScrollPane | null,
@@ -73,43 +74,45 @@ function handleSynchronizedScroll(source: ScrollPane) {
   if (source === "editor") syncPreviewToEditor();
   else syncEditorToPreview();
 }
-function editorLineVerticalRange(startLine: number, endLine: number): { top: number; bottom: number } {
+/** The height in the editor at which a block of the preview starts in the source. A block reaches to the start of the next one, so that the blank lines between them do not stop the preview. */
+function blockTopInEditor(index: number): number {
+  if (index <= 0) return 0;
+  if (index >= previewState.previewBlocks.length) return view.contentHeight - view.documentPadding.top - view.documentPadding.bottom;
   const doc = view.state.doc;
-  const first = doc.line(Math.max(1, Math.min(doc.lines, startLine)));
-  const last = doc.line(Math.max(first.number, Math.min(doc.lines, endLine)));
-  const topInfo = view.lineBlockAt(first.from);
-  const bottomInfo = view.lineBlockAt(last.to);
-  const top = topInfo.top;
-  return { top, bottom: Math.max(top + 1, bottomInfo.bottom) };
+  return view.lineBlockAt(doc.line(Math.max(1, Math.min(doc.lines, previewState.previewBlocks[index].startLine))).from).top;
 }
+function previewAtEditorHeight(y: number): number {
+  const line = view.state.doc.lineAt(view.lineBlockAtHeight(y).from).number;
+  const index = findPreviewBlockForLine(line);
+  const top = blockTopInEditor(index), bottom = Math.max(top + 1, blockTopInEditor(index + 1));
+  const fraction = Math.max(0, Math.min(1, (y - top) / (bottom - top)));
+  const start = previewState.blockOffsets[index] || 0;
+  return start + fraction * Math.max(0, (previewState.blockOffsets[index + 1] ?? start) - start);
+}
+function scrollPanes(): ScrollPanes {
+  const editor = view.scrollDOM;
+  return {
+    editorMax: editor.scrollHeight - editor.clientHeight,
+    previewMax: preview.scrollHeight - preview.clientHeight,
+    editorHeight: view.contentHeight - view.documentPadding.top - view.documentPadding.bottom,
+    previewHeight: previewState.totalPreviewHeight,
+    previewAt: previewAtEditorHeight,
+  };
+}
+let lastEditorTop = 0;
 export function syncPreviewToEditor() {
   if (!scrollSyncState.syncScroll || !previewState.previewVisible || !previewState.previewBlocks.length) return;
-  const rect = view.scrollDOM.getBoundingClientRect();
-  const viewportInset = Math.min(8, rect.height / 2);
-  const pos = view.posAtCoords({ x: rect.left + 8, y: rect.top + viewportInset });
-  if (pos === null) return;
-  const line = view.state.doc.lineAt(pos).number;
-  const index = findPreviewBlockForLine(line), block = previewState.previewBlocks[index];
-  if (!block) return;
-  const editorRange = editorLineVerticalRange(block.startLine, block.endLine);
-  const editorPoint = view.scrollDOM.scrollTop + viewportInset;
-  const editorSpan = Math.max(1, editorRange.bottom - editorRange.top);
-  const fraction = Math.max(0, Math.min(1, (editorPoint - editorRange.top) / editorSpan));
-  const previewHeight = Math.max(1, (previewState.blockOffsets[index + 1] || 0) - (previewState.blockOffsets[index] || 0));
-  // Map continuous vertical progress inside the source block, not the rounded
-  // line number. This avoids a one-line jump whenever a fraction crosses .5.
-  setSyncedScroll("preview", previewPaddingTop() + (previewState.blockOffsets[index] || 0) + fraction * previewHeight);
+  const top = view.scrollDOM.scrollTop, target = previewScrollFor(scrollPanes(), top);
+  // Source that shows as nearly nothing (a list of link targets) lets the preview stand still, never slip back against the direction of the scrolling.
+  const down = top - lastEditorTop, step = target - preview.scrollTop;
+  lastEditorTop = top;
+  if (down * step < 0 && Math.abs(step) < SLIP_PX) return;
+  setSyncedScroll("preview", target);
 }
 function syncEditorToPreview() {
   if (!scrollSyncState.syncScroll || !previewState.previewBlocks.length) return;
-  const offset = previewContentScrollTop();
-  const index = findBlockAtOffset(offset), block = previewState.previewBlocks[index];
-  if (!block) return;
-  const top = previewState.blockOffsets[index] || 0;
-  const height = Math.max(1, (previewState.blockOffsets[index + 1] || top + 1) - top);
-  const fraction = Math.max(0, Math.min(1, (offset - top) / height));
-  const editorRange = editorLineVerticalRange(block.startLine, block.endLine);
-  setSyncedScroll("editor", editorRange.top + fraction * (editorRange.bottom - editorRange.top));
+  setSyncedScroll("editor", editorScrollFor(scrollPanes(), preview.scrollTop));
+  lastEditorTop = view.scrollDOM.scrollTop;
 }
 function isScrollNavigationKey(event: KeyboardEvent): boolean {
   return ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)

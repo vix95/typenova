@@ -1,5 +1,6 @@
 /** Settings dialog controls (theme, auto-save, wrapping, line numbers, minimap, fonts, welcome) and help dialogs. */
 import { installWhatsNew } from "./whats-new";
+import { installEmptyWorkspace } from "../documents/empty-workspace";
 import { installUpdater } from "../updates/updater";
 import { aiEnabled, setAiEnabled } from "../ai/ai-enabled";
 import { followActiveDocument, revealActiveDocument, setFollowActiveDocument } from "../project/reveal-active-document";
@@ -99,6 +100,7 @@ export function initSettingsBindings(): void {
   $("aboutOpen").addEventListener("click", () => ($("aboutDialog") as HTMLDialogElement).showModal());
   $("aboutClose").addEventListener("click", () => ($("aboutDialog") as HTMLDialogElement).close());
   installWhatsNew();
+  installEmptyWorkspace();
   installUpdater();
   $("cheatsheetOpen").addEventListener("click", () => ($("cheatsheetDialog") as HTMLDialogElement).showModal());
   $("helpCheatsheet").addEventListener("click", () => { ($("helpDialog") as HTMLDialogElement).close(); ($("cheatsheetDialog") as HTMLDialogElement).showModal(); });

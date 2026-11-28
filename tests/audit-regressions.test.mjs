@@ -567,3 +567,10 @@ test("a project folder cannot be cut and pasted into another folder of the tree"
   await assert.rejects(controller.moveOrCopy("/project", "/project/dest", "cut", true), /cannot remove project root/);
   assert.ok(files.has("/project/sub/note.md"));
 });
+
+test("a file name is selected without its extension, of any usual length", async () => {
+  const { baseNameLength } = await import("../.test-build/filesystem/file-names.js");
+  const base = name => name.slice(0, baseNameLength(name));
+  for (const [name, expected] of [["a.c", "a"], ["note.md", "note"], ["page.xhtml", "page"], ["data.json", "data"], ["notes.markdown", "notes"], ["app.properties", "app"], ["archive.tar.gz", "archive"], ["types.d.ts", "types"], ["song.mp3", "song"], ["x.7z", "x"], ["notes.md.config.json", "notes.md.config"]]) assert.equal(base(name), expected, name);
+  for (const name of ["LICENSE", ".gitignore", "notes 2024.11", "Report v1.2 final", "v1.0.5"]) assert.equal(base(name), name, name);
+});

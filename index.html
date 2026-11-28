@@ -94,6 +94,15 @@
   </nav>
   <!-- The editor area holds editor groups (src/documents/groups-dom.ts): each with its own tab strip and editor. #editor is the editor of the first group. -->
   <div id="editorGroups" class="editor-groups"><div id="editor" class="editor"></div></div>
+  <div id="emptyWorkspace" class="empty-workspace" hidden>
+    <img class="empty-workspace-logo" src="/typenova-icon.svg" alt="" draggable="false">
+    <div class="empty-workspace-name">TypeNova</div>
+    <div class="empty-workspace-actions">
+      <button id="emptyNew" type="button" data-tooltip-disabled="true"><span data-pl="Nowy dokument" data-en="New document">New document</span><kbd>Ctrl+N</kbd></button>
+      <button id="emptyOpen" type="button" data-tooltip-disabled="true"><span data-pl="Otwórz plik" data-en="Open a file">Open a file</span><kbd>Ctrl+O</kbd></button>
+      <button id="emptyFolder" type="button" data-tooltip-disabled="true"><span data-pl="Otwórz folder" data-en="Open a folder">Open a folder</span></button>
+    </div>
+  </div>
 </section>
 <div class="splitter" data-split="preview" title="Drag to resize preview"></div>
 <section class="preview-pane" id="previewPane">

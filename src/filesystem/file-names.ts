@@ -15,3 +15,12 @@ export function slugifyForFileName(text: string): string {
   const slug = plain.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return slug.slice(0, MAX_SLUG_LENGTH).replace(/-+$/g, "");
 }
+
+/** An extension is letters and digits with at least one letter, of any usual length (`.c`, `.md`, `.json`, `.xhtml`, `.markdown`, `.properties`); `.tar.gz` and `.d.ts` are taken as one. */
+const EXTENSION = /(?:\.tar\.[a-z0-9]{1,4}|\.d\.[cm]?ts|\.(?=[a-z0-9]*[a-z])[a-z0-9]{1,12})$/i;
+
+/** How many characters of a file's name come before its extension; the whole name when it has none (`LICENSE`, `.gitignore`, `notes 2024.11`, `Report v1.2 final`). */
+export function baseNameLength(name: string): number {
+  const start = name.search(EXTENSION);
+  return start > 0 ? start : name.length;
+}

@@ -15,13 +15,22 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export const exeExists = () => fs.existsSync(EXE);
 
+/** The WebView of the previous run may still be letting go of its files. The retries of `rmSync` do not cover every refusal (EPERM comes at once), so it is asked again. */
+function removeFolder(folder) {
+  const deadline = Date.now() + 30000;
+  for (;;) {
+    try { fs.rmSync(folder, { recursive: true, force: true }); return; }
+    catch (error) { if (Date.now() > deadline) throw error; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300); }
+  }
+}
+
 /** Forgets what the isolated build stored (its WebView profile, its settings); never touches anything of the real application. */
 export function resetAppData() {
   for (const base of [process.env.LOCALAPPDATA, process.env.APPDATA]) {
     if (!base) continue;
     const folder = path.join(base, IDENTIFIER);
     if (!folder.endsWith(".e2e")) throw new Error("refusing to delete " + folder);
-    fs.rmSync(folder, { recursive: true, force: true, maxRetries: 30, retryDelay: 300 });   // the WebView of the previous run may still be letting go of its files
+    removeFolder(folder);
   }
 }
 

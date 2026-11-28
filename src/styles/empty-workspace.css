@@ -1,0 +1,19 @@
+/* The window without a document (src/documents/empty-workspace.ts): the sign of the program in place of the editor. */
+.empty-workspace { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-width: 0; min-height: 0; padding: 24px; overflow: auto; color: var(--ui-muted); text-align: center; }
+.empty-workspace[hidden] { display: none; }
+.empty-workspace-logo { width: 128px; height: 128px; object-fit: contain; opacity: .55; filter: grayscale(.35); }
+.empty-workspace-name { color: var(--ui-text); font-size: 26px; font-weight: 700; letter-spacing: -.02em; opacity: .8; }
+.empty-workspace-actions { display: grid; gap: 4px; margin-top: 10px; min-width: min(290px, 100%); }
+.empty-workspace-actions button { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 8px 12px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--ui-muted); font: 500 13px/1.4 var(--tn-font-ui); }
+.empty-workspace-actions button:hover { border-color: var(--ui-border); background: var(--ui-hover); color: var(--ui-text); }
+.empty-workspace-actions button:focus-visible { outline: 2px solid var(--ui-focus-ring, var(--ui-accent)); outline-offset: 2px; color: var(--ui-text); }
+.empty-workspace-actions kbd { padding: 2px 7px; border: 1px solid var(--ui-border); border-radius: 5px; background: var(--ui-panel2); color: var(--ui-muted); font: 500 11px/1.3 var(--tn-font-ui); }
+html[data-theme="contrast"] .empty-workspace-logo, html[data-theme="contrast"] .empty-workspace-name { opacity: 1; filter: none; }
+html[data-theme="contrast"] .empty-workspace-actions button { border-color: var(--ui-border); color: var(--ui-text); }
+
+/* What belongs to a document is away: the formatting tools, the path of the section, the editors, the figures in the status bar. */
+body.no-document .editor-pane > .formatbar, body.no-document .editor-pane > .heading-breadcrumbs, body.no-document #editorGroups, body.no-document .status-items { display: none !important; }
+body.no-document #splitToggle, body.no-document #editorTabsScrollLeft, body.no-document #editorTabsScrollRight { display: none !important; }
+body.no-document #saveButton:disabled, body.no-document #toggleWriter:disabled { opacity: .45; cursor: default; }
+body.no-document #layout > .splitter[data-split="preview"] { display: none !important; }
+@media (max-height: 520px) { .empty-workspace-logo { width: 72px; height: 72px; } }
