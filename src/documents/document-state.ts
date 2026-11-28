@@ -4,7 +4,7 @@ import type { TextFormat } from "../filesystem/text-codec";
 import type { ViewPosition } from "./session";
 import { readPreferenceFlag } from "../settings/preferences";
 
-export type DocumentTab = { id: string; path: string | null; label: string; state: EditorState; savedText: string; dirty: boolean; viewPosition?: ViewPosition | null; /** Encoding, byte order mark and line endings the file has on disk. */ format?: TextFormat };
+export type DocumentTab = { id: string; path: string | null; label: string; state: EditorState; savedText: string; dirty: boolean; viewPosition?: ViewPosition | null; /** The empty document that stands in when none is open (see `empty-workspace.ts`); it is not shown as a tab. */ placeholder?: boolean; /** Encoding, byte order mark and line endings the file has on disk. */ format?: TextFormat };
 export const OPEN_SESSION_STORAGE_KEY = "typenova.openSession.v1";
 export const showWelcomeWhenNoSession = readPreferenceFlag("typenova.showWelcomeWhenNoSession");
 export const documentState = {

@@ -58,8 +58,9 @@ function row(tab: DocumentTab): HTMLElement {
 function render(): void {
   const host = $("openDocumentsList");
   if ($("openDocumentsView").hidden) return;
-  $("openDocumentsCount").textContent = String(documentState.tabs.length);
-  host.replaceChildren(...documentState.tabs.map(row));
+  const shown = documentState.tabs.filter(tab => !tab.placeholder);
+  $("openDocumentsCount").textContent = String(shown.length);
+  host.replaceChildren(...shown.map(row));
 }
 
 function labels(): void {

@@ -21,6 +21,7 @@ import { warmProject } from "./project-index";
 import { view } from "../editor/editor-view";
 import { queuePreviewAnchorRestore } from "../preview/preview-scroll-memory";
 import { focusedGroup, groupOf, groupsState, tabIdInView } from "./groups-state";
+import { applyEmptyWorkspace, settlePlaceholder } from "./empty-workspace";
 import { detachTabsFromGroups, focusGroup, mergeGroups, noteTabShown, orderTabs, persistGroups, reconcileGroups, reorderInGroup, splitWithTab } from "./groups";
 import { refreshGroupsUi } from "./groups-dom";
 import { scheduleMinimapDraw, updateMinimapLayout } from "../editor/minimap";
@@ -108,6 +109,7 @@ function createTabElement(tab: DocumentTab, active: boolean): HTMLElement {
 /** Draws the strip of every group (the tabs of that group, in its order). */
 export function renderTabs() {
   if (!groupsState.groups.length) return;
+  settlePlaceholder();
   reconcileGroups();
   orderTabs();
   for (const group of groupsState.groups) {
@@ -117,11 +119,13 @@ export function renderTabs() {
     const fragment = document.createDocumentFragment();
     for (const id of group.tabIds) {
       const tab = documentState.tabs.find(item => item.id === id);
-      if (tab) fragment.append(createTabElement(tab, id === group.activeTabId));
+      if (tab && !tab.placeholder) fragment.append(createTabElement(tab, id === group.activeTabId));
     }
     list.replaceChildren(fragment);
   }
   refreshGroupsUi();
+  // With the first document (or without the last one) the preview comes back or goes away.
+  if (applyEmptyWorkspace()) { syncPreviewForActiveDocument(); schedulePreview(); }
   persistOpenSession();
   requestAnimationFrame(revealActiveEditorTab);
   document.dispatchEvent(new CustomEvent("typenova:tabs-rendered"));
@@ -157,7 +161,7 @@ function showEditorTabContextMenu(event: MouseEvent) {
   });
 }
 async function closeTabsInBatch(ids: string[], desiredActiveId: string | null = null) {
-  const closeIds = new Set(ids.filter(id => documentState.tabs.some(tab => tab.id === id)));
+  const closeIds = new Set(ids.filter(id => documentState.tabs.some(tab => tab.id === id && !tab.placeholder)));
   if (!closeIds.size) return;
   const current = activeTab();
   if (current) rememberViewPosition(current);
@@ -175,7 +179,7 @@ async function closeTabsInBatch(ids: string[], desiredActiveId: string | null = 
   documentState.tabs = documentState.tabs.filter(tab => !closeIds.has(tab.id));
   if (!documentState.tabs.length) {
     documentState.activeTabId = "";
-    createNewTab("", "Untitled.md");
+    showNoDocument();
     return;
   }
   const nextId = desiredActiveId && documentState.tabs.some(tab => tab.id === desiredActiveId)
@@ -340,6 +344,12 @@ export function createNewTab(initialText = "", label = "Untitled.md") {
   if (previousId) requestAnimationFrame(() => view.requestMeasure());
   return tab;
 }
+/** The last document was closed: the window shows none (see `empty-workspace.ts`). */
+export function showNoDocument(): void {
+  const tab = createNewTab("", "Untitled.md");
+  tab.placeholder = true;
+  updateDirtyUi();
+}
 /** Opens a document that arrived from another window as a new tab here, keeping its unsaved edits and scroll position. */
 export function adoptDocumentTab(doc: DetachedDocument, index?: number): void {
   const existing = doc.path ? documentState.tabs.find(tab => sameSessionPath(tab.path, doc.path)) : undefined;
@@ -364,12 +374,12 @@ export function removeTabWithoutPrompt(id: string): void {
   documentState.tabs = documentState.tabs.filter(item => item.id !== id);
   if (wasActive) {
     if (documentState.tabs.length) switchToTab(documentState.tabs[Math.min(index, documentState.tabs.length - 1)].id);
-    else createNewTab("", "Untitled.md");
+    else showNoDocument();
   } else renderTabs();
 }
 export async function closeTab(id: string) {
   const tab = documentState.tabs.find(item => item.id === id);
-  if (!tab) return;
+  if (!tab || tab.placeholder) return;
   if (tab.id === documentState.activeTabId) { tab.state = view.state; tab.dirty = documentState.dirty; tab.savedText = documentState.savedText; }
   if (tab.dirty && !await appConfirm(langText(`Odrzucić niezapisane zmiany w „${tab.label}”?`, `Discard unsaved changes in “${tab.label}”?`), {
     confirmLabel: langText("Odrzuć", "Discard"),
@@ -380,7 +390,7 @@ export async function closeTab(id: string) {
   documentState.tabs = documentState.tabs.filter(item => item.id !== id);
   if (tab.id === documentState.activeTabId) {
     if (documentState.tabs.length) switchToTab(documentState.tabs[Math.min(index, documentState.tabs.length - 1)].id);
-    else createNewTab("", "Untitled.md");
+    else showNoDocument();
   } else renderTabs();
 }
 

@@ -2,6 +2,17 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.171] - 2026-11-29
+
+### Added
+
+- **The last document can be closed.** Instead of a new Untitled.md the window shows the sign and the name of the program with the ways to start (new document, open a file, open a folder), without the preview and the formatting tools. The next start is without a document too. A text put in by a command makes an ordinary Untitled.md.
+
+### Fixed
+
+- **The preview jumped near the end of a document and did not reach it.** The top edges of the panes were aligned, so the last screen of the editor could not bring the preview to its end, and a small step in the editor moved it back by hundreds of pixels. The start and the end of the panes now belong together, and going to the other pane and back ends in the same place.
+- **Renaming a folder with a dot in its name left its last letters out of the selection.** The name of a folder is selected whole; of a file everything but the extension, of any usual length (`.xhtml`, `.markdown`, `.tar.gz`); a number after a dot is not taken for one.
+
 ## [0.5.170] - 2026-11-28
 
 ### Added

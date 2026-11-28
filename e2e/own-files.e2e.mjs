@@ -59,9 +59,11 @@ test("a hidden config file follows its document when it is moved and duplicated 
     await app.ready();
     await waitForTreeFile(app, "notes.md");
     await treeAction(app, "notes.md", "duplicate");
-    await waitUntil(() => fs.readdirSync(folder).some(name => /^notes \(.+\)\.md$/.test(name)), { what: "the duplicate on disk" });
+    await waitUntil(() => fs.readdirSync(folder).some(name => /^notes \(.+\)\.md\.config\.json$/.test(name)), { what: "the duplicate and its config file on disk" });
     const duplicate = fs.readdirSync(folder).find(name => /^notes \(.+\)\.md$/.test(name));
     assert.ok(duplicate && fs.existsSync(path.join(folder, `${duplicate}.config.json`)), "the duplicate has its config file");
+    // The tree is drawn again with the duplicate; only then are its rows there to stay.
+    await waitForTreeFile(app, duplicate); await waitForTreeFile(app, "archive"); await app.sleep(500);
     await treeAction(app, "notes.md", "cut");
     await treeAction(app, "archive", "paste");
     await waitForTreeFile(app, "archive/notes.md");

@@ -10,6 +10,7 @@ import { $ } from "../app/dom";
 import { previousSidebarTab, setSidebarTab } from "../app/sidebar";
 import { setClean, setDirty, updateDirtyUi } from "./dirty-state";
 import { documentState, type DocumentTab } from "./document-state";
+import { hasNoDocument } from "./empty-workspace";
 import { updateStats } from "./document-stats";
 import { activeTab, configureLanguageForTab, createEditorState, persistOpenSession, renderTabs, repairEditorTabMismatch, switchToTab } from "./tabs";
 import { view } from "../editor/editor-view";
@@ -104,6 +105,7 @@ export async function openDocument() {
   } catch (error) { await appAlert(openErrorText(error)); }
 }
 export async function saveDocument() {
+  if (hasNoDocument()) return;
   flushHeadingRename();
   try {
     let target = documentState.currentPath;
@@ -160,6 +162,7 @@ export function renderRecentFiles() { const root = $("recentFiles"); if (!root) 
 export function rememberRecentFile(path: string) { const paths = [path, ...recentFiles().filter(x => x !== path)].slice(0, 8); localStorage.setItem("typenova.recentFiles", JSON.stringify(paths)); renderRecentFiles(); }
 async function openRecentFile(path: string) { try { const existing = documentState.tabs.find(tab => tab.path && tab.path.replace(/\\/g, "/").toLowerCase() === path.replace(/\\/g, "/").toLowerCase()); if (existing) { switchToTab(existing.id); return; } const loaded = await loadTextFile(path); openTextInTab(path, loaded.text, loaded); } catch (error) { if (isFilesystemScopeError(error)) { showToast(langText("Dostęp do tego pliku wygasł. Otwórz go ponownie przez wybór pliku lub folderu projektu.", "Access to this file has expired. Reopen it using the file picker or project folder picker.")); return; } const paths = recentFiles().filter(x => x !== path); localStorage.setItem("typenova.recentFiles", JSON.stringify(paths)); renderRecentFiles(); showToast(`${langText("Nie można otworzyć pliku. Mógł zostać przeniesiony lub usunięty", "Could not open file. It may have been moved or deleted")}: ${String(error)}`); } }
 export async function saveDocumentAs() {
+  if (hasNoDocument()) return;
   const chosen = await save({ defaultPath: documentState.currentPath ? basename(documentState.currentPath) : documentState.untitledLabel });
   if (!chosen) return;
   try {

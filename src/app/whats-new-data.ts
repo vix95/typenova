@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.171", date: "2026-11-29", pl: "Wszystkie dokumenty można zamknąć, a podgląd przewija się płynnie.", en: "All documents can be closed, and the preview scrolls smoothly." },
   { version: "0.5.170", date: "2026-11-28", pl: "Kolejność folderów projektu można zmieniać przeciąganiem.", en: "The order of the project folders can be changed by dragging." },
   { version: "0.5.169", date: "2026-11-28", pl: "Okno od razu otwiera się w zapamiętanym miejscu i rozmiarze.", en: "The window opens right away in its remembered place and size." },
   { version: "0.5.168", date: "2026-11-25", pl: "Pliki TypeNova ukryte w drzewie projektu i Nowości po aktualizacji.", en: "TypeNova's files hidden in the project tree, and What's new after an update." },

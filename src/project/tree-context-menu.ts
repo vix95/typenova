@@ -17,7 +17,7 @@ import { activeSidebarTab } from "../app/sidebar";
 import { documentState } from "../documents/document-state";
 import { openTextInTab } from "../documents/file-actions";
 import { isDataFile, openInDataViewer, openLargeDataFile } from "../data/data-open";
-import { activeTab, createNewTab, renderTabs, switchToTab } from "../documents/tabs";
+import { activeTab, renderTabs, showNoDocument, switchToTab } from "../documents/tabs";
 import { view } from "../editor/editor-view";
 import { buildGraph } from "../graph-ui/indexing";
 import { langText } from "../i18n/language";
@@ -123,7 +123,7 @@ ${langText(`Zamknięte zostaną też otwarte dokumenty (${unsaved.length}) z nie
   if (affectedIds.has(documentState.activeTabId)) {
     documentState.activeTabId = "";
     if (documentState.tabs.length) switchToTab(documentState.tabs[Math.min(Math.max(0, activeIndex), documentState.tabs.length - 1)].id);
-    else createNewTab("", "Untitled.md");
+    else showNoDocument();
   } else renderTabs();
   await renderProjectTree(); markTreeClipboardState();
   if (activeSidebarTab === "brain") void buildGraph();
@@ -138,6 +138,7 @@ async function promptAndRenameProjectEntry(path: string, isDirectory: boolean): 
     label: langText(`Nowa nazwa dla „${current}”`, `New name for “${current}”`),
     initialValue: current,
     confirmLabel: langText("Zmień", "Rename"),
+    isFileName: !isDirectory,
     validate: async candidate => {
       const problem = fileNameProblem(candidate);
       if (problem) return problem;

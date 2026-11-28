@@ -50,6 +50,14 @@ Correctness rules:
 - Documents ≥ 2 million UTF-16 code units use a performance profile (no bare-URL autolinking or typography, no highlighting of code blocks > 8 KB). Above 1 MB the editor drops active-line highlighting only; fold gutter stays. Syntax modes other than Markdown are off from 750,000 code units.
 - Do not advertise performance figures that were not measured on a real release build.
 
+### Scrolling the panes together (`src/editor/scroll-sync.ts`, pure `scroll-map.ts`)
+
+The same place of the document is kept at the same relative height of both panes; that height moves from the top edge at the start of the document to the bottom edge at its end, so the start belongs to the start and the end to the end. `editorScrollFor` searches for the position whose `previewScrollFor` is the given one, so there is only one mapping. The pane the person scrolls owns the gesture; the other one only follows.
+
+### The window without a document (`src/documents/empty-workspace.ts`)
+
+Closing the last tab shows `#emptyWorkspace` (`body.no-document`). The rest of the program always has a document in use, so an empty one that is not drawn as a tab (`DocumentTab.placeholder`) stands in. `settlePlaceholder` (called by `renderTabs`) drops it when another document is there and turns it into an ordinary one when it holds text; saving it does nothing. `typenova.emptyWorkspace` brings the empty window back at the next start.
+
 ## 4. Section graph
 
 `src/graph` holds a renderer-independent section model (`buildSectionNodes`: scan headings, fill section content, resolve wikilinks), spatial queries and the workspace controller; indexing runs in a worker with progress and cancellation. The UI offers three renderers over the same model: Tree (dedicated layout), Flat (one Canvas 2D surface) and Globe (SVG projection).

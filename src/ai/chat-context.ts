@@ -1,5 +1,6 @@
 /** What the chat sends along with a message: the open document (its full path, with a button that opens it) and the selection (the section it lies in, its lines, a button that goes to it). Shown live above the message field and with every message sent. */
 import { documentState } from "../documents/document-state";
+import { hasNoDocument } from "../documents/empty-workspace";
 import { showFileTab } from "../documents/file-navigation";
 import { button, el } from "../editor/bookmark-browser";
 import { view } from "../editor/editor-view";
@@ -31,7 +32,7 @@ export function captureContext(useDocument: boolean, useSelection: boolean): Con
   const state = view.state;
   const range = state.selection.main;
   const path = documentState.currentPath;
-  const document = useDocument ? { name: path ? basename(path) : documentState.untitledLabel, path } : null;
+  const document = useDocument && !hasNoDocument() ? { name: path ? basename(path) : documentState.untitledLabel, path } : null;
   if (!useSelection || range.empty) return { document, selection: null };
   const startLine = state.doc.lineAt(range.from).number;
   return {

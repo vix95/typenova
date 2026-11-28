@@ -1,4 +1,5 @@
 /** A small modal that asks for one name (for example of a new folder) and validates it before it closes. */
+import { baseNameLength } from "../filesystem/file-names";
 import { langText } from "../i18n/language";
 
 export interface NameDialogOptions {
@@ -7,17 +8,16 @@ export interface NameDialogOptions {
   /** Message for a name that cannot be used, or null/undefined when it is fine. May be asynchronous (for example a check on disk). */
   validate: (name: string) => string | null | undefined | Promise<string | null | undefined>;
   confirmLabel?: string;
-  /** Text the field starts with; its part before the last dot is selected so a file extension survives typing. */
+  /** Text the field starts with; it is selected whole, or (of a file) without its extension, so that the extension survives typing. */
   initialValue?: string;
+  /** The name of a file. A folder, a branch or a message has no extension, whatever dots are in it. */
+  isFileName?: boolean;
 }
+
+/** Selects the name of a file in a field without its extension, so that typing a new name keeps `.md`. */
+export function selectBaseName(input: HTMLInputElement): void { input.setSelectionRange(0, baseNameLength(input.value)); }
 
 /** Resolves with the trimmed name, or null when the dialog is cancelled. */
-/** Selects the name of a file in a field without its extension, so that typing a new name keeps `.md`. A name that has no dot, or only a leading one (`.gitignore`), is selected whole. */
-export function selectBaseName(input: HTMLInputElement): void {
-  const dot = input.value.lastIndexOf(".");
-  input.setSelectionRange(0, dot > 0 ? dot : input.value.length);
-}
-
 export function askForName(options: NameDialogOptions): Promise<string | null> {
   return new Promise(resolve => {
     const dialog = document.createElement("dialog");
@@ -50,6 +50,6 @@ export function askForName(options: NameDialogOptions): Promise<string | null> {
     input.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); void submit(); } });
     input.addEventListener("input", () => { error.hidden = true; });
     dialog.showModal(); input.focus();
-    if (options.initialValue) selectBaseName(input);
+    if (options.isFileName) selectBaseName(input); else input.select();
   });
 }

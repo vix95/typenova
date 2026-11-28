@@ -18,6 +18,7 @@ import { performanceExtensions } from "../editor/editor-extensions";
 import { view } from "../editor/editor-view";
 import { langText } from "../i18n/language";
 import { updateHeadingBreadcrumbs } from "../outline/breadcrumbs";
+import { leftWithoutDocument } from "./empty-workspace";
 import { clearPreviewCache, schedulePreview, syncPreviewForActiveDocument } from "../preview/preview-scheduler";
 import { appConfirm } from "../ui/dialogs";
 import { showToast } from "../ui/toast";
@@ -89,6 +90,8 @@ function restoreStarterDocument(failedCount: number): void {
     starter.state = createEditorState(text);
     starter.savedText = text;
     starter.dirty = false;
+    // The window was left without a document: it comes back without one (a welcome asked for in the settings goes first).
+    starter.placeholder = !isDetachedWindow && !showWelcomeWhenNoSession && !failedCount && leftWithoutDocument();
     documentState.tabs = [starter];
     activateRestoredTab(starter);
   }
