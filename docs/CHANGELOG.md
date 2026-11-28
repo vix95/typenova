@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.169] - 2026-11-28
+
+### Fixed
+
+- **At the start the window jumped, and could stick out of the screen, before it took its remembered place** (issue #27). It was shown in its default size first and then moved, resized, maximized or made full screen. The main window and the windows of torn-off tabs are now created hidden and shown once, in their final place and mode.
+
 ## [0.5.168] - 2026-11-25
 
 ### Added

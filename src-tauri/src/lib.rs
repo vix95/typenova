@@ -15,6 +15,7 @@ mod sqlite_view;
 mod terminal;
 mod updates;
 mod window_fit;
+mod window_show;
 mod window_state;
 
 use std::path::{Path, PathBuf};
@@ -151,8 +152,9 @@ async fn open_document_window(app: AppHandle, token: String) -> Result<(), Strin
     .title("TypeNova")
     .inner_size(1200.0, 800.0)
     .min_inner_size(900.0, 500.0)
+    .visible(false)
     .build()
-    .map(|window| { harden_webview(&window); window_fit::fit_to_work_area(&window); let _ = window.show(); let _ = window.set_focus(); })
+    .map(|window| { harden_webview(&window); window_fit::fit_to_work_area(&window); window_show::show_prepared(&window); })
     .map_err(|error| error.to_string())
 }
 
@@ -446,6 +448,8 @@ pub fn run() {
         harden_webview(&window);
         window_state::restore(app.handle(), &window);
         window_fit::fit_to_work_area(&window);
+        // The window is created hidden (tauri.conf.json) and shown only now, so that it appears once, in its final place and mode.
+        window_show::show_prepared(&window);
       }
       let paths = launch_paths(&std::env::args().collect::<Vec<_>>());
       grant_launch_files(app, &paths);
