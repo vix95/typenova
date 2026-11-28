@@ -18,6 +18,7 @@ All notable changes to TypeNova are recorded here, newest first. Every entry cor
 - **The status bar kept saying "Checking for updates…" after the check had ended.** When the check or download finishes the line shows again what it showed before (a message written in the meantime is left alone).
 - **"What's new" did not appear after an update.** It now opens once by itself at the first start in a new version, in the main window only and not on a fresh install (the program tells the two apart by whether it had been closed here before); when another dialog is open at the start it waits for it to close. The shown version is remembered, so it does not repeat.
 - **A tooltip could appear over a control the focus had already left** (for example the cross of a dialog that moves the focus to its button when it opens). A tooltip waiting for its delay is now cancelled when its control loses the focus.
+- **The Windows build of every pull request failed.** It tried to sign the update files, for which only a release build has the key; the check now builds without them (`src-tauri/tauri.ci.conf.json`).
 
 ## [0.5.167] - 2026-11-25
 
