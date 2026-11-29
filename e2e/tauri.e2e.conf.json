@@ -1,4 +1,9 @@
 {
   "identifier": "pl.itvix.typenova.e2e",
-  "productName": "TypeNovaE2E"
+  "productName": "TypeNovaE2E",
+  "app": {
+    "windows": [
+      { "title": "TypeNova", "width": 1665, "height": 896, "minWidth": 900, "minHeight": 500, "visible": false, "focus": false, "backgroundColor": "#101521" }
+    ]
+  }
 }

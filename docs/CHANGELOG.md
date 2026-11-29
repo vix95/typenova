@@ -2,6 +2,18 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.172] - 2026-11-29
+
+### Fixed
+
+- **Moving the caret in the Writer mode was slow in a long document.** Every move read all the paragraphs again to look for formulas. The blocks are now found only when the text or its structure changes; a move only decides which of them shows its Markdown.
+- **Text typed while a document was read again after a branch switch could be lost.** The document is checked for unsaved changes once more when its file has been read.
+- End-to-end tests: the editor is focused the way the program does it (typed text could be dropped by the browser), the language label of a Writer code block is looked for where it is now, the Writer's cost is measured in turns with the source mode, a WebView process left by an ended test is ended before the profile is removed, and the windows of the tests stay beside the screens without taking the focus (`E2E_VISIBLE=1` shows them).
+
+### Added
+
+- Pull request checks run the Rust tests and the end-to-end tests of the program on Windows.
+
 ## [0.5.171] - 2026-11-29
 
 ### Added

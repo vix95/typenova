@@ -23,6 +23,8 @@ export async function reloadOpenDocumentsInside(repo: string): Promise<ReloadRes
     if (hasUnsavedChanges(tab)) continue;
     let loaded;
     try { loaded = await loadTextFile(tab.path!); } catch { result.missing.push(tab.label); continue; }
+    // The person may have typed, or closed the document, while the file was being read.
+    if (hasUnsavedChanges(tab) || !documentState.tabs.includes(tab)) continue;
     if (loaded.text === textOfTab(tab).toString()) continue;
     tab.state = createEditorState(loaded.text);
     tab.savedText = loaded.text;

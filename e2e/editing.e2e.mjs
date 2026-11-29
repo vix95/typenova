@@ -29,7 +29,7 @@ test("an opened project folder lists its notes, and they can be edited and saved
     await app.ready();
     await clickTreeFile(app, "alpha.md");
     await app.waitFor(`document.querySelector('.cm-content')?.innerText.startsWith('# Alpha')`, { what: "alpha.md in the editor" });
-    await app.evaluate(`document.querySelector('.cm-content').focus()`);
+    await app.evaluate(`document.querySelector('.cm-content').cmTile.view.focus()`);
     await app.key("End", "End", 35, 2);                      // Ctrl+End
     await app.type("EDITED-BY-E2E");
     await app.key("s", "KeyS", 83, 2);                       // Ctrl+S
@@ -60,7 +60,7 @@ test("quick switching between tabs always leaves the editor showing the document
     assert.ok(expected, `an active tab is marked (saw "${active}")`);
     assert.ok(text.startsWith(titles[expected]), `the editor shows ${expected} (saw "${text.slice(0, 20)}")`);
     // And a save writes into the file of that tab only.
-    await app.evaluate(`document.querySelector('.cm-content').focus()`);
+    await app.evaluate(`document.querySelector('.cm-content').cmTile.view.focus()`);
     await app.type("SWITCH-CHECK");
     await app.key("s", "KeyS", 83, 2);
     await app.sleep(800);

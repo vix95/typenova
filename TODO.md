@@ -6,7 +6,8 @@ Size: **S** small, **M** medium, **L** large. Items are in the proposed order. T
 
 ## P0 — Reliability and 1.0 readiness
 
-- [ ] **S** Run `cargo test` in CI; run CI on pushes to `main` too. Today: pull requests only, `npm test`, the graph benchmark and the builds (`.github/workflows/build.yml`).
+- [x] **S** Run `cargo test` in CI (on pull requests).
+- [ ] **S** Run CI on pushes to `main` too.
 - [ ] **M** Recover the unsaved text of every tab after a crash, with tests. Today: one snapshot under the key `"last"`, of the active document only (`src/documents/recovery-store.ts`).
 - [ ] **S** Write the link index atomically (temporary file, then rename) and check every entry when it is read. Today: written directly, and only the version and the array are checked (`src/filesystem/project-index-store.ts`).
 - [ ] **M** Refresh the index only for the changed paths; keep the full walk as reconciliation. Today: every batch of changes calls `recheckIndex()`, which walks the whole tree (`src/project/external-changes.ts`, `src/graph/project-index-engine.ts`).
@@ -16,7 +17,7 @@ Size: **S** small, **M** medium, **L** large. Items are in the proposed order. T
 - [ ] **S–M** Arrow keys and ARIA tree roles in the project tree (`src/project/project-tree-view.ts`: rows are plain buttons).
 - [ ] **S–M** Arrow keys in the globe; zoom and pan of the flat graph from the keyboard (`src/graph-ui/`).
 - [ ] **M** `forced-colors` support beyond `src/styles/updates.css`; an automated accessibility check in the e2e tests (new dev dependency: axe-core).
-- [ ] **M** Run the e2e tests in CI on Windows. First fix `e2e/writer.e2e.mjs` (the code-block label test fails on `main`; the performance test and the Git branch switch test are unstable).
+- [x] **M** Run the e2e tests in CI on Windows.
 - [ ] **M** Build the Linux bundles in CI.
 - [ ] **S–M** Missing tests: heading rename and file move with link updates (e2e), closing with unsaved changes, AI timeouts and malformed answers, cancelling a data job, losing and regaining access to a folder, the contents of requests to cloud AI providers.
 - [ ] **S** Document how to verify a release (checksums, the `.sig` file); use `npm ci` and pin the Rust toolchain. The update files are already signed.

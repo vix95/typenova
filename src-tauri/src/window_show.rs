@@ -7,10 +7,25 @@ use tauri::WebviewWindow;
 
 /// Shows `window` and gives it the focus. The cloak is always taken off again, whatever the showing gave.
 pub fn show_prepared(window: &WebviewWindow) {
+  #[cfg(debug_assertions)]
+  if in_background() {
+    let _ = window.set_skip_taskbar(true);
+    let _ = window.set_focusable(false);
+    let _ = window.set_position(tauri::PhysicalPosition::new(-30_000, 100));
+    let _ = window.show();
+    return;
+  }
   set_cloak(window, true);
   let _ = window.show();
   set_cloak(window, false);
   let _ = window.set_focus();
+}
+
+/// The end-to-end tests (debug build only) keep their windows beside the screens, out of the taskbar and without the focus, so that they do not get in the way
+/// of the person at the computer. The window is not focused when shown because their configuration says so (`e2e/tauri.e2e.conf.json`).
+#[cfg(debug_assertions)]
+fn in_background() -> bool {
+  std::env::var_os("TYPENOVA_E2E_BACKGROUND").is_some()
 }
 
 #[cfg(windows)]

@@ -57,3 +57,28 @@ jobs:
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
           if-no-files-found: error
+
+  tests-windows:
+    name: Rust and end-to-end tests
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/src-tauri/target-e2e
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+      - name: Install frontend dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build the isolated program of the end-to-end tests
+        run: npm run e2e:build
+      - name: Run the Rust tests
+        working-directory: src-tauri
+        run: cargo test
+      - name: Run the end-to-end tests
+        run: npm run e2e
