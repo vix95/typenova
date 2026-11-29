@@ -20,7 +20,7 @@ test("markers in the margin, then stage, unstage and commit from the Git view", 
     await app.waitFor(`document.querySelector('.cm-content')?.innerText.includes('TWO')`, { what: "a.md in the editor" });
     await app.waitFor(`document.querySelectorAll('.cm-git-modified').length === 1 && document.querySelectorAll('.cm-git-added').length === 1`, { what: "the markers for the changed lines" });
     // The markers follow the typing.
-    await app.evaluate(`document.querySelector('.cm-content').focus()`);
+    await app.evaluate(`document.querySelector('.cm-content').cmTile.view.focus()`);
     await app.key("End", "End", 35, 2);
     await app.type("\nseven");
     await app.waitFor(`document.querySelectorAll('.cm-git-added').length === 2`, { what: "a marker for the line that was typed" });
@@ -85,7 +85,7 @@ test("a branch is created and switched from the Git view, open documents are rea
     assert.equal(git(work, "branch", "--show-current").trim(), "feature/new");
 
     // Unsaved text stops a switch: the files on disk would be written over it.
-    await app.evaluate(`document.querySelector('.cm-content').focus()`);
+    await app.evaluate(`document.querySelector('.cm-content').cmTile.view.focus()`);
     await app.type("UNSAVED");
     await app.evaluate(`document.querySelector('.git-branch-button').click()`);
     await app.waitFor(`document.querySelectorAll('.git-chooser-choice').length >= 2`, { what: "the branches again" });

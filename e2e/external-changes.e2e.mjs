@@ -34,7 +34,7 @@ test("unsaved changes are never overwritten, and saving asks before it overwrite
   try {
     await app.ready();
     await openNote(app, "a.md", "line one");
-    await app.evaluate(`document.querySelector('.cm-content').focus()`);
+    await app.evaluate(`document.querySelector('.cm-content').cmTile.view.focus()`);
     await app.key("End", "End", 35, 2);
     await app.type("MINE");
     await app.waitFor(`document.getElementById('dirtyIndicator').textContent.trim() !== ''`, { what: "the unsaved mark" });

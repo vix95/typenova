@@ -18,7 +18,7 @@ test("the installed program starts, raises no errors, and edits and saves a file
     await app.ready();
     assert.equal(await app.evaluate(`document.title`), "TypeNova");
     await app.waitFor(`document.querySelector('.cm-content')?.innerText.startsWith('# Installed')`, { timeout: 30000, what: "the note opened from the command line" });
-    await app.evaluate(`document.querySelector('.cm-content').focus()`);
+    await app.evaluate(`document.querySelector('.cm-content').cmTile.view.focus()`);
     await app.key("End", "End", 35, 2);
     await app.type("SAVED-BY-INSTALLED-BUILD");
     await app.key("s", "KeyS", 83, 2);

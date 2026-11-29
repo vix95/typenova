@@ -11,16 +11,26 @@ export const EXE = path.join(ROOT, "src-tauri", "target-e2e", "debug", "typenova
 /** The identifier of the isolated build: its settings and WebView data live in folders of this name only. */
 const IDENTIFIER = "pl.itvix.typenova.e2e";
 export const WORK = path.join(ROOT, ".e2e-work");
+/** The windows stay beside the screens and never take the focus from the person at the computer; `E2E_VISIBLE=1` shows them. */
+const BACKGROUND = !process.env.E2E_VISIBLE;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export const exeExists = () => fs.existsSync(EXE);
+
+/** A program ended by force can leave a WebView process behind that holds the profile. Only those of the isolated profile are ended (by the path of it in their command line). */
+function endLeftWebViews() {
+  if (process.platform !== "win32") return;
+  const profile = ["", IDENTIFIER, "EBWebView"].join(path.sep);
+  const script = `Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains('${profile}') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+  try { execSync(`powershell -NoProfile -EncodedCommand ${Buffer.from(script, "utf16le").toString("base64")}`, { stdio: "ignore" }); } catch { /* the next try tells */ }
+}
 
 /** The WebView of the previous run may still be letting go of its files. The retries of `rmSync` do not cover every refusal (EPERM comes at once), so it is asked again. */
 function removeFolder(folder) {
   const deadline = Date.now() + 30000;
   for (;;) {
     try { fs.rmSync(folder, { recursive: true, force: true }); return; }
-    catch (error) { if (Date.now() > deadline) throw error; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300); }
+    catch (error) { if (Date.now() > deadline) throw error; endLeftWebViews(); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300); }
   }
 }
 
@@ -64,8 +74,10 @@ export async function startApp({ args = [], reset = true, projects = [], exe = E
   if (!fs.existsSync(exe)) throw new Error(exe === EXE ? "the end-to-end build is missing: run `npm run e2e:build`" : `no program at ${exe}`);
   if (reset) resetAppData();
   const port = nextPort++;
-  const child = spawn(exe, args, { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}`, ...(projects.length ? { TYPENOVA_E2E_FOLDERS: projects.join(path.delimiter) } : {}) }, stdio: "ignore", detached: false });
-  const target = await findTarget(port);
+  const child = spawn(exe, args, { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}${BACKGROUND ? " --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling" : ""}`, ...(BACKGROUND ? { TYPENOVA_E2E_BACKGROUND: "1" } : {}), ...(projects.length ? { TYPENOVA_E2E_FOLDERS: projects.join(path.delimiter) } : {}) }, stdio: "ignore", detached: false });
+  let target;
+  try { target = await findTarget(port); }
+  catch (error) { try { execSync(`taskkill /PID ${child.pid} /T /F`, { stdio: "ignore" }); } catch { /* gone */ } throw error; }
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(new Error("cannot connect to the window")); });
   let id = 0;
@@ -78,6 +90,8 @@ export async function startApp({ args = [], reset = true, projects = [], exe = E
   };
   const send = (method, params = {}) => new Promise((resolve, reject) => { const mine = ++id; pending.set(mine, { resolve, reject }); socket.send(JSON.stringify({ id: mine, method, params })); });
   await send("Runtime.enable"); await send("Page.enable");
+  // A window without the focus of the system is a page without focus: typing and focus rules then differ from real use.
+  if (BACKGROUND) await send("Emulation.setFocusEmulationEnabled", { enabled: true });
 
   const evaluate = async expression => {
     const result = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
