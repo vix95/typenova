@@ -28,7 +28,8 @@ test("icons that do not fit move into a menu, which opens, closes and gives them
     assert.deepEqual(now.inMenu.map(item => item.id), ["openGitPanel", "openBookmarks", "openHighlights"]);
 
     await width(app, 190);
-    await app.waitFor(`!document.getElementById('projectActionsMore').hidden`, { what: "the More button in a narrow sidebar" });
+    // The More button is there at every width (three icons always live in its menu): more icons in the menu tell that the narrow layout was made.
+    await app.waitFor(`document.querySelectorAll('.project-actions-menu[data-for=projectActionsMore] button').length > 3`, { what: "more icons in the menu of a narrow sidebar" });
     now = await state(app);
     assert.equal(now.cut, false, "no icon is cut off");
     assert.ok(now.inMenu.length > 3 && now.inBar.length + now.inMenu.length === 10, "no icon is lost");
