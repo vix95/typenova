@@ -53,6 +53,15 @@ export function workspace(name) {
 
 let nextPort = 9700 + Math.floor(Math.random() * 200);
 
+async function readPort(file, timeout = 60000) {
+  const deadline = Date.now() + timeout;
+  while (Date.now() < deadline) {
+    try { const port = Number(fs.readFileSync(file, "utf8").split("\n")[0]); if (port > 0) return port; } catch { /* not written yet */ }
+    await sleep(150);
+  }
+  throw new Error("the TypeNova window did not open its debugging port");
+}
+
 async function findTarget(port, timeout = 60000) {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
@@ -73,10 +82,15 @@ async function findTarget(port, timeout = 60000) {
 export async function startApp({ args = [], reset = true, projects = [], exe = EXE } = {}) {
   if (!fs.existsSync(exe)) throw new Error(exe === EXE ? "the end-to-end build is missing: run `npm run e2e:build`" : `no program at ${exe}`);
   if (reset) resetAppData();
-  const port = nextPort++;
-  const child = spawn(exe, args, { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}${BACKGROUND ? " --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling" : ""}`, ...(BACKGROUND ? { TYPENOVA_E2E_BACKGROUND: "1" } : {}), ...(projects.length ? { TYPENOVA_E2E_FOLDERS: projects.join(path.delimiter) } : {}) }, stdio: "ignore", detached: false });
+  // The isolated build opens its port by its configuration and writes the number into its profile: WebView2 ignores arguments from the environment in a program
+  // that runs as an administrator (as on the machines of GitHub). An installed program is given one in the environment.
+  const isolated = exe === EXE;
+  let port = nextPort++;
+  const portFile = path.join(process.env.LOCALAPPDATA ?? "", IDENTIFIER, "EBWebView", "DevToolsActivePort");
+  if (isolated) fs.rmSync(portFile, { force: true });
+  const child = spawn(exe, args, { env: { ...process.env, ...(isolated ? {} : { WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` }), ...(BACKGROUND ? { TYPENOVA_E2E_BACKGROUND: "1" } : {}), ...(projects.length ? { TYPENOVA_E2E_FOLDERS: projects.join(path.delimiter) } : {}) }, stdio: "ignore", detached: false });
   let target;
-  try { target = await findTarget(port); }
+  try { if (isolated) port = await readPort(portFile); target = await findTarget(port); }
   catch (error) { try { execSync(`taskkill /PID ${child.pid} /T /F`, { stdio: "ignore" }); } catch { /* gone */ } throw error; }
   const socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = () => reject(new Error("cannot connect to the window")); });

@@ -3,7 +3,10 @@
   "productName": "TypeNovaE2E",
   "app": {
     "windows": [
-      { "title": "TypeNova", "width": 1665, "height": 896, "minWidth": 900, "minHeight": 500, "visible": false, "focus": false, "backgroundColor": "#101521" }
+      {
+        "title": "TypeNova", "width": 1665, "height": 896, "minWidth": 900, "minHeight": 500, "visible": false, "focus": false, "backgroundColor": "#101521",
+        "additionalBrowserArgs": "--remote-debugging-port=0 --autoplay-policy=no-user-gesture-required --disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling"
+      }
     ]
   }
 }
