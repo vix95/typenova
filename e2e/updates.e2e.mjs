@@ -81,6 +81,7 @@ test("the status line comes back after the check at the start and after a check 
   const app = await startApp();
   try {
     await app.ready();
+    await app.waitFor(`!!document.getElementById('statusText').innerText`, { what: "the status line to be shown" });
     const before = await app.text("#statusText");
     const checking = `/Checking for updates|Sprawdzanie aktualizacji/.test(document.getElementById('statusText').textContent)`;
     await app.waitFor(checking, { timeout: 15000, what: "the check at the start to show itself" });
