@@ -195,6 +195,7 @@
       <button id="brain3dButton" type="button" class="brain-toggle-control brain-toggle-globe" role="switch" aria-checked="false" aria-pressed="false" title="Przełącz widok globu 3D / Toggle 3D globe view"><svg class="brain-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.5 9h17M3.5 15h17"/></svg><span class="brain-toggle-track" aria-hidden="true"><span></span></span><span class="brain-toggle-label" data-pl="Globus 3D" data-en="3D globe">Globus 3D</span></button>
       <button id="brainPhysics" type="button" class="brain-toggle-control" role="switch" aria-checked="true" aria-pressed="true" title="Włącz lub wyłącz ruch węzłów / Toggle node motion"><span class="brain-toggle-track" aria-hidden="true"><span></span></span><span class="brain-toggle-label" data-pl="Ruch" data-en="Motion">Ruch</span></button>
       <button id="brainLabelsButton" type="button" class="brain-toggle-control" role="switch" aria-checked="true" aria-pressed="true" title="Pokaż lub ukryj etykiety węzłów / Show or hide node labels"><span class="brain-toggle-track" aria-hidden="true"><span></span></span><span class="brain-toggle-label" data-pl="Etykiety" data-en="Labels">Etykiety</span></button>
+      <button id="brainColorModeButton" type="button" class="brain-toggle-control brain-color-mode-button"><svg class="brain-toggle-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="7" cy="9" r="3.2"/><circle cx="16.5" cy="7.5" r="2.4"/><circle cx="15" cy="16.5" r="4"/></svg><span id="brainColorModeLabel" class="brain-toggle-label">Kolory: poziom</span></button>
     </div>
   </div>
   <div id="brainIndexProgress" class="brain-index-progress" role="progressbar" aria-label="Indeksowanie nagłówków Markdown" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Indeksowanie nagłówków Markdown" hidden><div class="brain-index-progress-fill"></div></div>
@@ -249,7 +250,7 @@
       </div>
       <div id="brainLegend" class="brain-legend">
         <span><i class="brain-dot current"></i><span data-pl="Aktywna sekcja" data-en="Current section">Aktywna sekcja</span></span>
-        <span><i class="brain-dot file-group"></i><span data-pl="Grupy plików" data-en="File groups">Grupy plików</span></span>
+        <span id="brainColorLegend" class="brain-color-legend"></span>
         <span><i class="brain-edge-swatch tree"></i><span data-pl="Struktura sekcji" data-en="Section structure">Struktura sekcji</span></span>
         <span><i class="brain-edge-swatch linked"></i><span data-pl="Link Markdown" data-en="Markdown link">Link Markdown</span></span>
         <span class="brain-legend-hint" data-pl="Przeciągnij tło, aby przesunąć · kółko myszy, aby przybliżyć" data-en="Drag background to pan · scroll to zoom">Przeciągnij tło, aby przesunąć · kółko myszy, aby przybliżyć</span>

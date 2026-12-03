@@ -7,12 +7,54 @@ import { graphUi } from "./graph-state";
 import { syncGraphVisualModeUI } from "./visual-mode";
 import { langText } from "../i18n/language";
 import { showToast } from "../ui/toast";
+import { graphColorMode, setGraphColorMode, themeIsLight } from "./node-style";
+import { levelColor, nodeRadius, type GraphColorMode } from "../graph/visual-encoding";
 
 export const graphPositionsStorageKey = "typenova.brain.positions.v3";
 const graphMotionButton = $("brainPhysics") as HTMLButtonElement;
 const graphLabelsButton = $("brainLabelsButton") as HTMLButtonElement;
 const graph3dButton = $("brain3dButton") as HTMLButtonElement;
 const graphResetLayoutButton = $("brainResetLayout") as HTMLButtonElement;
+const graphColorModeButton = $("brainColorModeButton") as HTMLButtonElement;
+const COLOR_MODES: GraphColorMode[] = ["level", "file", "uniform"];
+const colorModeName = (mode: GraphColorMode) => mode === "level" ? langText("poziom", "level") : mode === "file" ? langText("plik", "file") : langText("jeden", "single");
+
+/** The colour button names the mode in use; a click moves to the next one (by heading level, by file, one colour). */
+export function syncGraphColorModeButton() {
+  const mode = graphColorMode(), next = COLOR_MODES[(COLOR_MODES.indexOf(mode) + 1) % COLOR_MODES.length];
+  $("brainColorModeLabel").textContent = langText(`Kolory: ${colorModeName(mode)}`, `Colours: ${colorModeName(mode)}`);
+  const label = langText(`Kolory węzłów według: ${colorModeName(mode)}. Kliknij, aby zmienić na: ${colorModeName(next)}`, `Node colours by: ${colorModeName(mode)}. Click to change to: ${colorModeName(next)}`);
+  graphColorModeButton.setAttribute("aria-label", label); graphColorModeButton.dataset.tooltip = label; graphColorModeButton.removeAttribute("title");
+  syncGraphColorLegend();
+}
+
+/** The legend of the colours in use: the heading levels with their dot sizes, or a note that a colour stands for a file. */
+export function syncGraphColorLegend() {
+  const legend = $("brainColorLegend"), mode = graphColorMode();
+  legend.replaceChildren();
+  legend.hidden = mode === "uniform";
+  if (mode === "file") {
+    const dot = document.createElement("i"); dot.className = "brain-dot file-group";
+    const text = document.createElement("span"); text.textContent = langText("Kolor = plik", "Colour = file");
+    legend.append(dot, text); return;
+  }
+  if (mode !== "level") return;
+  const light = themeIsLight();
+  for (const level of [1, 2, 3, 4]) {
+    const item = document.createElement("span"); item.className = "brain-level-key";
+    const dot = document.createElement("i"); dot.className = "brain-level-dot";
+    const size = Math.round(nodeRadius(level, 0) * 2 * 0.8);
+    dot.style.width = dot.style.height = `${size}px`; dot.style.background = levelColor(level, light);
+    item.append(dot, document.createTextNode(level === 4 ? "H4+" : `H${level}`));
+    legend.append(item);
+  }
+}
+
+function applyGraphColorMode() {
+  const canvasSurface = $("brainGraph").querySelector(".brain-canvas") as GraphCanvasSurface | null;
+  if (canvasSurface?.__typenovaRecolor) canvasSurface.__typenovaRecolor(); else if ($("brainGraph").querySelector(".brain-svg")) renderGraph();
+  syncGraphColorModeButton();
+}
 export function syncGraphMotionButton() {
   graphMotionButton.setAttribute("aria-pressed", String(graphUi.graphMotion)); graphMotionButton.setAttribute("aria-checked", String(graphUi.graphMotion)); graphMotionButton.classList.toggle("is-on", graphUi.graphMotion);
   graphMotionButton.setAttribute("aria-label", langText(graphUi.graphMotion ? "Ruch węzłów włączony" : "Ruch węzłów wyłączony", graphUi.graphMotion ? "Node motion on" : "Node motion off"));
@@ -32,6 +74,14 @@ export function initGraphControls(): void {
   syncGraphMotionButton();
   syncGraphLabelsButton();
   syncGraph3dButton();
+  syncGraphColorModeButton();
+  // The level colours differ between light and dark themes.
+  new MutationObserver(syncGraphColorLegend).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+  graphColorModeButton.addEventListener("click", () => {
+    const mode = graphColorMode();
+    setGraphColorMode(COLOR_MODES[(COLOR_MODES.indexOf(mode) + 1) % COLOR_MODES.length]);
+    applyGraphColorMode();
+  });
   graphMotionButton.addEventListener("click", () => {
     graphUi.graphMotion = !graphUi.graphMotion; writePreferenceFlag("typenova.brain.motion", graphUi.graphMotion, "on-off"); syncGraphMotionButton();
     const svg = $("brainGraph").querySelector(".brain-svg") as SVGSVGElement | null;

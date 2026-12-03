@@ -2,6 +2,14 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.174] - 2026-12-03
+
+### Changed
+
+- **A fresh look for the section graph and tree.** A dot's size shows how important its heading is (an H1 is the largest, a section with many links grows), and its colour follows the heading level, the file, or one colour, chosen with a new button in the toolbar; the legend shows what the colours mean. Labels keep their size at every zoom and appear by importance, the top headings first. On hover the neighbours' labels no longer cover each other. The tree cards show the level colour and a dot of the same size as in the graph.
+- **The graph opens several times faster.** The notes are read many at a time instead of one by one, and every section is drawn at every zoom up to 8000 sections, in a few batches.
+- **The tree stays fast in a large project.** Only the cards near the view are drawn and more are drawn as it is panned; the arrow keys still walk the whole tree.
+
 ## [0.5.173] - 2026-12-03
 
 ### Added

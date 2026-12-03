@@ -100,9 +100,13 @@ export function centerGraphTreeOnMinimapPoint(clientX: number, clientY: number) 
   const y = Math.max(0, Math.min(model.plotHeight, clientY - rect.top - plot.clientTop));
   setGraphTreeViewportCenter(Math.max(0, Math.min(model.width, (x - model.offsetX) / model.mapScale)), Math.max(0, Math.min(model.height, (y - model.offsetY) / model.mapScale)));
 }
+/** Called whenever the tree is panned or zoomed (the tree draws the cards that came into view). */
+let viewportListener: (() => void) | null = null;
+export function setGraphTreeViewportListener(listener: (() => void) | null): void { viewportListener = listener; }
 export function applyGraphTreeLayerTransform() {
   const layer = ($("brainTree") as HTMLElement | null)?.querySelector(".brain-tree-layer") as HTMLElement | null;
   if (layer) layer.style.transform = `translate(${graphUi.graphTreePanX}px, ${graphUi.graphTreePanY}px) scale(${graphTreeZoom})`;
+  viewportListener?.();
   syncGraphTreeMinimapViewport();
 }
 export function panGraphTreeNodeIntoView(target: HTMLElement | null) {
