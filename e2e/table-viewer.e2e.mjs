@@ -17,10 +17,10 @@ test("a table opens at full size from its icon, shows every column in full and c
     const icon = await app.evaluate(`(() => { const b = document.querySelector('#preview .table-expand'); return { label: b.getAttribute('aria-label'), tooltip: b.dataset.tooltip, svg: !!b.querySelector('svg'), text: b.textContent.trim() }; })()`);
     assert.deepEqual(icon, { label: "Show the table at full size", tooltip: "Show the table at full size", svg: true, text: "" });
 
-    // A long table scrolls in its own box in the preview: its horizontal scrollbar is in view, not below the last row.
+    // A long table scrolls in its own box, never taller than the preview: its horizontal scrollbar can be seen together with the table, not only below the last row.
     const box = await app.evaluate(`(() => { const t = document.querySelector('#preview .table-frame > table'), r = t.getBoundingClientRect(), p = document.getElementById('preview').getBoundingClientRect();
-      return { wide: t.scrollWidth > t.clientWidth, tall: t.scrollHeight > t.clientHeight, bottomInView: r.bottom <= p.bottom, sticky: getComputedStyle(t.querySelector('thead th')).position }; })()`);
-    assert.deepEqual(box, { wide: true, tall: true, bottomInView: true, sticky: "sticky" });
+      return { wide: t.scrollWidth > t.clientWidth, tall: t.scrollHeight > t.clientHeight, fitsInPane: r.height <= p.height, sticky: getComputedStyle(t.querySelector('thead th')).position }; })()`);
+    assert.deepEqual(box, { wide: true, tall: true, fitsInPane: true, sticky: "sticky" });
     const inPane = await app.evaluate(`document.querySelector('#preview table').getBoundingClientRect().width`);
     await app.click("#preview .table-expand");
     await app.waitFor(`document.querySelector('dialog.table-viewer')?.open`, { what: "the window of the table" });

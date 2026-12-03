@@ -7,7 +7,7 @@ All notable changes to TypeNova are recorded here, newest first. Every entry cor
 ### Added
 
 - **A table of the preview opens at full size** (issue #44). An icon above the right end of every table opens it in a window over the whole program, where every column has the room its text needs (a very long cell still wraps) and the header row stays in view while scrolling. Escape, the cross or a click beside the window closes it, and the focus returns to the icon.
-- **A long table in the preview scrolls in its own box**, so its horizontal scrollbar is in view (it was below the last row, off the screen); its header row stays on top.
+- **A long table in the preview scrolls in its own box**, never taller than the preview, so its horizontal scrollbar is in view (it was below the last row, off the screen); its header row stays on top.
 
 ### Changed
 
