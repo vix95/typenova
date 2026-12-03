@@ -2,7 +2,7 @@
 /* The icon sits in a line of its own above the right end of the table, so it never covers a cell. */
 .table-frame { display: flex; flex-direction: column; margin: 0 0 1rem; }
 /* A long table scrolls inside its own box, so its horizontal scrollbar is in view and not below the last row; the header row stays on top. */
-.table-frame > table { margin: 0; max-height: min(70vh, 760px); overflow: auto; }
+.table-frame > table { margin: 0; max-height: min(calc(100vh - 260px), 760px); overflow: auto; }
 /* Separate borders: with collapsed ones the rows scrolling under the header showed above it. Each cell draws its right and bottom edge, the first column and the header the rest. */
 .table-frame > table, .table-viewer-body .table-viewer-table { border-collapse: separate; border-spacing: 0; }
 .table-frame > table th, .table-frame > table td { border-width: 0 1px 1px 0; }
