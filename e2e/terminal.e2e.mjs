@@ -17,11 +17,25 @@ test("a shell started from the terminal panel runs a command and shows its outpu
     await app.waitFor(`!document.getElementById('terminalPanel').hidden`, { what: "the terminal panel" });
     await app.waitFor(`document.querySelectorAll('#terminalTabs .terminal-tab').length > 0`, { what: "a terminal tab" });
     await app.waitFor(`document.querySelector('#terminalBody .xterm-helper-textarea')`, { what: "the screen of the shell" });
-    await app.sleep(2500);                                    // the shell prints its prompt
+    // The shell is ready when its prompt is on the screen and the screen has stopped changing: a fixed wait was sometimes too short,
+    // and a command typed while the shell was still starting was lost.
+    const screen = `[...document.querySelectorAll('#terminalBody .xterm-rows')].map(r => r.innerText).join('\\n')`;
+    let last = "", steady = 0;
+    for (let i = 0; i < 120 && steady < 4; i++) {
+      await app.sleep(250);
+      const now = (await app.evaluate(screen)).trim();
+      // A prompt ends the last line with >, $ or # (the banner of the shell alone is not ready yet: its profile may still be loading).
+      steady = now && now === last && /[>$#]\s*$/.test(now) ? steady + 1 : 0; last = now;
+    }
+    assert.ok(steady >= 4, `the shell shows a steady prompt (screen: ${JSON.stringify(last.slice(-200))})`);
     await app.evaluate(`document.querySelector('#terminalBody .xterm-helper-textarea').focus()`);
     await app.type("echo e2e-terminal-marker-42");
     await app.key("Enter", "Enter", 13);
-    await app.waitFor(`/e2e-terminal-marker-42[\\s\\S]*e2e-terminal-marker-42/.test([...document.querySelectorAll('#terminalBody .xterm-rows')].map(r => r.innerText).join('\\n'))`, { timeout: 15000, what: "the command and its output on the screen" });
+    try {
+      await app.waitFor(`/e2e-terminal-marker-42[\\s\\S]*e2e-terminal-marker-42/.test(${screen})`, { timeout: 15000, what: "the command and its output on the screen" });
+    } catch (error) {
+      throw new Error(`${error.message}; the screen: ${JSON.stringify((await app.evaluate(screen)).trim().slice(-400))}`);
+    }
   } finally { await app.stop(); }
 });
 
