@@ -5,7 +5,7 @@ import { documentState } from "../documents/document-state";
 import { markProjectTreeSelection } from "../documents/file-actions";
 import { normalizedFsPath } from "../filesystem/project-tree-operations";
 import { markTreeClipboardState, projectTreeState } from "./project-tree-ops";
-import { renderProjectTree } from "./project-tree-view";
+import { updateProjectTree } from "./project-tree-view";
 
 const POLL_INTERVAL_MS = 2500;
 
@@ -33,11 +33,11 @@ export async function captureTreeBaseline(): Promise<void> {
   for (const [key, signature] of fresh) signatures.set(key, signature);
 }
 
-/** Rebuilds the tree from the disk, keeping the expanded folders, the scroll position and the selection. */
-export async function refreshProjectTree(): Promise<void> {
+/** Brings the tree in line with the disk without drawing it again (rows that stay are kept), then marks the selection and the clipboard on new rows. `folders`: only these drawn folders. */
+export async function refreshProjectTree(folders?: readonly string[]): Promise<void> {
   const files = $("projectFiles");
   const scrollTop = files.scrollTop;
-  await renderProjectTree();
+  await updateProjectTree(folders);
   files.scrollTop = scrollTop;
   markTreeClipboardState();
   markProjectTreeSelection(documentState.currentPath);
@@ -58,7 +58,7 @@ async function checkForExternalChanges(): Promise<void> {
   if (document.body.classList.contains("tree-pointer-dragging")) return;
   checking = true;
   try {
-    let changed = false;
+    const changed: string[] = [];
     // The folders are read at the same time: one after another, every expanded folder added a wait of its own to each check.
     const directories = watchedDirectories();
     const found = await Promise.all(directories.map(signatureOf));
@@ -68,9 +68,10 @@ async function checkForExternalChanges(): Promise<void> {
       if (signature === null) continue;
       const previous = signatures.get(key);
       signatures.set(key, signature);
-      if (previous !== undefined && previous !== signature) changed = true;
+      if (previous !== undefined && previous !== signature) changed.push(directory);
     }
-    if (changed) await refreshProjectTree();
+    // Only the folders whose content changed are brought up to date.
+    if (changed.length) await refreshProjectTree(changed);
   } finally { checking = false; }
 }
 

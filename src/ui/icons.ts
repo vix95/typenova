@@ -3,6 +3,7 @@
 const svg = (body: string): string => `<svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">${body}</svg>`;
 
 export const ICONS = {
+  expand: svg('<path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"/>'),
   plus: svg('<path d="M8 3v10M3 8h10"/>'),
   minus: svg('<path d="M3 8h10"/>'),
   fitWidth: svg('<path d="M2 8h12M5 5 2 8l3 3M11 5l3 3-3 3"/>'),

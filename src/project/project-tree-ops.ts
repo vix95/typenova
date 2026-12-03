@@ -13,7 +13,7 @@ import { activeTab, renderTabs } from "../documents/tabs";
 import { announceReferenceUpdate, openDocumentPaths, updateReferencesAfterMove } from "../documents/move-references";
 import { buildGraph } from "../graph-ui/indexing";
 import { langText } from "../i18n/language";
-import { renderProjectTree } from "./project-tree-view";
+import { updateProjectTree } from "./project-tree-view";
 import { showToast } from "../ui/toast";
 
 export function isFilesystemScopeError(error: unknown) { return /forbidden path|not allowed|scope/i.test(String(error)); }
@@ -60,7 +60,7 @@ export function setTreeClipboard(path: string, operation: "copy" | "cut", isDire
 /** Renames an entry in place (a document with its config file beside it), refreshes the tree and keeps open tabs pointing at the new path. */
 export async function performTreeRename(path: string, newName: string, isDirectory: boolean): Promise<string> {
   const destination = await projectTreeController.renameEntry(path, newName, isDirectory);
-  await renderProjectTree();
+  await updateProjectTree();
   markTreeClipboardState();
   markProjectTreeSelection(documentState.currentPath);
   if (activeSidebarTab === "brain") void buildGraph();
@@ -75,7 +75,7 @@ export async function performTreeMoveOrCopy(source: string, destinationFolder: s
     showToast(langText("Element już znajduje się w tym folderze.", "This item is already in that folder."));
     return;
   }
-  await renderProjectTree();
+  await updateProjectTree();
   markTreeClipboardState();
   markProjectTreeSelection(documentState.currentPath);
   if (activeSidebarTab === "brain") void buildGraph();

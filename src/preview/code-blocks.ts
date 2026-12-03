@@ -7,6 +7,7 @@ import { langText } from "../i18n/language";
 import { showToast } from "../ui/toast";
 import { ICONS } from "../ui/icons";
 import { languageFamily } from "../terminal/terminal-model.js";
+import { decorateTables } from "./table-viewer";
 
 export async function copyTextToClipboard(text: string): Promise<boolean> {
   try {
@@ -24,6 +25,7 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
   return copied;
 }
 export function decorateCodeBlocks(root: HTMLElement) {
+  decorateTables(root);
   for (const pre of Array.from(root.querySelectorAll<HTMLPreElement>("pre"))) {
     // Notebook cells have their own toolbar and are not Markdown fenced snippets.
     if (pre.closest(".notebook-code-cell, .notebook-raw-cell")) continue;

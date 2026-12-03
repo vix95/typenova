@@ -1,0 +1,40 @@
+/* A table of the preview at full size (src/preview/table-viewer.ts): the icon beside a table and the window that shows it. */
+/* The icon sits in a line of its own above the right end of the table, so it never covers a cell. */
+.table-frame { display: flex; flex-direction: column; margin: 0 0 1rem; }
+/* A long table scrolls inside its own box, so its horizontal scrollbar is in view and not below the last row; the header row stays on top. */
+.table-frame > table { margin: 0; max-height: min(70vh, 760px); overflow: auto; }
+/* Separate borders: with collapsed ones the rows scrolling under the header showed above it. Each cell draws its right and bottom edge, the first column and the header the rest. */
+.table-frame > table, .table-viewer-body .table-viewer-table { border-collapse: separate; border-spacing: 0; }
+.table-frame > table th, .table-frame > table td { border-width: 0 1px 1px 0; }
+.table-frame > table tr > :first-child { border-left-width: 1px; }
+.table-frame > table thead th { position: sticky; top: 0; z-index: 1; border-top-width: 1px; }
+.table-frame > table::-webkit-scrollbar, .table-viewer-body::-webkit-scrollbar { width: 12px; height: 12px; }
+.table-frame > table::-webkit-scrollbar-track, .table-viewer-body::-webkit-scrollbar-track { background: color-mix(in srgb, var(--ui-panel2) 70%, transparent); }
+.table-frame > table::-webkit-scrollbar-thumb, .table-viewer-body::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ui-muted) 55%, var(--ui-panel)); border: 3px solid var(--ui-panel2); border-radius: 8px; }
+.table-frame > table::-webkit-scrollbar-thumb:hover, .table-viewer-body::-webkit-scrollbar-thumb:hover { background: var(--ui-accent); }
+.table-expand { align-self: flex-end; margin: 0 0 4px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-panel); color: var(--ui-muted); opacity: .7; cursor: pointer; transition: opacity .12s ease, color .12s ease, background-color .12s ease; }
+.table-expand .ui-icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.table-frame:hover .table-expand, .table-expand:focus-visible { opacity: 1; }
+.table-expand:hover { background: var(--ui-hover); color: var(--ui-text); }
+.table-expand:focus-visible { outline: 2px solid var(--ui-focus-ring, var(--ui-accent)); outline-offset: 1px; }
+html[data-theme="contrast"] .table-expand { opacity: 1; border-width: 2px; color: var(--ui-text); }
+
+/* Placed by its edges, not by 100vw: a scrollbar of the page would make that wider than the window. */
+dialog.table-viewer { position: fixed; inset: 16px; width: auto; height: auto; margin: 0; max-width: none; max-height: none; padding: 0; overflow: hidden; border-radius: 12px; }
+dialog.table-viewer[open] { display: flex; flex-direction: column; }
+dialog.table-viewer::backdrop { background: color-mix(in srgb, var(--ui-bg) 70%, transparent); }
+.table-viewer-head { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; min-height: 48px; padding: 8px 8px 8px 18px; border-bottom: 1px solid var(--ui-border); }
+.table-viewer-title { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--ui-text); font-size: 14px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.table-viewer-close { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--ui-muted); }
+.table-viewer-close .ui-icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.table-viewer-close:hover { border-color: var(--ui-border); background: var(--ui-hover); color: var(--ui-text); }
+.table-viewer-close:focus-visible, .table-viewer-body:focus-visible { outline: 2px solid var(--ui-focus-ring, var(--ui-accent)); outline-offset: -2px; }
+/* The text column of the preview is narrower than the window: here the table has all of it. */
+.table-viewer-body.markdown-body { max-width: none !important; margin: 0 !important; }
+.table-viewer-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 16px 18px 24px; }
+.table-viewer-body:focus { outline: none; }
+/* The columns get the room their text needs; a very long cell still wraps, so a column never becomes a screen wide. The header row stays in view. */
+.table-viewer-body .table-viewer-table { display: table; width: max-content; min-width: 100%; max-width: none; margin: 0 !important; }
+.table-viewer-body .table-viewer-table th, .table-viewer-body .table-viewer-table td { max-width: 60ch; min-width: 4em; border-width: 0 1px 1px 0; }
+.table-viewer-body .table-viewer-table tr > :first-child { border-left-width: 1px; }
+.table-viewer-body .table-viewer-table thead th { position: sticky; top: -16px; z-index: 1; border-top-width: 1px; }

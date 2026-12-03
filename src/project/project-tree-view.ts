@@ -182,11 +182,168 @@ export function renderProjectTree(): Promise<void> {
   return run;
 }
 
+/** A drawn folder: its row and the element that holds its content (`data-path`, `data-depth`; `data-loaded` once read). */
+function folderRow(parent: HTMLElement, name: string, full: string, depth: number, isProjectRoot: boolean, before: Node | null): { row: HTMLElement; child: HTMLElement; disclosure: HTMLElement } {
+  const { row, disclosure } = createTreeEntryRow({ name, isDirectory: true }, full, depth);
+  if (isProjectRoot) { row.dataset.projectRoot = "true"; row.classList.add("tree-project-root"); row.append(createRemoveRootControl(full)); }
+  const child = document.createElement("div");
+  child.hidden = true;
+  child.dataset.path = full;
+  child.dataset.depth = String(depth + 1);
+  parent.insertBefore(row, before); parent.insertBefore(child, before);
+  row.addEventListener("click", async () => {
+    if (child.hidden) {
+      child.hidden = false;
+      projectTreeState.expandedFolders.add(full);
+      saveExpandedFolders();
+      disclosure.classList.add("expanded");
+      if (!child.dataset.loaded && await fillFolder(full, depth + 1, child)) child.dataset.loaded = "true";
+    } else {
+      child.hidden = true;
+      projectTreeState.expandedFolders.delete(full);
+      saveExpandedFolders();
+      disclosure.classList.remove("expanded");
+    }
+  });
+  return { row, child, disclosure };
+}
+
+/** Adds one folder row with its lazily loaded content (read at once when the folder was left open); `isProjectRoot` marks a top-level folder of a multi-folder tree. */
+async function addDirectory(parent: HTMLElement, name: string, full: string, depth: number, isProjectRoot = false, before: Node | null = null): Promise<void> {
+  const { child, disclosure } = folderRow(parent, name, full, depth, isProjectRoot, before);
+  if (!projectTreeState.expandedFolders.has(full)) return;
+  child.hidden = false; disclosure.classList.add("expanded");
+  if (await fillFolder(full, depth + 1, child)) child.dataset.loaded = "true";
+}
+
+function addFile(parent: HTMLElement, entry: { name: string }, full: string, depth: number, before: Node | null): void {
+  const { row } = createTreeEntryRow(entry, full, depth);
+  parent.insertBefore(row, before);
+  row.addEventListener("click", () => void openProjectTreeEntry(full, false));
+}
+
+const emptyRow = (depth: number): HTMLElement => {
+  const empty = document.createElement("div");
+  empty.className = "tree-empty";
+  empty.style.paddingLeft = `${23 + depth * 14}px`;
+  empty.textContent = langText("Pusty folder", "Empty folder");
+  return empty;
+};
+
+/** The entries of a folder as the tree lists them: folders first, then by name. */
+async function listFolder(path: string): Promise<{ name: string; isDirectory?: boolean }[]> {
+  const entries: { name: string; isDirectory?: boolean }[] = await readVisibleDir(path);
+  return entries.sort((a, b) => Number(!!b.isDirectory) - Number(!!a.isDirectory) || nameCollator.compare(a.name, b.name));
+}
+
+/** Draws the content of a folder that is empty on screen. False when it could not be read (a row says so, with a retry). */
+async function fillFolder(path: string, depth: number, parent: HTMLElement): Promise<boolean> {
+  let entries;
+  try { entries = await listFolder(path); } catch (error) {
+    parent.replaceChildren(createTreeLoadErrorRow(error, async () => { parent.replaceChildren(); if (await fillFolder(path, depth, parent)) parent.dataset.loaded = "true"; }));
+    return false;
+  }
+  // Show every filesystem entry (including dotfiles and non-text formats), except TypeNova's own files while "Hide TypeNova's files" is on.
+  parent.replaceChildren();
+  if (!entries.length) { parent.append(emptyRow(depth)); return true; }
+  // Every row is added at once, in order; the folders that were open are then read at the same time, not one after another.
+  const expanding: Promise<void>[] = [];
+  for (const entry of entries) {
+    const full = joinPath(path, entry.name);
+    if (entry.isDirectory) expanding.push(addDirectory(parent, entry.name, full, depth)); else addFile(parent, entry, full, depth, null);
+  }
+  await Promise.all(expanding);
+  return true;
+}
+
+/**
+ * Brings a drawn folder in line with the disk without drawing it again: the rows that stay are kept (with their open folders, the selection and the focus), new
+ * entries are put in their place and the ones that are gone are taken out, so nothing on screen moves except what changed. A folder that cannot be read is left as it is.
+ */
+async function updateFolder(path: string, depth: number, parent: HTMLElement): Promise<void> {
+  let entries;
+  try { entries = await listFolder(path); } catch { return; }
+  for (const note of Array.from(parent.querySelectorAll(":scope > .tree-empty, :scope > .tree-load-error"))) note.remove();
+  const existing = new Map<string, { row: HTMLElement; child: HTMLElement | null }>();
+  for (const row of Array.from(parent.querySelectorAll<HTMLElement>(":scope > .tree-entry"))) {
+    const next = row.nextElementSibling as HTMLElement | null;
+    const child = row.dataset.entryType === "directory" && next?.dataset.path !== undefined ? next : null;
+    existing.set(`${row.dataset.entryType === "directory" ? "d" : "f"}:${normalizedFsPath(row.dataset.filePath ?? "")}`, { row, child });
+  }
+  // What is gone leaves first: otherwise every row after it would be moved (and a moved row loses the focus).
+  const wanted = new Set(entries.map(entry => `${entry.isDirectory ? "d" : "f"}:${normalizedFsPath(joinPath(path, entry.name))}`));
+  for (const [key, { row, child }] of existing) if (!wanted.has(key)) { row.remove(); child?.remove(); existing.delete(key); }
+  let cursor: Node | null = parent.firstChild;
+  const added: Promise<void>[] = [];
+  for (const entry of entries) {
+    const full = joinPath(path, entry.name);
+    const key = `${entry.isDirectory ? "d" : "f"}:${normalizedFsPath(full)}`;
+    const kept = existing.get(key);
+    if (!kept) { if (entry.isDirectory) added.push(addDirectory(parent, entry.name, full, depth, false, cursor)); else addFile(parent, entry, full, depth, cursor); continue; }
+    existing.delete(key);
+    if (kept.row !== cursor) { parent.insertBefore(kept.row, cursor); if (kept.child) parent.insertBefore(kept.child, cursor); }
+    cursor = (kept.child ?? kept.row).nextSibling;
+    if (kept.child) added.push(applyOpenState(full, depth, kept.row, kept.child));
+  }
+  await Promise.all(added);
+  if (!entries.length && !parent.firstChild) parent.append(emptyRow(depth));
+}
+
+/** Opens or closes a drawn folder as `expandedFolders` says (expand all, collapse all, the folders above the document in use), reading its content the first time. */
+async function applyOpenState(full: string, depth: number, row: HTMLElement, child: HTMLElement): Promise<void> {
+  const open = projectTreeState.expandedFolders.has(full);
+  if (open === !child.hidden) return;
+  child.hidden = !open;
+  row.querySelector(".folder-disclosure")?.classList.toggle("expanded", open);
+  if (open && !child.dataset.loaded && await fillFolder(full, depth + 1, child)) child.dataset.loaded = "true";
+}
+
+/** The drawn folders, as the tree shows them: the content of a single project folder, or of the folders below the rows. */
+function drawnFolders(): { path: string; depth: number; parent: HTMLElement }[] {
+  const root = $("projectFiles") as HTMLElement, roots = documentState.projectRoots;
+  const found = Array.from(root.querySelectorAll<HTMLElement>("div[data-path][data-loaded]")).map(parent => ({ path: parent.dataset.path!, depth: Number(parent.dataset.depth ?? 0), parent }));
+  return roots.length === 1 ? [{ path: roots[0], depth: 0, parent: root }, ...found] : found;
+}
+
+/** Whether the folder rows at the top of the tree are the open project folders, in their order (otherwise the tree is drawn again). */
+function topRowsMatch(): boolean {
+  const root = $("projectFiles") as HTMLElement, roots = documentState.projectRoots;
+  if (!root.firstElementChild) return false;
+  if (roots.length === 1) return root.dataset.single === normalizedFsPath(roots[0]);
+  const shown = Array.from(root.querySelectorAll<HTMLElement>(":scope > .tree-entry")).map(row => normalizedFsPath(row.dataset.filePath ?? ""));
+  return root.dataset.single === "" && shown.length === roots.length && shown.every((path, index) => path === normalizedFsPath(roots[index]));
+}
+
+async function updateProjectTreeNow(folders?: readonly string[]): Promise<void> {
+  if (!topRowsMatch()) { await renderProjectTreeNow(); return; }
+  // The top rows of a tree with several folders are opened or closed too.
+  if (documentState.projectRoots.length > 1) {
+    const root = $("projectFiles") as HTMLElement;
+    for (const row of Array.from(root.querySelectorAll<HTMLElement>(":scope > .tree-entry"))) {
+      const child = row.nextElementSibling as HTMLElement | null;
+      if (child?.dataset.path !== undefined) await applyOpenState(row.dataset.filePath ?? "", 0, row, child);
+    }
+  }
+  const wanted = folders ? new Set(folders.map(normalizedFsPath)) : null;
+  // Top first: a folder that is gone takes its open sub-folders with it, and they are not read.
+  for (const folder of drawnFolders()) if (folder.parent.isConnected && (!wanted || wanted.has(normalizedFsPath(folder.path)))) await updateFolder(folder.path, folder.depth, folder.parent);
+  saveExpandedFolders();
+  void captureTreeBaseline();
+}
+
+/** Brings the tree in line with the disk where it changed (all drawn folders, or only `folders`), without drawing it again; it is drawn again only when the project folders themselves changed. */
+export function updateProjectTree(folders?: readonly string[]): Promise<void> {
+  const run = renderChain.then(() => updateProjectTreeNow(folders), () => updateProjectTreeNow(folders));
+  renderChain = run.catch(() => undefined);
+  return run;
+}
+
 async function renderProjectTreeNow(): Promise<void> {
   const root = $("projectFiles") as HTMLElement;
   root.replaceChildren();
   const roots = documentState.projectRoots;
   const multiple = roots.length > 1;
+  root.dataset.single = roots.length === 1 ? normalizedFsPath(roots[0]) : "";
   $("projectName").textContent = !roots.length
     ? langText("Brak otwartego projektu", "No project open")
     : multiple ? langText(`Foldery (${roots.length})`, `Folders (${roots.length})`) : basename(roots[0]);
@@ -197,82 +354,8 @@ async function renderProjectTreeNow(): Promise<void> {
   if (!roots.length) return;
   restoreExpandedFolders();
   installTreeDragDrop();
-  let walk: (path: string, depth: number, parent: HTMLElement) => Promise<boolean>;
-
-  /** Adds one folder row with its lazily loaded content; `isProjectRoot` marks a top-level folder of a multi-folder tree. */
-  const addDirectory = async (parent: HTMLElement, name: string, full: string, depth: number, isProjectRoot = false) => {
-    const { row, disclosure } = createTreeEntryRow({ name, isDirectory: true }, full, depth);
-    if (isProjectRoot) { row.dataset.projectRoot = "true"; row.classList.add("tree-project-root"); row.append(createRemoveRootControl(full)); }
-    parent.append(row);
-    const child = document.createElement("div");
-    child.hidden = true;
-    child.dataset.path = full;
-    parent.append(child);
-    row.addEventListener("click", async () => {
-      if (child.hidden) {
-        child.hidden = false;
-        projectTreeState.expandedFolders.add(full);
-        saveExpandedFolders();
-        disclosure.classList.add("expanded");
-        if (!child.dataset.loaded) {
-          const loaded = await walk(full, depth + 1, child);
-          if (loaded) child.dataset.loaded = "true";
-        }
-      } else {
-        child.hidden = true;
-        projectTreeState.expandedFolders.delete(full);
-        saveExpandedFolders();
-        disclosure.classList.remove("expanded");
-      }
-    });
-    if (projectTreeState.expandedFolders.has(full)) {
-      child.hidden = false; disclosure.classList.add("expanded");
-      const loaded = await walk(full, depth + 1, child); if (loaded) child.dataset.loaded = "true";
-    }
-  };
-
-  walk = async (path: string, depth: number, parent: HTMLElement): Promise<boolean> => {
-    let entries: any[] = [];
-    try {
-      entries = await readVisibleDir(path);
-    } catch (error) {
-      parent.replaceChildren(createTreeLoadErrorRow(error, async () => {
-        parent.replaceChildren();
-        const loaded = await walk(path, depth, parent);
-        if (loaded) parent.dataset.loaded = "true";
-      }));
-      return false;
-    }
-
-    // Show every filesystem entry (including dotfiles and non-text formats), except TypeNova's own files while "Hide TypeNova's files" is on.
-    // Directories are listed first for familiar explorer behavior; contents stay lazy-loaded.
-    // Clear an earlier error placeholder before rendering a successful retry.
-    parent.replaceChildren();
-    entries.sort((a, b) => Number(!!b.isDirectory) - Number(!!a.isDirectory) || nameCollator.compare(a.name, b.name));
-    if (entries.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "tree-empty";
-      empty.style.paddingLeft = `${23 + depth * 14}px`;
-      empty.textContent = langText("Pusty folder", "Empty folder");
-      parent.replaceChildren(empty);
-      return true;
-    }
-
-    // Every row is added at once, in order; the folders that were open are then read at the same time, not one after another.
-    const expanding: Promise<void>[] = [];
-    for (const entry of entries) {
-      const full = joinPath(path, entry.name);
-      if (entry.isDirectory) { expanding.push(addDirectory(parent, entry.name, full, depth)); continue; }
-      const { row } = createTreeEntryRow(entry, full, depth);
-      parent.append(row);
-      row.addEventListener("click", () => void openProjectTreeEntry(full, false));
-    }
-    await Promise.all(expanding);
-    return true;
-  };
-
   if (multiple) for (const folder of roots) await addDirectory(root, basename(folder), folder, 0, true);
-  else await walk(roots[0], 0, root);
+  else await fillFolder(roots[0], 0, root);
   saveExpandedFolders();
   void captureTreeBaseline();
 }

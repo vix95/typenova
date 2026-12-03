@@ -9,7 +9,8 @@ const NESTED = { "top.md": "# Top\n", "docs/deep/inner.md": "# Inner\n\nqzxvkplw
 
 /** The tree row of a file: null when the tree does not show it, else whether it is the selected one. */
 const rowState = (app, name) => app.evaluate(`(() => {
-  const row = [...document.querySelectorAll('#projectFiles [data-file-path]')].find(x => x.dataset.filePath.replace(/\\\\/g, '/').endsWith('/${name}'));
+  // A row inside a closed folder stays in the tree, hidden: only a row that is shown counts.
+  const row = [...document.querySelectorAll('#projectFiles [data-file-path]')].find(x => x.getClientRects().length && x.dataset.filePath.replace(/\\\\/g, '/').endsWith('/${name}'));
   return row ? { selected: row.classList.contains('active') } : null;
 })()`);
 const click = (app, id) => app.evaluate(`document.getElementById('${id}').click()`);
@@ -18,7 +19,7 @@ const clickTab = (app, label) => app.evaluate(`[...document.querySelectorAll('.e
 /** Opens both files, closes every folder of the tree, and switches to the other document and back: the way to make the tree show a document it has hidden. */
 async function hideThenReturnTo(app, name, other) {
   await click(app, "collapseAllFolders");
-  await app.waitFor(`![...document.querySelectorAll('#projectFiles [data-file-path]')].some(x => x.dataset.filePath.endsWith('${name}'))`, { what: "the folders to close" });
+  await app.waitFor(`![...document.querySelectorAll('#projectFiles [data-file-path]')].some(x => x.getClientRects().length && x.dataset.filePath.endsWith('${name}'))`, { what: "the folders to close" });
   await clickTab(app, other);
   await clickTab(app, name);
 }
