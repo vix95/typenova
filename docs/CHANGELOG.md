@@ -2,6 +2,17 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.173] - 2026-12-03
+
+### Added
+
+- **A table of the preview opens at full size** (issue #44). An icon above the right end of every table opens it in a window over the whole program, where every column has the room its text needs (a very long cell still wraps) and the header row stays in view while scrolling. Escape, the cross or a click beside the window closes it, and the focus returns to the icon.
+- **A long table in the preview scrolls in its own box**, so its horizontal scrollbar is in view (it was below the last row, off the screen); its header row stays on top.
+
+### Changed
+
+- **The project tree no longer jumps when files change.** It was cleared and drawn again on every change on disk; now only the folders that changed are brought up to date: new entries are put in their place, removed ones taken out, and every other row stays as it is, with the open folders, the selection, the focus and the scroll position. Expand all, collapse all, the folders opening above the document in use, and renaming, moving or deleting in the tree work the same way.
+
 ## [0.5.172] - 2026-11-29
 
 ### Fixed

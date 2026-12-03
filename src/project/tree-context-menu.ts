@@ -22,7 +22,7 @@ import { view } from "../editor/editor-view";
 import { buildGraph } from "../graph-ui/indexing";
 import { langText } from "../i18n/language";
 import { isFilesystemScopeError, markTreeClipboardState, performTreeMoveOrCopy, performTreeRename, projectTreeController, projectTreeState, setTreeClipboard } from "./project-tree-ops";
-import { addProjectFolder, openProject, removeProjectFolder, renderProjectTree } from "./project-tree-view";
+import { addProjectFolder, openProject, removeProjectFolder, updateProjectTree } from "./project-tree-view";
 import { canMoveRoot, moveRoot, type RootMove } from "./root-order";
 import { isOpenProjectRoot, projectRootFor } from "./project-roots";
 import { refreshProjectTree } from "./project-tree-sync";
@@ -125,7 +125,7 @@ ${langText(`Zamknięte zostaną też otwarte dokumenty (${unsaved.length}) z nie
     if (documentState.tabs.length) switchToTab(documentState.tabs[Math.min(Math.max(0, activeIndex), documentState.tabs.length - 1)].id);
     else showNoDocument();
   } else renderTabs();
-  await renderProjectTree(); markTreeClipboardState();
+  await updateProjectTree(); markTreeClipboardState();
   if (activeSidebarTab === "brain") void buildGraph();
   showToast(`${langText("Usunięto", "Deleted")}: ${itemName}`);
 }
@@ -318,7 +318,7 @@ export async function handleTreeContextAction(action: string) {
       const createdPath = await promptAndCreateProjectFile(destinationFolder);
       if (!createdPath) return;
       projectTreeState.expandedFolders.add(destinationFolder);
-      try { await renderProjectTree(); }
+      try { await updateProjectTree(); }
       catch (error) { showToast(`${langText("Plik utworzono, ale nie udało się odświeżyć drzewa", "File created, but the project tree could not refresh")}: ${String(error)}`); }
       openTextInTab(createdPath, "");
       if (activeSidebarTab === "brain") void buildGraph();

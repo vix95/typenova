@@ -6,6 +6,7 @@ import { showToast } from "../ui/toast";
 import { localImageUrl } from "./code-blocks";
 import { attachMediaContextMenu, copyShownMedia, imageWebAddress, openShownMediaLink } from "./media-context-menu";
 import { tiffObjectUrl } from "./tiff";
+import { installTableViewer } from "./table-viewer";
 
 const MIN_SCALE_FACTOR = 0.25;   // relative to the fitted scale
 const MAX_SCALE = 16;
@@ -254,6 +255,7 @@ export async function openImageFile(path: string): Promise<void> {
 }
 
 export function initMediaViewer(): void {
+  installTableViewer();
   preview.addEventListener("click", event => {
     const target = event.target;
     if (!(target instanceof Element) || target.closest("a, button")) return;

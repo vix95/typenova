@@ -6,7 +6,7 @@ import { documentState } from "../documents/document-state";
 import { langText } from "../i18n/language";
 import { showToast } from "../ui/toast";
 import { projectTreeState } from "./project-tree-ops";
-import { renderProjectTree } from "./project-tree-view";
+import { updateProjectTree } from "./project-tree-view";
 
 /** Folders that hold generated or foreign content by the thousand: "expand all" leaves them closed (they open by a click as always). */
 const SKIPPED_FOLDERS: ReadonlySet<string> = new Set(["node_modules", ".git", "target", ".venv", "__pycache__"]);
@@ -38,7 +38,7 @@ export async function expandAllFolders(): Promise<void> {
     }
   }
   if (mine !== latest) return;
-  await renderProjectTree();
+  await updateProjectTree();
   if (cut) showToast(langText(`Rozwinięto ${MAX_EXPANDED_FOLDERS} folderów; pozostałe zostawiono zwinięte.`, `Expanded ${MAX_EXPANDED_FOLDERS} folders; the rest were left collapsed.`));
 }
 
@@ -46,5 +46,5 @@ export async function collapseAllFolders(): Promise<void> {
   latest++;
   if (!documentState.projectRoots.length) return;
   projectTreeState.expandedFolders.clear();
-  await renderProjectTree();
+  await updateProjectTree();
 }

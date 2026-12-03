@@ -7,7 +7,8 @@ import { dropIndex, moveProjectRoot } from "../filesystem/project-roots";
 import { renderGraphFilterTree } from "../graph-ui/filter-panel";
 import { langText } from "../i18n/language";
 import { setProjectRoots } from "./project-roots";
-import { refreshProjectTree } from "./project-tree-sync";
+import { renderProjectTree } from "./project-tree-view";
+import { markProjectTreeSelection } from "../documents/file-actions";
 
 export type RootMove = "up" | "down" | "top" | "bottom";
 
@@ -28,7 +29,9 @@ async function placeRoot(path: string, index: number): Promise<void> {
   const roots = moveProjectRoot(documentState.projectRoots, path, index);
   if (roots.every((root, at) => root === documentState.projectRoots[at])) return;
   setProjectRoots(roots);
-  await refreshProjectTree();
+  // The rows of the project folders are drawn again in the new order (the folders below them are read again from the disk).
+  await renderProjectTree();
+  markProjectTreeSelection(documentState.currentPath);
   renderGraphFilterTree();
   const row = rootRows().find(candidate => normalizedFsPath(candidate.dataset.filePath ?? "") === normalizedFsPath(path));
   row?.focus({ preventScroll: true });

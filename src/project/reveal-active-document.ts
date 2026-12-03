@@ -5,7 +5,7 @@ import { rootContaining } from "../filesystem/project-roots";
 import { normalizedFsPath } from "../filesystem/project-tree-operations";
 import { readPreferenceFlag, writePreferenceFlag } from "../settings/preferences";
 import { projectTreeState } from "./project-tree-ops";
-import { renderProjectTree } from "./project-tree-view";
+import { updateProjectTree } from "./project-tree-view";
 import { foldersBetween } from "./reveal-model";
 
 const FOLLOW_KEY = "typenova.tree.followDocument";
@@ -32,7 +32,7 @@ export async function revealActiveDocument(): Promise<void> {
   const path = documentState.currentPath;
   // A tree drawn again under a drag in progress would drop the dragged row.
   if (!path || !followActiveDocument() || document.body.classList.contains("tree-pointer-dragging")) return;
-  if (openFoldersAbove(path)) await renderProjectTree();
+  if (openFoldersAbove(path)) await updateProjectTree();
   markProjectTreeSelection(path);
   rowOf(path)?.scrollIntoView({ block: "nearest" });
 }
