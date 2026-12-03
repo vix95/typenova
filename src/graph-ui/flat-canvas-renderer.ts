@@ -1,7 +1,7 @@
 /** Flat Canvas 2D graph renderer with viewport culling and level of detail. */
 import { projectSectionGraphModel, buildSectionGraphModel, preferredSectionRelationKind } from "../graph/section-model";
 import { readPreferenceJson, isRecord } from "../settings/storage";
-import { GRAPH_LOD_THRESHOLD, orderGraphLodNodes, getGraphLodBudget } from "../graph/lod-policy";
+import { orderGraphLodNodes, getGraphLodBudget } from "../graph/lod-policy";
 import { segmentMayIntersectBounds } from "../graph/spatial-query";
 import { screenToGraphPoint, graphNodeHitDistanceSquared, zoomGraphAtPoint } from "../graph/interaction-geometry";
 import { startForceLayoutWorker } from "../graph/layout-client";
@@ -14,31 +14,29 @@ import { selectGraphSection } from "./selection";
 import { langText } from "../i18n/language";
 import { hideAppTooltip, showAppTooltip } from "../ui/tooltip";
 import type { Node, Edge, CanvasScene } from "./canvas-scene";
+import { labelVisibleAtZoom, nodeRadius, stableHash } from "../graph/visual-encoding";
+import { graphColorMode, sectionColor, themeIsLight } from "./node-style";
+
+/** Up to this many sections every dot is drawn at every zoom (they are drawn in a few batches, so it is cheap); above it the overview shows the most important ones. */
+const FLAT_LOD_THRESHOLD = 8000;
+/** Most section positions kept in the settings. */
+const MAX_SAVED_POSITIONS = 30000;
 
 export type GraphCanvasSurface = HTMLCanvasElement & {
   __typenovaSelectSection?: (sectionId: string, fitToViewport: boolean) => void;
   __typenovaUpdateLabels?: () => void;
   __typenovaSetLabels?: (enabled: boolean) => void;
+  __typenovaRecolor?: () => void;
   __typenovaSetMotion?: (enabled: boolean) => void;
 };
 
 /** Creates the nodes (colour, seed position, saved layout), the deduplicated edges, adjacency and the level-of-detail ordering. */
 function buildCanvasModel(scene: CanvasScene): void {
-  scene.palette = ["#69a9ff", "#79cba6", "#c49bff", "#eac36c", "#f18fa7", "#64c5ce", "#9caeff", "#e5a0d0", "#a7c878", "#eea16b", "#7bb8d4", "#c2a4e8"];
-  scene.hashFor = (value: string) => { let h = 2166136261; for (let i = 0; i < value.length; i++)h = Math.imul(h ^ value.charCodeAt(i), 16777619); return h >>> 0; };
-  scene.headingLevelColor = (hex: string, level: number, hueOffset = 0) => {
-    const rgb = [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16) / 255); const max = Math.max(...rgb), min = Math.min(...rgb), lightness = (max + min) / 2, delta = max - min; let hue = 0, saturation = 0;
-    if (delta) { saturation = lightness > .5 ? delta / (2 - max - min) : delta / (max + min); if (max === rgb[0]) hue = (rgb[1] - rgb[2]) / delta + (rgb[1] < rgb[2] ? 6 : 0); else if (max === rgb[1]) hue = (rgb[2] - rgb[0]) / delta + 2; else hue = (rgb[0] - rgb[1]) / delta + 4; hue *= 60; }
-    hue = (hue + Math.max(0, level - 1) * 31 + hueOffset) % 360; const levelLightness = level === 1 ? 0 : (level % 2 === 0 ? .045 : -.025 * Math.floor(level / 2)); const l = Math.max(.42, Math.min(.76, lightness + levelLightness)); const chroma = (1 - Math.abs(2 * l - 1)) * saturation; const x = chroma * (1 - Math.abs((hue / 60) % 2 - 1)); const m = l - chroma / 2;
-    let channels: [number, number, number]; if (hue < 60) channels = [chroma, x, 0]; else if (hue < 120) channels = [x, chroma, 0]; else if (hue < 180) channels = [0, chroma, x]; else if (hue < 240) channels = [0, x, chroma]; else if (hue < 300) channels = [x, 0, chroma]; else channels = [chroma, 0, x];
-    return `#${channels.map(channel => Math.round((channel + m) * 255).toString(16).padStart(2, "0")).join("")}`;
-  };
+  scene.palette = [];
+  scene.hashFor = stableHash;
+  scene.headingLevelColor = hex => hex;
   scene.sectionsById = new Map(graphUi.graphSections.map(section => [section.id, section] as const));
-  scene.colorFor = (section: GraphSection) => {
-    const ancestry: GraphSection[] = [section]; let parentId = section.parent, guard = 0; while (parentId && guard++ < 64) { const parent = scene.sectionsById.get(parentId); if (!parent) break; ancestry.push(parent); parentId = parent.parent; }
-    const stablePath = section.path.replace(/\\/g, "/").toLocaleLowerCase(); const topHeading = [...ancestry].reverse().find(item => item.level === 1) ?? ancestry[ancestry.length - 1]; const rootSeed = `${stablePath}::${topHeading.title.toLocaleLowerCase()}::${topHeading.line}`; const rootColor = scene.palette[scene.hashFor(rootSeed) % scene.palette.length]; if (section.level <= 1) return scene.headingLevelColor(rootColor, 1);
-    const childHeading = ancestry.find(item => item.level === 2) ?? section; const childSeed = `${rootSeed}::h2::${childHeading.title.toLocaleLowerCase()}::${childHeading.line}`; const childColor = scene.headingLevelColor(rootColor, 2, 24 + (scene.hashFor(childSeed) % 49)); if (section.level === 2) return childColor; return scene.headingLevelColor(childColor, section.level - 1);
-  };
+  scene.colorFor = (section: GraphSection) => sectionColor(section, graphColorMode(), themeIsLight(), scene.theme?.accent ?? "#69a9ff");
   scene.nodes = scene.visible.map((s, i) => {
     const key = `${s.path.replace(/\\/g, "/")}::${s.line}::${s.title.toLocaleLowerCase()}`; const angle = (scene.hashFor(key) % 100000) / 100000 * Math.PI * 2 + i * 2.399963229728653; const spread = 24 + Math.sqrt(i + 1) * 15; const sphereZ = 1 - 2 * (i + .5) / Math.max(1, scene.visible.length); const sphereR = Math.sqrt(Math.max(0, 1 - sphereZ * sphereZ)); const sphereTheta = i * Math.PI * (3 - Math.sqrt(5)); const gx = Math.cos(sphereTheta) * sphereR, gy = Math.sin(sphereTheta) * sphereR;
     return { s, key, index: i, lodRank: i, x: Math.cos(angle) * spread, y: Math.sin(angle) * spread, gx, gy, gz: sphereZ, depth: sphereZ, vx: 0, vy: 0, radius: 4.2, color: scene.colorFor(s), dragging: false, suppressClick: false, degree: 0, el: null };
@@ -60,14 +58,17 @@ function buildCanvasModel(scene: CanvasScene): void {
   scene.edgesByNode = new Map<Node, Edge[]>();
   for (const node of scene.nodes) scene.edgesByNode.set(node, []);
   for (const edge of scene.edgeList) { edge.a.degree++; edge.b.degree++; scene.edgesByNode.get(edge.a)?.push(edge); scene.edgesByNode.get(edge.b)?.push(edge); }
-  for (const node of scene.nodes) node.radius = Math.min(8.2, 4 + Math.sqrt(node.degree) * .92);
+  // Size: the level of the heading, grown by the explicit links (the heading tree and the order of sections say nothing about importance).
+  const links = new Map<Node, number>();
+  for (const edge of scene.edgeList) if (edge.kind === "link") { links.set(edge.a, (links.get(edge.a) ?? 0) + 1); links.set(edge.b, (links.get(edge.b) ?? 0) + 1); }
+  for (const node of scene.nodes) node.radius = nodeRadius(node.s.level, links.get(node) ?? 0);
   scene.adjByNode = new Map<Node, Set<Node>>();
   for (const node of scene.nodes) scene.adjByNode.set(node, new Set());
   for (const edge of scene.edgeList) { scene.adjByNode.get(edge.a)?.add(edge.b); scene.adjByNode.get(edge.b)?.add(edge.a); }
   // Level-of-detail (LOD): all vertices remain in the graph model. At 200+ nodes,
   // reveal the document hierarchy in strict heading-level order (H1, H2, H3, H4...).
   // Degree prioritizes nodes only within a level; a stable key breaks ties.
-  scene.lodEnabled = scene.nodes.length >= GRAPH_LOD_THRESHOLD;
+  scene.lodEnabled = scene.nodes.length >= FLAT_LOD_THRESHOLD;
   scene.lodOrder = orderGraphLodNodes(scene.nodes, node => ({ level: node.s.level, degree: node.degree, key: node.key }), scene.lodEnabled);
   scene.lodOrder.forEach((node, index) => { node.lodRank = index; });
   scene.emptyRelatedNodes = new Set<Node>();
@@ -102,7 +103,7 @@ function initInteractionState(scene: CanvasScene): void {
     return !!anchor && anchor.degree <= 28 && (scene.adjByNode.get(anchor)?.has(node) || false);
   };
   scene.updateLodTier = function () {
-    const nextBudget = getGraphLodBudget({ total: scene.nodes.length, zoom: graphUi.graphZoom, baseZoom: scene.lodZoomBase, fullDetailZoomFactor: Math.min(5, 1.45 + Math.sqrt(scene.nodes.length / 200) * .55), threshold: GRAPH_LOD_THRESHOLD });
+    const nextBudget = getGraphLodBudget({ total: scene.nodes.length, zoom: graphUi.graphZoom, baseZoom: scene.lodZoomBase, fullDetailZoomFactor: Math.min(5, 1.45 + Math.sqrt(scene.nodes.length / 200) * .55), threshold: FLAT_LOD_THRESHOLD });
     if (nextBudget === scene.lodBudget) return;
     scene.lodBudget = nextBudget;
     if (scene.lodBudget >= scene.nodes.length) { scene.lodTierNodes = scene.nodes; scene.lodTierSet = null; }
@@ -136,6 +137,8 @@ function initInteractionState(scene: CanvasScene): void {
   scene.theme = { border: "#718096", accent: "#69a9ff", text: "#e6edf3", editorBg: "#151922", font: "system-ui, sans-serif", focus: "#7bb8ff" };
   scene.refreshTheme = () => { const styles = getComputedStyle(document.documentElement); scene.theme.border = styles.getPropertyValue("--ui-border").trim() || scene.theme.border; scene.theme.accent = styles.getPropertyValue("--ui-accent").trim() || scene.theme.accent; scene.theme.text = styles.getPropertyValue("--ui-text").trim() || scene.theme.text; scene.theme.editorBg = styles.getPropertyValue("--ui-editor-bg").trim() || scene.theme.editorBg; scene.theme.font = styles.getPropertyValue("--tn-font-ui").trim() || "system-ui, sans-serif"; scene.theme.focus = styles.getPropertyValue("--ui-focus-ring").trim() || scene.theme.accent; };
   scene.refreshTheme();
+  scene.recolor = () => { const mode = graphColorMode(), light = themeIsLight(); for (const node of scene.nodes) node.color = sectionColor(node.s, mode, light, scene.theme.accent); };
+  scene.recolor();
 }
 
 /** Minimap overlay: model, drawing, viewport indicator and pointer/keyboard navigation. */
@@ -215,6 +218,106 @@ function setupFlatMinimap(scene: CanvasScene): void {
   graphUi.graphFlatMinimapReady = false;
 }
 
+/** The edges, in six batches (structure / link, each normal, around the focus and dimmed): one path and one stroke per batch. Not drawn while the view moves. */
+function drawEdges(scene: CanvasScene, renderEdges: Edge[], focus: Node | null, hasEmphasis: boolean, worldLeft: number, worldRight: number, worldTop: number, worldBottom: number): void {
+  if (scene.fastViewportInteraction) return;
+  const ctx = scene.ctx;
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (const group of scene.edgeDrawGroups) group.length = 0;
+  for (const edge of renderEdges) {
+    const a = edge.a, b = edge.b;
+    if (!scene.isNodeInLod(a) || !scene.isNodeInLod(b)) continue;
+    if (Math.max(a.x, b.x) < worldLeft || Math.min(a.x, b.x) > worldRight || Math.max(a.y, b.y) < worldTop || Math.min(a.y, b.y) > worldBottom) continue;
+    const related = !!focus && (a === focus || b === focus), isLink = edge.kind === "link";
+    const groupIndex = hasEmphasis && !related ? (isLink ? 5 : 4) : related ? (isLink ? 3 : 2) : (isLink ? 1 : 0);
+    scene.edgeDrawGroups[groupIndex].push(edge);
+  }
+  // Structure is quiet, links stand out; around the focus both are clear, the rest nearly disappears.
+  const edgeStyles: [string, number, number][] = [[scene.theme.border, .5, 1], [scene.theme.accent, .7, 1.35], [scene.theme.text, .55, 1.3], [scene.theme.accent, .95, 1.8], [scene.theme.border, .1, .8], [scene.theme.accent, .14, .9]];
+  for (let i = 0; i < scene.edgeDrawGroups.length; i++) {
+    const group = scene.edgeDrawGroups[i];
+    if (!group.length) continue;
+    const [color, alpha, width] = edgeStyles[i];
+    ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = width / graphUi.graphZoom;
+    ctx.beginPath();
+    for (const edge of group) {
+      const a = edge.a, b = edge.b, dx = b.x - a.x, dy = b.y - a.y, dist = Math.max(.001, Math.hypot(dx, dy)), ux = dx / dist, uy = dy / dist;
+      ctx.moveTo(a.x + ux * a.radius, a.y + uy * a.radius); ctx.lineTo(b.x - ux * b.radius, b.y - uy * b.radius);
+    }
+    ctx.stroke();
+  }
+}
+
+/** Reused between frames: the dots of one colour and one brightness, drawn as one path. */
+const nodeBatches = new Map<string, Node[]>();
+const glowBatches = new Map<string, Node[]>();
+
+function fillBatch(ctx: CanvasRenderingContext2D, nodes: Node[], grow: number): void {
+  ctx.beginPath();
+  for (const node of nodes) { const r = node.radius * grow; ctx.moveTo(node.x + r, node.y); ctx.arc(node.x, node.y, r, 0, Math.PI * 2); }
+  ctx.fill();
+}
+
+/** The dots, batched by colour (a handful of fills instead of one per section); a soft glow around H1 and H2; the hovered, selected and focused ones on top. */
+function drawNodes(scene: CanvasScene, renderNodes: Node[], focus: Node | null, relatedNodes: Set<Node>, hasEmphasis: boolean, worldLeft: number, worldRight: number, worldTop: number, worldBottom: number): void {
+  const ctx = scene.ctx;
+  for (const list of nodeBatches.values()) list.length = 0;
+  for (const list of glowBatches.values()) list.length = 0;
+  const special: Node[] = [];
+  for (const node of renderNodes) {
+    if (node.x + node.radius < worldLeft || node.x - node.radius > worldRight || node.y + node.radius < worldTop || node.y - node.radius > worldBottom) continue;
+    const isSelected = node.s.id === graphUi.selectedGraphSection?.id || node === scene.focusedNode;
+    if (isSelected || node === scene.hoveredNode || node === scene.relatedNode || node === scene.keyboardNode) { special.push(node); continue; }
+    const dim = hasEmphasis && node !== focus && !relatedNodes.has(node);
+    const key = `${dim ? "d" : "n"}${node.color}`;
+    let list = nodeBatches.get(key); if (!list) { list = []; nodeBatches.set(key, list); } list.push(node);
+    if (!dim && node.s.level <= 2 && !scene.fastViewportInteraction) { let glow = glowBatches.get(node.color); if (!glow) { glow = []; glowBatches.set(node.color, glow); } glow.push(node); }
+  }
+  for (const [color, list] of glowBatches) { if (!list.length) continue; ctx.globalAlpha = .16; ctx.fillStyle = color; fillBatch(ctx, list, 1.9); }
+  for (const [key, list] of nodeBatches) { if (!list.length) continue; ctx.globalAlpha = key[0] === "d" ? .18 : 1; ctx.fillStyle = key.slice(1); fillBatch(ctx, list, 1); }
+  for (const node of special) {
+    const isSelected = node.s.id === graphUi.selectedGraphSection?.id || node === scene.focusedNode;
+    ctx.globalAlpha = isSelected ? .28 : .2; ctx.fillStyle = node.color; fillBatch(ctx, [node], 2.1);
+    ctx.globalAlpha = 1; ctx.fillStyle = isSelected ? scene.theme.accent : node.color; fillBatch(ctx, [node], isSelected ? 1.15 : 1.08);
+    ctx.strokeStyle = scene.theme.text; ctx.lineWidth = (isSelected ? 1.6 : 1.1) / graphUi.graphZoom; ctx.beginPath(); ctx.arc(node.x, node.y, node.radius * (isSelected ? 1.15 : 1.08), 0, Math.PI * 2); ctx.stroke();
+    if (node === scene.keyboardNode && scene.canvas === document.activeElement) { ctx.strokeStyle = scene.theme.focus; ctx.lineWidth = 2 / graphUi.graphZoom; ctx.beginPath(); ctx.arc(node.x, node.y, node.radius + 5, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** The labels chosen by `recomputeLabels` (and those of the focus and its neighbours): an H1 larger and bold. Under emphasis only the related ones stay. */
+function drawLabels(scene: CanvasScene, renderNodes: Node[], focus: Node | null, relatedNodes: Set<Node>, hasEmphasis: boolean, worldLeft: number, worldRight: number, worldTop: number, worldBottom: number): void {
+  const ctx = scene.ctx, zoom = graphUi.graphZoom;
+  const isPinned = (node: Node) => node === focus || node.s.id === graphUi.selectedGraphSection?.id;
+  const chosen: Node[] = [];
+  for (const node of renderNodes) {
+    const important = isPinned(node) || relatedNodes.has(node);
+    if (!scene.labelsVisible.has(node.key) && !important) continue;
+    if (hasEmphasis && !important) continue;
+    if (node.x + node.radius < worldLeft - 260 / zoom || node.x > worldRight || node.y < worldTop || node.y > worldBottom) continue;
+    chosen.push(node);
+  }
+  // The focus first, then the higher headings: a neighbour's label that would cover one already placed is left out (it shows on hover).
+  chosen.sort((a, b) => Number(isPinned(b)) - Number(isPinned(a)) || a.s.level - b.s.level || b.radius - a.radius);
+  const placed: number[] = [];
+  ctx.textBaseline = "alphabetic"; ctx.lineWidth = 3.5 / zoom; ctx.strokeStyle = scene.theme.editorBg; ctx.fillStyle = scene.theme.text;
+  for (const node of chosen) {
+    const heading = node.s.level === 1;
+    ctx.font = heading ? `700 ${13 / zoom}px ${scene.theme.font}` : `560 ${12 / zoom}px ${scene.theme.font}`;
+    const x = node.x + node.radius + 6 / zoom, y = node.y + 4 / zoom;
+    if (hasEmphasis) {
+      const left = x * zoom, top = y * zoom - 13, right = left + ctx.measureText(node.s.title).width * zoom, bottom = top + 17;
+      let free = true;
+      for (let i = 0; i < placed.length && free; i += 4) free = right < placed[i] || left > placed[i + 2] || bottom < placed[i + 1] || top > placed[i + 3];
+      if (!free && !isPinned(node)) continue;
+      placed.push(left, top, right, bottom);
+    }
+    ctx.globalAlpha = hasEmphasis || isPinned(node) ? 1 : .9;
+    ctx.strokeText(node.s.title, x, y); ctx.fillText(node.s.title, x, y);
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** Spatial indexes, hit testing, label placement, the draw routine, fit, position persistence and related-section emphasis. */
 function defineSceneOperations(scene: CanvasScene): void {
   scene.reusableHitBuckets = [];
@@ -235,12 +338,14 @@ function defineSceneOperations(scene: CanvasScene): void {
   scene.announce = function (node: Node | null) { if (!node) { scene.canvas.setAttribute("aria-label", langText("Interaktywny graf sekcji", "Interactive section graph")); return; } scene.canvas.setAttribute("aria-label", langText(`Graf sekcji. Aktywny węzeł: ${node.s.title}, plik ${node.s.file}, linia ${node.s.line}. Użyj strzałek, aby przejść do innego węzła; Enter otwiera sekcję.`, `Section graph. Active node: ${node.s.title}, file ${node.s.file}, line ${node.s.line}. Use arrow keys to move to another node; Enter opens the section.`)); scene.live.textContent = langText(`${node.s.title}, ${node.s.file}, linia ${node.s.line}`, `${node.s.title}, ${node.s.file}, line ${node.s.line}`); };
   scene.scheduleDraw = function () { if (scene.drawFrame) return; scene.drawFrame = requestAnimationFrame(() => { scene.drawFrame = 0; if (!scene.cancelled && scene.renderToken === graphUi.graphRenderToken) scene.drawNow(); }); };
   scene.recomputeLabels = function () {
-    scene.labelTimer = undefined; scene.labelLayoutDirty = false; scene.labelsVisible.clear(); if (!graphUi.graphShowLabels) return; const threshold = scene.nodes.length <= 28 ? .48 : scene.nodes.length <= 100 ? .72 : scene.nodes.length <= 200 ? 1 : 1.25; if (graphUi.graphZoom < threshold) return;
+    scene.labelTimer = undefined; scene.labelLayoutDirty = false; scene.labelsVisible.clear(); if (!graphUi.graphShowLabels) return; // Labels by importance: H1 always, the lower levels as the view comes closer (a small graph shows them all from the start).
+    const zoomForLabels = graphUi.graphZoom * (scene.nodes.length <= 60 ? 2.5 : scene.nodes.length <= 200 ? 1.4 : 1);
     scene.ctx.font = `560 12px ${scene.theme.font}`; const boxes = new Map<string, { left: number; top: number; right: number; bottom: number }[]>(), size = 128; const candidates: ({ node: Node; left: number; top: number; width: number; height: number; important: boolean })[] = [];
     const leftWorld = -graphUi.graphPanX / graphUi.graphZoom - 320, rightWorld = (scene.viewportWidth - graphUi.graphPanX) / graphUi.graphZoom + 320, topWorld = -graphUi.graphPanY / graphUi.graphZoom - 40, bottomWorld = (scene.viewportHeight - graphUi.graphPanY) / graphUi.graphZoom + 40;
     const labelNodes = !scene.layoutInProgress && !graphUi.graphMotion && !scene.nodeSpatialIndexDirty ? scene.visibleNodesInBounds(leftWorld, rightWorld, topWorld, bottomWorld, scene.labelNodeScratch) : (scene.lodTierSet ? scene.lodTierNodes : scene.nodes);
-    for (const node of labelNodes) { if (!scene.isNodeInLod(node) || node.x < leftWorld - node.radius || node.x > rightWorld + node.radius || node.y < topWorld || node.y > bottomWorld) continue; const left = graphUi.graphPanX + (node.x + node.radius + 7) * graphUi.graphZoom, top = graphUi.graphPanY + (node.y - 8) * graphUi.graphZoom, width = Math.min(Math.max(12, scene.ctx.measureText(node.s.title).width), 240) * graphUi.graphZoom, height = 16 * graphUi.graphZoom; candidates.push({ node, left, top, width, height, important: node === scene.hoveredNode || node === scene.focusedNode || node === scene.relatedNode || node.s.id === graphUi.selectedGraphSection?.id }); }
-    candidates.sort((a, b) => Number(b.important) - Number(a.important) || b.node.degree - a.node.degree);
+    for (const node of labelNodes) { const importantNode = node === scene.hoveredNode || node === scene.focusedNode || node === scene.relatedNode || node.s.id === graphUi.selectedGraphSection?.id; if (!importantNode && !labelVisibleAtZoom(node.s.level, zoomForLabels)) continue; if (!scene.isNodeInLod(node) || node.x < leftWorld - node.radius || node.x > rightWorld + node.radius || node.y < topWorld || node.y > bottomWorld) continue; // Labels keep their size on the screen at every zoom (12 px, an H1 13 px bold), so the boxes are in screen pixels.
+      const left = graphUi.graphPanX + (node.x + node.radius) * graphUi.graphZoom + 6, top = graphUi.graphPanY + node.y * graphUi.graphZoom - 9, width = Math.min(Math.max(12, scene.ctx.measureText(node.s.title).width * (node.s.level === 1 ? 1.12 : 1)), 260), height = 16; candidates.push({ node, left, top, width, height, important: node === scene.hoveredNode || node === scene.focusedNode || node === scene.relatedNode || node.s.id === graphUi.selectedGraphSection?.id }); }
+    candidates.sort((a, b) => Number(b.important) - Number(a.important) || a.node.s.level - b.node.s.level || b.node.radius - a.node.radius);
     for (const c of candidates) {
       const box = { left: c.left, top: c.top, right: c.left + c.width, bottom: c.top + c.height }; const x0 = Math.floor(box.left / size), x1 = Math.floor(box.right / size), y0 = Math.floor(box.top / size), y1 = Math.floor(box.bottom / size); let collision = false; for (let x = x0; x <= x1 && !collision; x++)for (let y = y0; y <= y1 && !collision; y++)for (const other of boxes.get(`${x},${y}`) || []) { if (box.left < other.right + 9 && box.right + 9 > other.left && box.top < other.bottom + 5 && box.bottom + 5 > other.top) { collision = true; break; } }
       if (!collision || c.important) { scene.labelsVisible.add(c.node.key); for (let x = x0; x <= x1; x++)for (let y = y0; y <= y1; y++) { const key = `${x},${y}`, bucket = boxes.get(key) || []; bucket.push(box); boxes.set(key, bucket); } }
@@ -286,21 +391,16 @@ function defineSceneOperations(scene: CanvasScene): void {
       const stamp = ++scene.edgeQueryStamp; renderEdges = scene.renderEdgeScratch; renderEdges.length = 0;
       for (const node of renderNodes) for (const edge of scene.edgesByNode.get(node) || []) { if (edge.drawStamp === stamp) continue; edge.drawStamp = stamp; renderEdges.push(edge); }
     } else renderEdges = scene.edgeList;
-    scene.ctx.lineCap = "round"; scene.ctx.lineJoin = "round";
-    if (!scene.fastViewportInteraction) { for (const group of scene.edgeDrawGroups) group.length = 0; for (const edge of renderEdges) { const a = edge.a, b = edge.b; if (!scene.isNodeInLod(a) || !scene.isNodeInLod(b)) continue; if (Math.max(a.x, b.x) < worldLeft || Math.min(a.x, b.x) > worldRight || Math.max(a.y, b.y) < worldTop || Math.min(a.y, b.y) > worldBottom) continue; const related = !!focus && (a === focus || b === focus), isLink = edge.kind === "link"; const groupIndex = hasEmphasis && !related ? (isLink ? 5 : 4) : related ? (isLink ? 3 : 2) : (isLink ? 1 : 0); scene.edgeDrawGroups[groupIndex].push(edge); } const edgeStyles: [string, number, number][] = [["#8b9bb4", .58, 1.15], [scene.theme.accent, .84, 1.45], ["#a4b4ce", .78, 1.35], [scene.theme.accent, .94, 1.65], ["#8290a7", .16, .8], [scene.theme.accent, .24, .9]]; for (let i = 0; i < scene.edgeDrawGroups.length; i++) { const group = scene.edgeDrawGroups[i]; if (!group.length) continue; const [color, alpha, width] = edgeStyles[i]; scene.ctx.globalAlpha = alpha; scene.ctx.strokeStyle = color; scene.ctx.lineWidth = width / graphUi.graphZoom; scene.ctx.beginPath(); for (const edge of group) { const a = edge.a, b = edge.b, dx = b.x - a.x, dy = b.y - a.y, dist = Math.max(.001, Math.hypot(dx, dy)), ux = dx / dist, uy = dy / dist; scene.ctx.moveTo(a.x + ux * a.radius, a.y + uy * a.radius); scene.ctx.lineTo(b.x - ux * b.radius, b.y - uy * b.radius); } scene.ctx.stroke(); } }
-    for (const node of renderNodes) {
-      if (node.x + node.radius < worldLeft || node.x - node.radius > worldRight || node.y + node.radius < worldTop || node.y - node.radius > worldBottom) continue; const isSelected = node.s.id === graphUi.selectedGraphSection?.id || node === scene.focusedNode; const isRelated = node === focus || relatedNodes.has(node); scene.ctx.globalAlpha = hasEmphasis && !isRelated && !isSelected ? .62 : 1;
-      if (isSelected || node === scene.hoveredNode || node === scene.relatedNode) { scene.ctx.globalAlpha = isSelected ? .22 : .12; scene.ctx.fillStyle = node.color; scene.ctx.beginPath(); scene.ctx.arc(node.x, node.y, node.radius + 3, 0, Math.PI * 2); scene.ctx.fill(); }
-      scene.ctx.globalAlpha = hasEmphasis && !isRelated && !isSelected ? .62 : 1; scene.ctx.fillStyle = isSelected ? scene.theme.accent : node.color; scene.ctx.beginPath(); scene.ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2); scene.ctx.fill(); scene.ctx.strokeStyle = (isSelected || node === scene.hoveredNode || node === scene.relatedNode) ? scene.theme.text : node.color; scene.ctx.lineWidth = (isSelected ? 1.5 : (node === scene.keyboardNode ? 1 : .8)) / graphUi.graphZoom; scene.ctx.stroke();
-      if (node === scene.keyboardNode && scene.canvas === document.activeElement) { scene.ctx.globalAlpha = 1; scene.ctx.strokeStyle = scene.theme.focus; scene.ctx.lineWidth = 2 / graphUi.graphZoom; scene.ctx.beginPath(); scene.ctx.arc(node.x, node.y, node.radius + 5, 0, Math.PI * 2); scene.ctx.stroke(); }
-    }
-    if (graphUi.graphShowLabels) { scene.ctx.font = `560 12px ${scene.theme.font}`; scene.ctx.textBaseline = "alphabetic"; for (const node of renderNodes) { const important = node === focus || node.s.id === graphUi.selectedGraphSection?.id || relatedNodes.has(node); if (!scene.labelsVisible.has(node.key) && !important) continue; if (node.x + node.radius + 7 < worldLeft || node.x > worldRight || node.y < worldTop || node.y > worldBottom) continue; scene.ctx.globalAlpha = hasEmphasis && !important ? 0 : important ? 1 : .88; scene.ctx.lineWidth = 3.5 / graphUi.graphZoom; scene.ctx.strokeStyle = scene.theme.editorBg; scene.ctx.strokeText(node.s.title, node.x + node.radius + 7, node.y + 4); scene.ctx.fillStyle = scene.theme.text; scene.ctx.fillText(node.s.title, node.x + node.radius + 7, node.y + 4); } }
+    drawEdges(scene, renderEdges, focus, hasEmphasis, worldLeft, worldRight, worldTop, worldBottom);
+    drawNodes(scene, renderNodes, focus, relatedNodes, hasEmphasis, worldLeft, worldRight, worldTop, worldBottom);
+    if (graphUi.graphShowLabels) drawLabels(scene, renderNodes, focus, relatedNodes, hasEmphasis, worldLeft, worldRight, worldTop, worldBottom);
     scene.ctx.restore(); scene.ctx.globalAlpha = 1; scene.renderedPanX = graphUi.graphPanX; scene.renderedPanY = graphUi.graphPanY; scene.renderedZoom = graphUi.graphZoom;
     scene.syncFlatGraphMinimapViewport(); scene.scheduleFlatGraphMinimapDraw();
   };
   scene.applyView = function () { scene.labelLayoutDirty = true; scene.scheduleLabels(); scene.scheduleDraw(); scene.syncFlatGraphMinimapViewport(); };
   scene.fit = function () { if (!scene.nodes.length) return; let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity; for (const node of scene.nodes) { minX = Math.min(minX, node.x - node.radius - 4); maxX = Math.max(maxX, node.x + node.radius + 4); minY = Math.min(minY, node.y - node.radius - 4); maxY = Math.max(maxY, node.y + node.radius + 4); } const contentW = Math.max(1, maxX - minX), contentH = Math.max(1, maxY - minY), pad = 64; graphUi.graphZoom = Math.max(.025, Math.min(2.2, (scene.viewportWidth - pad * 2) / contentW, (scene.viewportHeight - pad * 2) / contentH)); scene.lodZoomBase = graphUi.graphZoom; scene.updateLodTier(); graphUi.graphPanX = (scene.viewportWidth - contentW * graphUi.graphZoom) / 2 - minX * graphUi.graphZoom; graphUi.graphPanY = (scene.viewportHeight - contentH * graphUi.graphZoom) / 2 - minY * graphUi.graphZoom; scene.applyView(); };
-  scene.savePositions = function () { const all: Record<string, { x: number; y: number }> = {}; for (const node of scene.nodes) all[node.key] = { x: node.x, y: node.y }; try { localStorage.setItem(graphPositionsStorageKey, JSON.stringify({ ...scene.saved, ...all })); scene.saved = { ...scene.saved, ...all }; } catch { } };
+  // Positions of sections no longer shown are kept (another filter, another project), but only the most recent ones: the stored list must not grow for ever.
+  scene.savePositions = function () { const all: Record<string, { x: number; y: number }> = {}; for (const node of scene.nodes) all[node.key] = { x: Math.round(node.x * 10) / 10, y: Math.round(node.y * 10) / 10 }; const others = Object.entries(scene.saved).filter(([key]) => !(key in all)).slice(-Math.max(0, MAX_SAVED_POSITIONS - scene.nodes.length)); const next = { ...Object.fromEntries(others), ...all }; try { localStorage.setItem(graphPositionsStorageKey, JSON.stringify(next)); scene.saved = next; } catch { } };
   scene.updateTooltip = function (node: Node | null, excerpt = false) { if (!node) { scene.hideNodeTooltip(); return; } scene.positionTooltip(node, excerpt); showAppTooltip(scene.tooltipAnchor, 0, "right"); };
   scene.setRelatedSection = function (sectionId: string | null) { scene.relatedNode = sectionId ? scene.byId.get(sectionId) || null : null; if (scene.relatedNode) { scene.updateTooltip(scene.relatedNode, true); } else if (scene.hoveredNode) scene.updateTooltip(scene.hoveredNode); else if (scene.focusedNode) scene.updateTooltip(scene.focusedNode); else scene.hideNodeTooltip(); scene.scheduleDraw(); };
   graphUi.graphEmphasisHandler = scene.setRelatedSection;
@@ -311,6 +411,7 @@ function setupLayoutAndMotion(scene: CanvasScene): void {
   scene.surface = scene.canvas as GraphCanvasSurface;
   scene.surface.__typenovaSelectSection = (sectionId, fitToViewport) => { scene.focusedNode = scene.byId.get(sectionId) || null; scene.hoveredNode = null; scene.hideNodeTooltip(); if (fitToViewport) { scene.fit(); graphUi.graphAutoFitNextRender = false; } else scene.applyView(); graphUi.graphAnimateNextRender = false; scene.announce(scene.focusedNode); scene.drawNow(); };
   scene.surface.__typenovaUpdateLabels = () => { scene.labelLayoutDirty = true; scene.recomputeLabels(); scene.drawNow(); };
+  scene.surface.__typenovaRecolor = () => { scene.recolor(); scene.flatGraphMinimapBaseDirty = true; scene.drawNow(); };
   scene.surface.__typenovaSetLabels = (enabled) => { graphUi.graphShowLabels = enabled; scene.labelLayoutDirty = true; scene.recomputeLabels(); scene.drawNow(); };
   scene.layoutCancelled = false;
   scene.rafMotion = 0;
@@ -360,13 +461,14 @@ function bindCanvasEvents(scene: CanvasScene): void {
 /** Theme observer, initial fit or layout, and the cleanup hook. */
 function startCanvasRender(scene: CanvasScene): void {
   // Redraw when the user changes theme; the same node/edge data is kept in memory.
-  graphUi.graphCanvasThemeObserver = new MutationObserver(() => { scene.refreshTheme(); scene.flatGraphMinimapBaseDirty = true; scene.labelLayoutDirty = true; scene.scheduleDraw(); });
+  graphUi.graphCanvasThemeObserver = new MutationObserver(() => { scene.refreshTheme(); scene.recolor(); scene.flatGraphMinimapBaseDirty = true; scene.labelLayoutDirty = true; scene.scheduleDraw(); });
   graphUi.graphCanvasThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
   scene.initialFit = graphUi.graphAutoFitNextRender;
   if (scene.needsLayout) {
     graphUi.graphPanX = scene.viewportWidth / 2; graphUi.graphPanY = scene.viewportHeight / 2; graphUi.graphZoom = 1; scene.applyView();
     let finished = false;
-    const maxIterations = scene.nodes.length > 5000 ? 8 : scene.nodes.length > 2200 ? 18 : scene.nodes.length > 1200 ? 32 : scene.nodes.length > 600 ? 48 : 72;
+    // Enough steps for the sections to spread out also in a big project (the layout runs in a worker, so the window stays responsive meanwhile).
+    const maxIterations = scene.nodes.length > 5000 ? 45 : scene.nodes.length > 2200 ? 70 : scene.nodes.length > 1200 ? 90 : scene.nodes.length > 600 ? 110 : 140;
     const drawEvery = scene.nodes.length > 3000 ? 3 : scene.nodes.length > 1000 ? 2 : 1;
     scene.layoutInProgress = true; scene.nodeSpatialIndexDirty = true; scene.edgeSpatialIndexDirty = true;
     const finalize = () => { if (finished) return; finished = true; scene.layoutInProgress = false; scene.nodeSpatialIndexDirty = true; scene.edgeSpatialIndexDirty = true; graphUi.graphAnimationFrame = 0; graphUi.stopGraphLayout = null; scene.rebuildSpatialIndex(); scene.rebuildEdgeSpatialIndex(); scene.labelLayoutDirty = true; scene.drawNow(); scene.savePositions(); if (scene.initialFit) { scene.fit(); graphUi.graphAutoFitNextRender = false; } else scene.applyView(); graphUi.graphAnimateNextRender = false; if (graphUi.graphMotion) scene.startAmbient(); };

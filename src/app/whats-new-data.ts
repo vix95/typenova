@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.174", date: "2026-12-03", pl: "Ładniejszy i szybszy graf oraz drzewo sekcji, kolory według poziomu.", en: "A nicer and faster section graph and tree, coloured by level." },
   { version: "0.5.173", date: "2026-12-03", pl: "Tabele na całe okno i stabilne drzewo projektu bez skakania.", en: "Tables at full size, and a steady project tree that no longer jumps." },
   { version: "0.5.172", date: "2026-11-29", pl: "Płynniejszy Writer w długich dokumentach i drobne poprawki.", en: "A smoother Writer in long documents, and small fixes." },
   { version: "0.5.171", date: "2026-11-29", pl: "Wszystkie dokumenty można zamknąć, a podgląd przewija się płynnie.", en: "All documents can be closed, and the preview scrolls smoothly." },

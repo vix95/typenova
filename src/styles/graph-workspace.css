@@ -366,7 +366,11 @@ html[data-theme] .brain-preview-head button {
 .brain-svg.no-motion .brain-node-dot,
 .brain-svg.no-motion .brain-node-label,
 .brain-svg.no-motion .brain-edge { transition: none !important; }
-.brain-legend .brain-dot.file-group { background: #69a9ff; }
+.brain-legend .brain-dot.file-group { background: conic-gradient(#7aa2ff 0 25%,#e6b35a 0 50%,#5fd4c4 0 75%,#f28fad 0); }
+.brain-legend .brain-color-legend { gap: 11px; }
+.brain-legend .brain-color-legend[hidden] { display: none; }
+.brain-legend .brain-level-key { gap: 5px; font-weight: 650; }
+.brain-legend .brain-level-dot { display: block; flex: 0 0 auto; border-radius: 50%; }
 html[data-theme="contrast"] .brain-svg .brain-edge { opacity: .55; }
 html[data-theme="contrast"] .brain-svg .brain-edge.link-edge { opacity: .85; }
 html[data-theme="contrast"] .brain-svg .brain-node-dot { stroke: var(--ui-text); stroke-width: 1.25; }
@@ -1425,12 +1429,11 @@ html[data-theme="contrast"] .brain-view-mode-button[aria-pressed="true"] {
   border-left: 3px solid color-mix(in srgb,var(--ui-accent) 56%,var(--ui-border));
   border-radius: 10px;
   background: var(--ui-panel);
-  box-shadow: 0 3px 12px color-mix(in srgb,var(--ui-text) 6%,transparent);
   color: var(--ui-text);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background .12s, border-color .12s, box-shadow .12s;
+  transition: background .12s, border-color .12s;
 }
 .brain-tree-node-card:hover { background: var(--ui-hover); border-color: color-mix(in srgb,var(--ui-accent) 48%,var(--ui-border)); }
 .brain-tree-node-card { user-select: text; -webkit-user-select: text; }
@@ -1452,14 +1455,19 @@ html[data-theme="contrast"] .brain-view-mode-button[aria-pressed="true"] {
   -webkit-line-clamp: 2;
 }
 .brain-tree-node-meta { display: block; flex: 0 0 auto; min-width: 0; max-width: 100%; margin-top: auto; overflow: hidden; color: var(--ui-muted); font-size: 9px; font-weight: 450; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
-.brain-tree-node.level-1 .brain-tree-node-card { border-left-color: var(--ui-accent); }
-.brain-tree-node.level-2 .brain-tree-node-level { color: color-mix(in srgb,#64b5f6 82%,var(--ui-text)); }
-.brain-tree-node.level-2 .brain-tree-node-card { border-left-color: color-mix(in srgb,#64b5f6 78%,var(--ui-border)); }
-.brain-tree-node.level-3 .brain-tree-node-level { color: color-mix(in srgb,#70c5a2 82%,var(--ui-text)); }
-.brain-tree-node.level-3 .brain-tree-node-card { border-left-color: color-mix(in srgb,#70c5a2 78%,var(--ui-border)); }
-.brain-tree-node.level-4 .brain-tree-node-level,
-.brain-tree-node.level-5 .brain-tree-node-level,
-.brain-tree-node.level-6 .brain-tree-node-level { color: var(--ui-muted); }
+.brain-tree-node { --level-color: var(--tree-level-6, var(--ui-muted)); }
+.brain-tree-node.level-1 { --level-color: var(--tree-level-1, var(--ui-accent)); }
+.brain-tree-node.level-2 { --level-color: var(--tree-level-2, var(--ui-accent)); }
+.brain-tree-node.level-3 { --level-color: var(--tree-level-3, var(--ui-accent)); }
+.brain-tree-node.level-4 { --level-color: var(--tree-level-4, var(--ui-muted)); }
+.brain-tree-node.level-5 { --level-color: var(--tree-level-5, var(--ui-muted)); }
+.brain-tree-node .brain-tree-node-card { border-left-color: var(--level-color); }
+.brain-tree-node-level { display: flex; align-items: center; gap: 5px; color: color-mix(in srgb,var(--level-color) 82%,var(--ui-text)); }
+.brain-tree-node-dot { display: block; flex: 0 0 auto; width: 6px; height: 6px; border-radius: 50%; background: var(--level-color); }
+.brain-tree-node.level-1 .brain-tree-node-dot { width: 9px; height: 9px; }
+.brain-tree-node.level-2 .brain-tree-node-dot { width: 7.5px; height: 7.5px; }
+.brain-tree-node.level-1 .brain-tree-node-card { border-left-width: 4px; background: color-mix(in srgb,var(--level-color) 7%,var(--ui-panel)); }
+.brain-tree-node.level-1 .brain-tree-node-title { font-size: 13px; font-weight: 720; }
 .brain-tree-node.is-hovered .brain-tree-node-card { border-color: color-mix(in srgb,var(--ui-accent) 50%,var(--ui-border)); background: var(--ui-hover); }
 .brain-tree-node.is-selected .brain-tree-node-card { border-color: color-mix(in srgb,var(--ui-accent) 68%,var(--ui-border)); background: color-mix(in srgb,var(--ui-accent) 13%,var(--ui-panel)); box-shadow: 0 0 0 1px color-mix(in srgb,var(--ui-accent) 15%,transparent); }
 .brain-tree-node.is-related-hover .brain-tree-node-card { border-color: color-mix(in srgb,var(--ui-accent) 75%,var(--ui-border)); background: color-mix(in srgb,var(--ui-accent) 17%,var(--ui-panel)); }

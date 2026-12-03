@@ -7,7 +7,7 @@ import { renderRecentFiles } from "../documents/file-actions";
 import { view } from "../editor/editor-view";
 import { minimapWrap } from "../editor/minimap";
 import { renderGraphFilterTree, syncGraphFilesButton } from "../graph-ui/filter-panel";
-import { syncGraph3dButton, syncGraphLabelsButton, syncGraphMotionButton, syncGraphResetLayoutButton } from "../graph-ui/graph-controls";
+import { syncGraph3dButton, syncGraphColorModeButton, syncGraphLabelsButton, syncGraphMotionButton, syncGraphResetLayoutButton } from "../graph-ui/graph-controls";
 import { syncGraphSearchClear } from "../graph-ui/graph-interactions";
 import { graphUi } from "../graph-ui/graph-state";
 import { syncGraphPreviewResizer } from "../graph-ui/preview-resizer";
@@ -116,7 +116,7 @@ function applyLanguage(choice: string) {
   syncPreviewForActiveDocument();
   updateHeadingBreadcrumbs();
   syncAllCustomSelectControls();
-  syncGraphMotionButton(); syncGraphLabelsButton(); syncGraph3dButton(); syncGraphFilesButton(); syncGraphPreviewResizer(); syncGraphVisualModeUI(); syncGraphSearchClear();
+  syncGraphMotionButton(); syncGraphLabelsButton(); syncGraph3dButton(); syncGraphColorModeButton(); syncGraphFilesButton(); syncGraphPreviewResizer(); syncGraphVisualModeUI(); syncGraphSearchClear();
   relabelUnavailableImages();
   if (documentMode() === "notebook" && previewState.previewVisible) schedulePreview();
   document.dispatchEvent(new CustomEvent("typenova:language-changed"));

@@ -1,5 +1,6 @@
 /** Globe (SVG) renderer: nodes projected on a sphere, edges, labels, drag/pan/zoom and level of detail. */
 import { projectSectionGraphModel, buildSectionGraphModel, preferredSectionRelationKind } from "../graph/section-model";
+import { graphColorMode, sectionColor, themeIsLight } from "./node-style";
 import { readPreferenceJson, isRecord } from "../settings/storage";
 import { GRAPH_LOD_THRESHOLD, orderGraphLodNodes, getGraphLodBudget } from "../graph/lod-policy";
 import { startForceLayoutWorker } from "../graph/layout-client";
@@ -52,21 +53,8 @@ function buildGlobeNodes(globeScene: GlobeScene): void {
     if (hue < 60) channels = [chroma, x, 0]; else if (hue < 120) channels = [x, chroma, 0]; else if (hue < 180) channels = [0, chroma, x]; else if (hue < 240) channels = [0, x, chroma]; else if (hue < 300) channels = [x, 0, chroma]; else channels = [chroma, 0, x];
     return `#${channels.map(channel => Math.round((channel + m) * 255).toString(16).padStart(2, "0")).join("")}`;
   };
-  globeScene.colorFor = (section: GraphSection) => {
-    const ancestry: GraphSection[] = [section]; let parentId = section.parent, guard = 0;
-    while (parentId && guard++ < 64) { const parent = globeScene.sectionsById.get(parentId); if (!parent) break; ancestry.push(parent); parentId = parent.parent; }
-    const stablePath = section.path.replace(/\\/g, "/").toLocaleLowerCase();
-    const topHeading = [...ancestry].reverse().find(item => item.level === 1) ?? ancestry[ancestry.length - 1];
-    const rootSeed = `${stablePath}::${topHeading.title.toLocaleLowerCase()}::${topHeading.line}`;
-    const rootColor = globeScene.palette[globeScene.hashFor(rootSeed) % globeScene.palette.length];
-    if (section.level <= 1) return globeScene.headingLevelColor(rootColor, 1);
-    const childHeading = ancestry.find(item => item.level === 2) ?? section;
-    const childSeed = `${rootSeed}::h2::${childHeading.title.toLocaleLowerCase()}::${childHeading.line}`;
-    const childHueOffset = 24 + (globeScene.hashFor(childSeed) % 49);
-    const childColor = globeScene.headingLevelColor(rootColor, 2, childHueOffset);
-    if (section.level === 2) return childColor;
-    return globeScene.headingLevelColor(childColor, section.level - 1);
-  };
+  // The same colours as the flat graph: by heading level, by file or one colour (the setting).
+  globeScene.colorFor = (section: GraphSection) => sectionColor(section, graphColorMode(), themeIsLight(), getComputedStyle(document.documentElement).getPropertyValue("--ui-accent").trim() || "#69a9ff");
   // Keep relationship lines tied to their endpoint colors: same-file links
   // exactly match their vertices; cross-file Markdown links use a midpoint blend.
   globeScene.blendNodeColors = (a: string, b: string) => {

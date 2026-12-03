@@ -85,6 +85,8 @@ export interface CanvasScene {
   edgeSpatialQueryBounds: { left: number; right: number; top: number; bottom: number; };
   theme: { border: string; accent: string; text: string; editorBg: string; font: string; focus: string; };
   refreshTheme: () => void;
+  /** Gives every node the colour of the colour mode and the theme in use. */
+  recolor: () => void;
   flatGraphMinimapModel: FlatGraphMinimapModel | null;
   flatGraphMinimapDrawTimer: number | undefined;
   flatGraphMinimapBaseDirty: boolean;
