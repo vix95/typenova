@@ -306,7 +306,7 @@ html[data-theme] .brain-preview-head button {
 }
 
 
-/* TypeNova 0.5.65 — Obsidian-inspired knowledge map: force layout, colored points, quiet links. */
+/* TypeNova 0.5.65 — knowledge map: force layout, colored points, quiet links. */
 .brain-svg .brain-scene { transform-origin: 0 0; }
 .brain-svg .brain-edge {
   fill: none;

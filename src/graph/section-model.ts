@@ -266,7 +266,7 @@ function resolveWikiLink(match: RegExpMatchArray, sourcePath: string, index: Sec
   return candidates.find(candidate => candidate.path === sourcePath) || candidates[0];
 }
 
-/** Pass 3: resolves Obsidian-style links of every section. Returns false when cancelled. */
+/** Pass 3: resolves the wiki links of every section. Returns false when cancelled. */
 async function resolveSectionLinks(ctx: IndexContext, index: SectionIndexes): Promise<boolean> {
   const { files, fileTotal } = ctx;
   for (let fileIndex = 0; fileIndex < files.length; fileIndex++) {
@@ -294,7 +294,7 @@ async function resolveSectionLinks(ctx: IndexContext, index: SectionIndexes): Pr
 
 /**
  * Builds complete Markdown sections with stable path/line IDs, parent chains,
- * section bodies and Obsidian-style links. It is intentionally independent of
+ * section bodies and wiki links. It is intentionally independent of
  * Canvas/SVG/DOM so all graph renderers consume the same source of truth.
  */
 export async function buildSectionNodes(

@@ -1,4 +1,5 @@
 /** Main-thread fallback renderer, used only when the preview worker cannot be used. */
+import { resolveNoteEmbeds } from "./note-embeds";
 import { previewRequest } from "./preview-request";
 import MarkdownIt from "markdown-it";
 import { createMarkdownRenderer } from "./markdown-renderer";
@@ -26,23 +27,6 @@ export function ensurePreviewFallbackRenderer(): MarkdownIt {
  * the common LaTeX \(...\) / \[...\] notation. Normalize only prose outside
  * fenced/inline code so formulas are rendered just like they are in Preview.
  */
-export function normalizeGraphWikiImageEmbeds(markdown: string): string {
-  let fenceChar = "", fenceLength = 0;
-  return markdown.split(/\r?\n/).map(line => {
-    const fence = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
-    if (fence) { const marker = fence[1][0], length = fence[1].length; if (!fenceChar) { fenceChar = marker; fenceLength = length; return line; } if (marker === fenceChar && length >= fenceLength) { fenceChar = ""; fenceLength = 0; } return line; }
-    if (fenceChar) return line;
-    return line.split(/(`+[^`]*?`+)/g).map((part, index) => {
-      if (index % 2 === 1) return part;
-      return part.replace(/!\[\[([^\]\n]+)\]\]/g, (_match, raw: string) => {
-        const values = raw.split("|"); const target = (values.shift() || "").trim(); if (!target) return _match;
-        const option = values.join("|").trim(); const alt = option && !/^\d+(?:px)?$/i.test(option) && !/^width\s*=/i.test(option) ? option : target.split(/[\/\\]/).pop() || target;
-        const safeTarget = target.includes(" ") || /[()]/.test(target) ? `<${target.replace(/>/g, "%3E")}>` : target;
-        return `![${alt.replace(/\]/g, "\\]")}](${safeTarget})`;
-      });
-    }).join("");
-  }).join("\n");
-}
 export function normalizeGraphMathDelimiters(markdown: string): string {
   let fenceChar = "", fenceLength = 0;
   return markdown.split(/\r?\n/).map(line => {
@@ -91,7 +75,7 @@ export function renderPreviewFallback() {
     }
     buildOutline(headings);
     previewContent.innerHTML = html; previewTopSpacer.style.height = "0px"; previewBottomSpacer.style.height = "0px";
-    decorateCodeBlocks(previewContent); resolveLocalImages(previewContent); observeMermaid(previewContent); observeCharts(previewContent);
+    decorateCodeBlocks(previewContent); resolveLocalImages(previewContent); void resolveNoteEmbeds(previewContent); observeMermaid(previewContent); observeCharts(previewContent);
     const wordMatches = source.match(/[\p{L}\p{N}_'-]+/gu) || [];
     updateStats({ words: wordMatches.length, chars: source.length, bytes: new TextEncoder().encode(source).byteLength });
     $("renderState").textContent = langText("Podgląd lokalny", "Local preview"); markStartupReady();

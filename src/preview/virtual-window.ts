@@ -1,4 +1,5 @@
 /** Virtualised preview window: block offsets and visible-range rendering. */
+import { resolveNoteEmbeds } from "./note-embeds";
 import { preview, previewBottomSpacer, previewContent, previewTopSpacer } from "../app/workspace-dom";
 import { graphPreviewOwnsPreview } from "../graph-ui/preview-host";
 import { decorateCodeBlocks, resolveLocalImages } from "./code-blocks";
@@ -50,7 +51,7 @@ export function renderVirtualWindow(force = false) {
       element.dataset.index = String(i); element.dataset.startLine = String(block.startLine); element.dataset.endLine = String(block.endLine);
       const html = htmlCache.get(block.key);
       if (html !== undefined) {
-        if (element.dataset.htmlHash !== block.hash) { element.innerHTML = html; element.dataset.htmlHash = block.hash; decorateCodeBlocks(element); resolveLocalImages(element); observeMermaid(element); observeCharts(element); applyBlockHighlights(element, block.startLine, block.endLine); }
+        if (element.dataset.htmlHash !== block.hash) { element.innerHTML = html; element.dataset.htmlHash = block.hash; decorateCodeBlocks(element); resolveLocalImages(element); void resolveNoteEmbeds(element); observeMermaid(element); observeCharts(element); applyBlockHighlights(element, block.startLine, block.endLine); }
         element.style.minHeight = "0px";
       } else {
         if (element.dataset.htmlHash) { element.replaceChildren(); delete element.dataset.htmlHash; }

@@ -157,7 +157,7 @@ export function structuredToMarkdown(kind: StructuredKind, text: string, message
   return kind === "json" ? jsonToMarkdown(text, messages) : xmlToMarkdown(text, messages);
 }
 
-// ---- Canvas (JSON Canvas / Obsidian .canvas) ----
+// ---- Canvas (JSON Canvas, .canvas) ----
 
 interface CanvasNode { id?: unknown; type?: unknown; text?: unknown; file?: unknown; url?: unknown; label?: unknown }
 interface CanvasEdge { fromNode?: unknown; toNode?: unknown; label?: unknown }

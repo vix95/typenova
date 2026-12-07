@@ -13,9 +13,9 @@ export interface MarkdownProjectScanOptions {
   onError?: (issue: { path: string; operation: "read-directory" | "read-file"; message: string }) => void;
   yieldControl?: () => Promise<void>;
 }
-const SKIPPED_DIRECTORY_NAMES = new Set(["node_modules", "target", "dist", "build", "vendor", "__pycache__", "site-packages", "venv"]);
+export const SKIPPED_DIRECTORY_NAMES = new Set(["node_modules", "target", "dist", "build", "vendor", "__pycache__", "site-packages", "venv"]);
 /** Joined here, not by the host: a host call per entry is far too slow for a folder of tens of thousands of files. */
-const joinLocal = (folder: string, name: string): string => (folder.endsWith("/") || folder.endsWith("\\") ? folder + name : folder + (folder.includes("\\") || !folder.includes("/") ? "\\" : "/") + name);
+export const joinLocal = (folder: string, name: string): string => (folder.endsWith("/") || folder.endsWith("\\") ? folder + name : folder + (folder.includes("\\") || !folder.includes("/") ? "\\" : "/") + name);
 const yieldTask = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 
 /** How many files are read at once: each read is a host call that mostly waits, so a few in flight make the scan several times faster. */

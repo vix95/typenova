@@ -8,6 +8,10 @@ import { showToast } from "../ui/toast";
 import { ICONS } from "../ui/icons";
 import { languageFamily } from "../terminal/terminal-model.js";
 import { decorateTables } from "./table-viewer";
+import { svgIntrinsicSize } from "./image-size.js";
+import { readTextAuto } from "../filesystem/text-io";
+import { exists } from "@tauri-apps/plugin-fs";
+import { findProjectFile } from "../project/file-name-index";
 
 export async function copyTextToClipboard(text: string): Promise<boolean> {
   try {
@@ -181,12 +185,21 @@ export async function localImageUrl(path: string): Promise<string> {
   return imageUrl(path);
 }
 
+/** An SVG that gives no size of its own is drawn at the size of its viewBox, not stretched over the whole column (unless the Markdown named a size). */
+export async function sizeUnsizedSvg(img: HTMLImageElement, path: string): Promise<void> {
+  if (img.hasAttribute("width")) return;
+  try {
+    const size = svgIntrinsicSize((await readTextAuto(path) ?? "").slice(0, 8000));
+    if (size && !img.hasAttribute("width")) { img.width = size.width; img.height = size.height; }
+  } catch { /* The image is drawn as the browser draws it. */ }
+}
+
 /** Starts loading a resolved local image, first making sure the asset protocol may serve it. */
 function loadLocalImage(img: HTMLImageElement, absolutePath: string): void {
   img.dataset.localPath = absolutePath;
   img.addEventListener("error", () => markLocalImageUnavailable(img));
   img.addEventListener("load", () => markLocalImageAvailable(img));
-  const assign = () => { img.src = imageUrl(absolutePath); };
+  const assign = () => { img.src = imageUrl(absolutePath); if (/\.svg$/i.test(absolutePath)) void sizeUnsizedSvg(img, absolutePath); };
   if (grantedImagePaths.has(absolutePath)) assign();
   else void ensureImageAccess(absolutePath).then(assign);
 }
@@ -232,10 +245,24 @@ export function resolveLocalImages(root: HTMLElement, sourcePath: string | null 
     const combined = /^(?:[A-Za-z]:[\\/]|\/)/.test(clean) ? clean : `${parent}/${clean}`;
     const absolutePath = normalizeLocalImagePath(combined);
     img.loading = "lazy"; img.decoding = "async"; img.dataset.resolved = "yes";
-    const kind = fileKind(absolutePath);
-    if (kind === "audio" || kind === "video") { embedPlayer(img, absolutePath, kind); continue; }
-    if (kind === "pdf") { embedPdfButton(img, absolutePath); continue; }
-    if (/\.tiff?$/i.test(absolutePath)) { loadTiffImage(img, absolutePath); continue; }
-    loadLocalImage(img, absolutePath);
+    if (img.dataset.embed) { void locateEmbed(img, absolutePath, img.dataset.embed, sourcePath); continue; }
+    showLocalFile(img, absolutePath);
   }
+}
+
+function showLocalFile(img: HTMLImageElement, absolutePath: string): void {
+  const kind = fileKind(absolutePath);
+  if (kind === "audio" || kind === "video") { embedPlayer(img, absolutePath, kind); return; }
+  if (kind === "pdf") { embedPdfButton(img, absolutePath); return; }
+  if (/\.tiff?$/i.test(absolutePath)) { loadTiffImage(img, absolutePath); return; }
+  loadLocalImage(img, absolutePath);
+}
+
+/** `![[logo.png]]`: beside the note first, else wherever the project has a file of that name (nearest to the note). */
+async function locateEmbed(img: HTMLImageElement, besideNote: string, written: string, sourcePath: string): Promise<void> {
+  let path = besideNote;
+  let there = true;
+  try { there = await exists(besideNote); } catch { /* outside the reach of the file API: the image itself will say */ }
+  if (!there) path = (await findProjectFile(written, sourcePath)) ?? besideNote;
+  showLocalFile(img, normalizeLocalImagePath(path));
 }
