@@ -1,0 +1,35 @@
+/* Callouts (`> [!note] Title`, src/preview/callouts.ts) and embedded notes (`![[Note]]`, src/preview/note-embeds.ts) in the preview.
+   Each kind of callout has its own colour (its meaning, as in Obsidian); surfaces, text and focus come from the theme. */
+.markdown-body .callout { --callout-color: #4f8ff7; margin: 1em 0; border: 1px solid color-mix(in srgb, var(--callout-color) 38%, var(--ui-border)); border-left: 4px solid var(--callout-color); border-radius: 6px; background: color-mix(in srgb, var(--callout-color) 8%, transparent); overflow: hidden; }
+.markdown-body .callout-abstract, .markdown-body .callout-tip { --callout-color: #1fb8b0; }
+.markdown-body .callout-info, .markdown-body .callout-todo { --callout-color: #4f8ff7; }
+.markdown-body .callout-success { --callout-color: #3fb26b; }
+.markdown-body .callout-question, .markdown-body .callout-warning { --callout-color: #e3902c; }
+.markdown-body .callout-failure, .markdown-body .callout-danger, .markdown-body .callout-bug { --callout-color: #e5484d; }
+.markdown-body .callout-example { --callout-color: #9b6cf0; }
+.markdown-body .callout-quote { --callout-color: #8b93a3; }
+.markdown-body .callout-title { display: flex; align-items: center; gap: 8px; padding: 8px 12px; color: color-mix(in srgb, var(--callout-color) 72%, var(--ui-text)); font-weight: 650; list-style: none; }
+.markdown-body .callout-title::-webkit-details-marker { display: none; }
+.markdown-body .callout-title-text { flex: 1 1 auto; min-width: 0; }
+.markdown-body .callout-icon, .markdown-body .callout-fold { flex: 0 0 auto; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.markdown-body details.callout > .callout-title { cursor: pointer; }
+.markdown-body details.callout > .callout-title:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: -2px; }
+.markdown-body .callout-fold { transition: transform .12s; }
+.markdown-body details.callout[open] > .callout-title .callout-fold { transform: rotate(90deg); }
+.markdown-body .callout-content { padding: 0 14px 2px; }
+.markdown-body .callout-content > :first-child { margin-top: 0; }
+.markdown-body .callout-content:empty { display: none; }
+html[data-theme="contrast"] .markdown-body .callout { border: 2px solid var(--callout-color); background: transparent; }
+html[data-theme="contrast"] .markdown-body .callout-title { color: var(--ui-text); }
+
+.markdown-body .note-embed { display: block; margin: 1em 0; border: 1px solid var(--ui-border); border-left: 3px solid color-mix(in srgb, var(--ui-accent) 60%, var(--ui-border)); border-radius: 6px; background: color-mix(in srgb, var(--ui-panel2) 55%, transparent); }
+.markdown-body .note-embed-title { display: block; width: 100%; padding: 7px 12px; border: 0; border-bottom: 1px solid var(--ui-border); border-radius: 6px 6px 0 0; background: transparent; color: var(--ui-muted); font: inherit; font-size: 12px; font-weight: 650; text-align: left; cursor: pointer; }
+.markdown-body .note-embed-title:hover { background: var(--ui-hover); color: var(--ui-text); }
+.markdown-body .note-embed-title:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: -2px; }
+.markdown-body .note-embed-body { padding: 4px 14px 6px; max-width: none; }
+.markdown-body .note-embed-body > :first-child { margin-top: .4em; }
+.markdown-body .note-embed > .wikilink { display: block; padding: 7px 12px; }
+.markdown-body .note-embed.is-missing { border-style: dashed; }
+.markdown-body .note-embed-missing { display: block; padding: 7px 12px; color: var(--ui-muted); font-size: 12px; }
+html[data-theme="contrast"] .markdown-body .note-embed { border: 2px solid var(--ui-text); }
+@media (prefers-reduced-motion: reduce) { .markdown-body .callout-fold { transition: none; } }

@@ -1,9 +1,10 @@
 /** The few widgets of the Writer mode: a bullet, a checkbox, a rule, a language label and an image. Each stands in for Markdown syntax that is hidden while the caret is elsewhere; clicking one puts the caret into its element, which shows the syntax again. */
 import { EditorView, WidgetType } from "@codemirror/view";
 import katex from "katex";
-import { decorateCodeBlocks, localImageUrl } from "../preview/code-blocks";
+import { decorateCodeBlocks, localImageUrl, sizeUnsizedSvg } from "../preview/code-blocks";
 import { BULLET, toggledTask } from "./writer-model";
 import type { ImageSource } from "./writer-paths";
+import type { ImageSize } from "../preview/image-size";
 
 export function caretInto(view: EditorView, element: HTMLElement): void {
   view.dispatch({ selection: { anchor: view.posAtDOM(element) } });
@@ -44,19 +45,23 @@ export class LanguageWidget extends WidgetType {
 }
 
 export class ImageWidget extends WidgetType {
-  constructor(private readonly source: ImageSource, private readonly alt: string) { super(); }
+  constructor(private readonly source: ImageSource, private readonly size: ImageSize) { super(); }
+  private get alt(): string { return this.size.alt; }
   private get key(): string { return this.source.kind === "url" ? this.source.url : this.source.path; }
-  eq(other: WidgetType): boolean { return other instanceof ImageWidget && other.key === this.key && other.alt === this.alt; }
+  eq(other: WidgetType): boolean { return other instanceof ImageWidget && other.key === this.key && other.alt === this.alt && other.size.width === this.size.width && other.size.height === this.size.height; }
   toDOM(view: EditorView): HTMLElement {
     const frame = document.createElement("span");
     frame.className = "cm-writer-image";
     const image = document.createElement("img");
     image.alt = this.alt; image.decoding = "async"; image.draggable = false;
+    // `![icon|32](icon.png)`: the size written the Obsidian way, as in the preview.
+    if (this.size.width) image.width = this.size.width;
+    if (this.size.height) { image.height = this.size.height; image.style.height = `${this.size.height}px`; }
     // An image that cannot be loaded shows its description, so the place of the syntax is never empty.
     image.addEventListener("error", () => { frame.classList.add("cm-writer-image-missing"); frame.textContent = this.alt || this.key; });
     frame.append(image);
     // A file on this computer is first allowed to the asset protocol (one file, checked by the host), the way the preview does it.
-    if (this.source.kind === "url") image.src = this.source.url; else void localImageUrl(this.source.path).then(url => { image.src = url; });
+    if (this.source.kind === "url") image.src = this.source.url; else { const path = this.source.path; void localImageUrl(path).then(url => { image.src = url; if (/\.svg$/i.test(path) && !this.size.width) void sizeUnsizedSvg(image, path); }); }
     frame.addEventListener("mousedown", event => { event.preventDefault(); caretInto(view, frame); });
     return frame;
   }

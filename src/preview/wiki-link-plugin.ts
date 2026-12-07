@@ -1,4 +1,4 @@
-/** markdown-it plugin: `[[Section]]`, `[[Section|label]]` and `[[file#Section]]` become links that the app follows (`app/wiki-link-navigation.ts`). `![[image]]` embeds are left to the image handling. */
+/** markdown-it plugin: `[[Section]]`, `[[Section|label]]` and `[[file#Section]]` become links that the app follows (`app/wiki-link-navigation.ts`). `![[image]]` embeds are read by `image-embeds-plugin.ts`. */
 import type MarkdownIt from "markdown-it";
 
 /** What a link shows: its alias, else the section it names (the file is left out of the text; see `wikiLinkFile`), else what is written. */

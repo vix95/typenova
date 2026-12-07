@@ -2,6 +2,20 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.175] - 2026-12-07
+
+### Added
+
+- **The size of an image can be written the way Obsidian writes it.** `![icon|32](icon.png)` draws the image 32 pixels wide (its height follows), `![icon|100x145](icon.png)` gives both sides, and `![32](icon.png)` needs no description. The preview, the graph preview and the Writer mode all follow it.
+- **Embeds of pictures, `![[picture.png]]`**, are shown as images, also with a size (`![[picture.png|40]]`); embeds of audio, video and PDF files become their players. As in Obsidian, a file that is not beside the note is found anywhere in the project by its name, the one nearest the note first.
+- **Notes inside notes.** `![[Note]]` shows another note in a frame, `![[Note#Heading]]` one of its sections, `![[Note#^id]]` one block, `![[#Heading]]` a section of the same note. The title of the frame opens the note there. Print and HTML export show them too.
+- **Callouts.** A quote that starts with `[!note]`, `[!tip]`, `[!warning]`, `[!danger]` and the other Obsidian types is drawn as a coloured box with an icon and a title; `[!tip]-` starts folded and opens on a click, `[!tip]+` can be folded.
+
+### Fixed
+
+- **A small SVG icon was stretched over the whole width of the preview** when the file gave only its viewBox and no size. It is now drawn at the size of its viewBox.
+- The spell checker no longer marks the file names inside `![[…]]`.
+
 ## [0.5.174] - 2026-12-03
 
 ### Changed

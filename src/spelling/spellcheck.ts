@@ -66,6 +66,9 @@ function ignoredRanges(state: EditorState, upTo: number): { from: number; to: nu
   });
   const front = frontMatterRange(state);
   if (front) ranges.push(front);
+  // `![[logo.svg|20]]` names a file, not prose (the Markdown parser does not know Obsidian's embeds).
+  const text = state.doc.sliceString(0, upTo);
+  for (const embed of text.matchAll(/!\[\[[^\]\n]*\]\]/g)) ranges.push({ from: embed.index!, to: embed.index! + embed[0].length });
   return ranges;
 }
 

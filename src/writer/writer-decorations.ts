@@ -4,6 +4,7 @@ import type { EditorState, Range } from "@codemirror/state";
 import { Decoration, type DecorationSet, type WidgetType } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { documentState } from "../documents/document-state";
+import { parseImageAlt } from "../preview/image-size";
 import { BulletWidget, CheckboxWidget, ImageWidget, LanguageWidget, MathWidget, RuleWidget } from "./writer-widgets";
 import { inlineMath, isTaskDone, languageLabel, touches, type Span } from "./writer-model";
 import { imageSource } from "./writer-paths";
@@ -73,7 +74,7 @@ function image(context: Context, node: SyntaxNode): void {
   const alt = marks.length >= 2 ? context.state.sliceDoc(marks[0].to, marks[1].from) : "";
   const target = context.state.sliceDoc(url.from, url.to).trim().replace(/^<|>$/g, "");
   const source = imageSource(target, documentState.currentPath);
-  if (source) replaceWith(context, node.from, node.to, new ImageWidget(source, alt));
+  if (source) replaceWith(context, node.from, node.to, new ImageWidget(source, parseImageAlt(alt)));
 }
 
 function quote(context: Context, node: SyntaxNode, from: number, to: number): void {

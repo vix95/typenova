@@ -1,10 +1,11 @@
 /** Temporarily hosts the shared Markdown preview inside the graph node-preview pane. */
+import { resolveNoteEmbeds } from "../preview/note-embeds";
 import { $ } from "../app/dom";
 import { preview, previewBottomSpacer, previewContent, previewTopSpacer } from "../app/workspace-dom";
 import type { GraphSection } from "./graph-state";
 import { decorateCodeBlocks, resolveLocalImages } from "../preview/code-blocks";
 import { observeMermaid, renderMermaidBlock } from "../preview/mermaid";
-import { ensurePreviewFallbackRenderer, normalizeGraphMathDelimiters, normalizeGraphWikiImageEmbeds } from "../preview/preview-fallback";
+import { ensurePreviewFallbackRenderer, normalizeGraphMathDelimiters } from "../preview/preview-fallback";
 import { clearPreviewCache, schedulePreview } from "../preview/preview-scheduler";
 
 // The graph's section excerpt temporarily reuses this same Preview element and renderer.
@@ -25,13 +26,14 @@ export function mountGraphPreviewRenderer(section: GraphSection) {
   }
   clearPreviewCache();
   const renderer = ensurePreviewFallbackRenderer();
-  const source = normalizeGraphMathDelimiters(normalizeGraphWikiImageEmbeds(section.content || ""));
+  const source = normalizeGraphMathDelimiters(section.content || "");
   const env: Record<string, any> = {};
   const tokens = renderer.parse(source, env);
   previewContent.innerHTML = renderer.renderer.render(tokens, renderer.options, env);
   previewTopSpacer.style.height = "0px";
   previewBottomSpacer.style.height = "0px";
   resolveLocalImages(previewContent, section.path);
+  void resolveNoteEmbeds(previewContent, section.path);
   decorateCodeBlocks(previewContent);
   observeMermaid(previewContent);
   for (const pre of Array.from(previewContent.querySelectorAll<HTMLElement>("pre"))) if (pre.querySelector("code.language-mermaid")) void renderMermaidBlock(pre);
