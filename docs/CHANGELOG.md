@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.178] - 2026-12-12
+
+### Changed
+
+- **The "more" buttons show three vertical dots** instead of horizontal ones: in the formatting toolbar, the preview, the Project heading and the views of the sidebar.
+
 ## [0.5.177] - 2026-12-12
 
 ### Added

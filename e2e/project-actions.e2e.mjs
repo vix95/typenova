@@ -61,3 +61,23 @@ test("icons that do not fit move into a menu, which opens, closes and gives them
     assert.deepEqual(app.problems.filter(line => !ignorableProblem(line)), [], "nothing in the console");
   } finally { await app.stop({ force: true }); }
 });
+
+test("every button with more options shows three vertical dots in the middle of the button", { skip }, async () => {
+  const app = await startApp({ projects: [writeFiles(workspace("dots"), { "a.md": "# A\n" })] });
+  try {
+    await app.ready();
+    await width(app, 230);
+    const dots = `['#projectActionsMore', '#sidebarTabsMore', '.toolbar-overflow > summary', '#previewMoreButton'].map(selector => {
+      const button = document.querySelector(selector), box = button.getBoundingClientRect();
+      const at = [...button.querySelectorAll('circle')].map(c => { const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2 - box.left - box.width / 2, y: r.top + r.height / 2 - box.top - box.height / 2 }; });
+      return { selector, shown: box.width > 0, count: at.length, centred: at.every(d => Math.abs(d.x) < 1.5) && Math.abs(at[1].y) < 1.5, spread: at[2].y - at[0].y };
+    })`;
+    await app.waitFor(`${dots}.every(d => d.shown)`, { what: "the four buttons on screen" });
+    for (const button of await app.evaluate(dots)) {
+      assert.equal(button.count, 3, button.selector);
+      assert.ok(button.centred, `${button.selector}: one dot above another, in the middle`);
+      assert.ok(button.spread > 6, `${button.selector}: the dots are apart (${button.spread}px)`);
+    }
+    if (process.env.SHOT) await app.screenshot(process.env.SHOT);
+  } finally { await app.stop({ force: true }); }
+});

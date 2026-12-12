@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.178", date: "2026-12-12", pl: "Przyciski z dodatkowymi opcjami mają trzy kropki w pionie.", en: "The buttons with more options have three vertical dots." },
   { version: "0.5.177", date: "2026-12-12", pl: "Foldery projektu w drzewie mogą mieć własne aliasy.", en: "The project folders in the tree can have aliases of your own." },
   { version: "0.5.176", date: "2026-12-07", pl: "Rozmiar obrazków, notatki wewnątrz notatek i kolorowe bloki z ikoną i tytułem.", en: "Image sizes, notes inside notes, and coloured boxes with an icon and a title." },
   { version: "0.5.174", date: "2026-12-03", pl: "Ładniejszy i szybszy graf oraz drzewo sekcji, kolory według poziomu.", en: "A nicer and faster section graph and tree, coloured by level." },
