@@ -44,7 +44,7 @@ export function installOverflow(options: OverflowOptions): void {
   const more = document.createElement("button");
   more.type = "button"; more.id = moreId; more.className = "project-actions-more";
   more.setAttribute("aria-haspopup", "menu"); more.setAttribute("aria-expanded", "false"); more.hidden = true;
-  more.innerHTML = '<svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></svg>';
+  more.innerHTML = '<svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="18.5" r="1.4"/></svg>';
   if (options.before) actions.insertBefore(more, options.before); else actions.append(more);
   const menu = document.createElement("div");
   menu.className = "project-actions-menu"; menu.dataset.for = moreId; menu.hidden = true; menu.setAttribute("role", "group");
