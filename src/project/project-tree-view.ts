@@ -13,6 +13,7 @@ import { langText } from "../i18n/language";
 import { addProjectRoot, removeProjectRoot } from "../filesystem/project-roots";
 import { isFilesystemScopeError, markTreeClipboardState, projectTreeController, projectTreeState } from "./project-tree-ops";
 import { setProjectRoots } from "./project-roots";
+import { refreshRootAliases, rootTitle, showRootName } from "./root-alias";
 import { captureTreeBaseline } from "./project-tree-sync";
 import { restoreExpandedFolders, saveExpandedFolders } from "./expanded-folders";
 import { openProjectTreeEntry, showTreeContextMenu } from "./tree-context-menu";
@@ -185,7 +186,7 @@ export function renderProjectTree(): Promise<void> {
 /** A drawn folder: its row and the element that holds its content (`data-path`, `data-depth`; `data-loaded` once read). */
 function folderRow(parent: HTMLElement, name: string, full: string, depth: number, isProjectRoot: boolean, before: Node | null): { row: HTMLElement; child: HTMLElement; disclosure: HTMLElement } {
   const { row, disclosure } = createTreeEntryRow({ name, isDirectory: true }, full, depth);
-  if (isProjectRoot) { row.dataset.projectRoot = "true"; row.classList.add("tree-project-root"); row.append(createRemoveRootControl(full)); }
+  if (isProjectRoot) { row.dataset.projectRoot = "true"; row.classList.add("tree-project-root"); row.title = rootTitle(full); showRootName(row.querySelector<HTMLElement>(".tree-entry-label")!, full); row.append(createRemoveRootControl(full)); }
   const child = document.createElement("div");
   child.hidden = true;
   child.dataset.path = full;
@@ -329,6 +330,7 @@ async function updateProjectTreeNow(folders?: readonly string[]): Promise<void> 
   for (const folder of drawnFolders()) if (folder.parent.isConnected && (!wanted || wanted.has(normalizedFsPath(folder.path)))) await updateFolder(folder.path, folder.depth, folder.parent);
   saveExpandedFolders();
   void captureTreeBaseline();
+  void refreshRootAliases();
 }
 
 /** Brings the tree in line with the disk where it changed (all drawn folders, or only `folders`), without drawing it again; it is drawn again only when the project folders themselves changed. */
@@ -344,10 +346,9 @@ async function renderProjectTreeNow(): Promise<void> {
   const roots = documentState.projectRoots;
   const multiple = roots.length > 1;
   root.dataset.single = roots.length === 1 ? normalizedFsPath(roots[0]) : "";
-  $("projectName").textContent = !roots.length
-    ? langText("Brak otwartego projektu", "No project open")
-    : multiple ? langText(`Foldery (${roots.length})`, `Folders (${roots.length})`) : basename(roots[0]);
-  $("projectName").title = roots.join("\n");
+  if (roots.length === 1) showRootName($("projectName"), roots[0]);
+  else $("projectName").textContent = multiple ? langText(`Foldery (${roots.length})`, `Folders (${roots.length})`) : langText("Brak otwartego projektu", "No project open");
+  $("projectName").title = roots.length === 1 ? rootTitle(roots[0]) : roots.join("\n");
   $("projectTree").hidden = !roots.length;
   $("fileEmptyState").hidden = !!roots.length;
   $("recentFiles").hidden = !!roots.length;
@@ -358,4 +359,5 @@ async function renderProjectTreeNow(): Promise<void> {
   else await fillFolder(roots[0], 0, root);
   saveExpandedFolders();
   void captureTreeBaseline();
+  void refreshRootAliases();
 }

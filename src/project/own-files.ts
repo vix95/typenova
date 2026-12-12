@@ -2,7 +2,7 @@
 
 /** The folder of a repository with its dictionary (`.typenova/dictionary.txt`). */
 export const OWN_FOLDER = ".typenova";
-/** The project config file in the root of a project folder (its terminals). */
+/** The project config file in the root of a project folder (its terminals and its alias). */
 export const PROJECT_CONFIG_NAME = "typenova.config.json";
 /**
  * The files that belong to a document and sit beside it: `name.md.config.json` (hidden sections, bookmarks, highlights) and the former `name.md.bookmarks.json`

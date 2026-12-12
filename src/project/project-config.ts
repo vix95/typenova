@@ -1,4 +1,4 @@
-/** The project config file: `typenova.config.json` in the root of a project folder. It holds what the program keeps about the project as a whole (today: its terminals); unknown parts are kept. */
+/** The project config file: `typenova.config.json` in the root of a project folder. It holds what the program keeps about the project as a whole (its terminals and its alias in the tree); unknown parts are kept. */
 import { exists, readTextFile, remove, writeTextFile } from "@tauri-apps/plugin-fs";
 import { isEmptyProjectConfig, parseProjectConfig, PROJECT_CONFIG_FILE, serializeProjectConfig, type ProjectConfig } from "../terminal/terminal-model";
 

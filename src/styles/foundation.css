@@ -2255,6 +2255,8 @@ html[data-theme="contrast"] .editor-tab-list .editor-tab.drop-after{box-shadow:i
 
 /* 0.5.113 project tree with several folders: a top-level folder row is a normal folder row marked as a project root, with a remove-from-tree control that appears on hover and focus. */
 .tree-entry.tree-project-root{font-weight:600}
+/* The alias of a project folder, after its name (src/project/root-alias.ts). */
+.tree-root-alias{font-style:italic;font-weight:400}
 .tree-entry.tree-project-root .tree-root-remove{margin-left:auto;flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:5px;color:var(--ui-muted);opacity:0;cursor:pointer;transition:opacity .12s,background-color .12s}
 .tree-entry.tree-project-root:hover .tree-root-remove,.tree-entry.tree-project-root:focus-visible .tree-root-remove,.tree-entry.tree-project-root .tree-root-remove:focus-visible{opacity:1}
 .tree-entry.tree-project-root .tree-root-remove svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}

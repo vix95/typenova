@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.177] - 2026-12-12
+
+### Added
+
+- **Aliases of the project folders.** "Add alias…" in the context menu of a project folder (or of the heading, when one folder is open) puts a name of your own in italics after the name of the folder: `Notes (work)`. The alias is kept in `typenova.config.json` in that folder; nothing is renamed on disk. The same menu changes and removes it.
+
 ## [0.5.176] - 2026-12-07
 
 ### Added

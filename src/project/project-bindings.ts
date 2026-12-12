@@ -5,6 +5,7 @@ import { appConfirm } from "../ui/dialogs";
 import { isDetachedWindow } from "../app/detached-window";
 import { rememberedProjectRoots, setProjectRoots } from "./project-roots";
 import { installExternalChanges } from "./external-changes";
+import { installRootAliases } from "./root-alias";
 import { projectTreeState } from "./project-tree-ops";
 import { refreshProjectTree } from "./project-tree-sync";
 import { collapseAllFolders, expandAllFolders } from "./project-tree-fold";
@@ -28,6 +29,7 @@ export function initProjectBindings(): void {
   $("closeProject").addEventListener("click", () => void confirmCloseProject());
   installRevealActiveDocument();
   installExternalChanges();
+  installRootAliases();
 }
 
 export function initProjectRestore(): void {
