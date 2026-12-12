@@ -30,6 +30,8 @@ Everything runs locally. There's no account, no sync service and no telemetry. T
 
 ![Live preview with a Mermaid diagram and a rendered formula](docs/screenshots/typenova-live-preview.png)
 
+**Images, notes and callouts inside a note.** Give an image a size in its description (`![icon|32](icon.png)`, or `\|` inside a table), embed a picture by its name (`![[picture.png|40]]`), show another note or one of its sections in place (`![[Note#Heading]]`), and turn a quote into a coloured box with `> [!tip] Title`.
+
 **Diagrams and formulas without memorising the syntax.** The Mermaid editor offers templates, a flowchart builder for nodes and links, and a live preview you can zoom, pan and click to edit an element. The formula editor has a palette of structures, matrices, accents, Greek letters, operators and relations, ready-made formulas and matrix tools, and keeps the LaTeX code and the rendered result in step in both directions. Both put their result into the document with `Ctrl+Enter`.
 
 ![The Mermaid editor: code, flowchart builder and live preview](docs/screenshots/typenova-mermaid-editor.png)
@@ -62,6 +64,8 @@ The chat (`Ctrl+Shift+M`) works on the document you have open and on your select
 
 
 **Data from CSV and text files.** Open a CSV, TSV or TXT file in the data view (file tree menu, "Data view…") for a table, a profile of every column and statistical charts — also for files of hundreds of megabytes, which are read in the background and never loaded into the editor. Put a chart into a note with a ```chart block (`file`, `type`, `x`, `y`, `agg`) or with "Insert into note".
+
+**Several projects in one tree.** Add as many folders as you need, drag them into the order you like, and give any of them an alias: right-click the folder and choose **Add alias…**, and the tree shows it in italics after the name, as in `Notes` *`(work)`*. With a single folder open, right-click the heading of the tree. The alias is saved in `typenova.config.json` in that folder; nothing is renamed on disk, and the same menu changes or removes it.
 
 **A terminal inside the editor.** Press Ctrl+` for a panel under the editor with real shells — PowerShell, Command Prompt, Git Bash, WSL, bash and any other you add. Keep several terminals open at once, give each a name, and have them saved in the project (`typenova.config.json`): they come back when you open it, and a startup command from someone else's project runs only after you allow it.
 

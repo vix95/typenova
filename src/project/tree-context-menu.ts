@@ -24,6 +24,7 @@ import { langText } from "../i18n/language";
 import { isFilesystemScopeError, markTreeClipboardState, performTreeMoveOrCopy, performTreeRename, projectTreeController, projectTreeState, setTreeClipboard } from "./project-tree-ops";
 import { addProjectFolder, openProject, removeProjectFolder, updateProjectTree } from "./project-tree-view";
 import { canMoveRoot, moveRoot, type RootMove } from "./root-order";
+import { promptForRootAlias, rootAlias, setRootAlias } from "./root-alias";
 import { isOpenProjectRoot, projectRootFor } from "./project-roots";
 import { refreshProjectTree } from "./project-tree-sync";
 import { appAlert, appConfirm } from "../ui/dialogs";
@@ -87,6 +88,11 @@ export function showTreeContextMenu(event: MouseEvent, row: HTMLElement | null, 
     // Files copied in the system file manager can be pasted too; whether there are any is only known asynchronously.
     if (paste.disabled) void systemClipboardFiles().then(files => { if (files.names.length && menu && !menu.hidden) paste.disabled = false; });
     if (!isRoot) { const hr = document.createElement("hr"); menu.append(hr); add(langText("Usuń", "Delete"), "delete", { danger: true, shortcut: "Delete" }); }
+    if (isRoot) {
+      const hr = document.createElement("hr"); menu.append(hr);
+      add(rootAlias(path) ? langText("Zmień alias…", "Edit alias…") : langText("Dodaj alias…", "Add alias…"), "root-alias");
+      if (rootAlias(path)) add(langText("Usuń alias", "Remove alias"), "root-alias-remove");
+    }
     if (rootRow) {
       const hr = document.createElement("hr"); menu.append(hr);
       for (const [move, pl, en, shortcut] of ROOT_MOVES) add(langText(pl, en), `root-${move}`, { disabled: !canMoveRoot(path, move), shortcut });
@@ -309,6 +315,8 @@ export async function handleTreeContextAction(action: string) {
   try {
     const rootMove = ROOT_MOVES.find(([move]) => action === `root-${move}`)?.[0];
     if (action === "remove-root") await removeProjectFolder(path);
+    else if (action === "root-alias" && isRoot) await promptForRootAlias(path);
+    else if (action === "root-alias-remove" && isRoot) await setRootAlias(path, "");
     else if (rootMove) await moveRoot(path, rootMove);
     else if (action === "open" && !isRoot) await openProjectTreeEntry(path, isDirectory);
     else if (action === "data-view" && !isRoot) await openInDataViewer(path);
