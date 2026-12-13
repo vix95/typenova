@@ -1,30 +1,24 @@
-/** The Bookmarks view of the left panel (next to the project tree, the table of contents and the graph): the searchable list of all bookmarks. */
+/** The list of all bookmarks in the side panel, opened from the view of the document (its menu) and from the search. */
 import { $ } from "./dom";
-import { setSidebarTab, showSidebar } from "./sidebar";
+import { openSidebarTab, setSidebarTab } from "./sidebar";
 import { createBookmarkBrowser } from "../editor/bookmark-browser";
 import { openBookmarkEditor } from "../editor/bookmark-dialogs";
 import { langText } from "../i18n/language";
-import { outlineState } from "../outline/outline";
 
-/** Opens the left panel (if it is collapsed) and switches it to the bookmarks. */
 export function showBookmarksPanel(): void {
-  if (!outlineState.outlineVisible) showSidebar();
-  setSidebarTab("bookmarks");
+  openSidebarTab("bookmarks");
   $("bookmarksViewHost").querySelector<HTMLInputElement>("input")?.focus();
 }
 
-function labelBack(button: HTMLElement): void {
-  const label = langText("Wróć do plików", "Back to files");
-  button.dataset.tooltip = label;
-  button.setAttribute("aria-label", label);
+function label(): void {
+  $("bookmarksViewBack").dataset.tooltip = langText("Wróć do dokumentu", "Back to the document");
 }
 
 export function initBookmarkSidebar(): void {
-  const count = $("bookmarksViewCount");
-  const back = $("bookmarksViewBack");
-  labelBack(back);
-  document.addEventListener("typenova:language-changed", () => labelBack(back));
-  back.addEventListener("click", () => setSidebarTab("files"));
-  const browser = createBookmarkBrowser({ onEdit: openBookmarkEditor, onCount: total => { count.textContent = String(total); } });
+  label();
+  document.addEventListener("typenova:language-changed", label);
+  $("bookmarksViewBack").addEventListener("click", () => setSidebarTab("document"));
+  $("showAllBookmarks").addEventListener("click", showBookmarksPanel);
+  const browser = createBookmarkBrowser({ onEdit: openBookmarkEditor, onCount: total => { $("bookmarksViewCount").textContent = String(total); } });
   $("bookmarksViewHost").append(browser.element);
 }

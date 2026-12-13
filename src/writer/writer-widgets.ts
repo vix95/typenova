@@ -2,6 +2,7 @@
 import { EditorView, WidgetType } from "@codemirror/view";
 import katex from "katex";
 import { decorateCodeBlocks, localImageUrl, sizeUnsizedSvg } from "../preview/code-blocks";
+import { lookKey } from "../layout/look";
 import { BULLET, toggledTask } from "./writer-model";
 import type { ImageSource } from "./writer-paths";
 import type { ImageSize } from "../preview/image-size";
@@ -200,7 +201,7 @@ export class DiagramWidget extends WidgetType {
     return host;
   }
   private async draw(host: HTMLElement): Promise<void> {
-    const key = `${document.documentElement.dataset.theme ?? ""}\u0000${this.source}`;
+    const key = `${lookKey()}\u0000${this.source}`;
     const known = drawings.get(key);
     if (known !== undefined) { host.innerHTML = known; return; }
     host.textContent = "…";

@@ -44,6 +44,9 @@ export function resetAppData() {
   }
 }
 
+/** Where the isolated build keeps the data of the person. */
+export const appData = () => path.join(process.env.APPDATA ?? "", IDENTIFIER);
+
 /** A fresh folder for a test's files (under .e2e-work, which is ignored by Git). */
 export function workspace(name) {
   const folder = path.join(WORK, `${name}-${Date.now()}`);
@@ -79,7 +82,7 @@ async function findTarget(port, timeout = 60000) {
  * Starts the program with `args` (files or folders, like a double click) and returns a handle to its window.
  * `reset` forgets stored settings first; pass false to see what a second start restores.
  */
-export async function startApp({ args = [], reset = true, projects = [], exe = EXE } = {}) {
+export async function startApp({ args = [], reset = true, projects = [], exe = EXE, viewMode = "split" } = {}) {
   if (!fs.existsSync(exe)) throw new Error(exe === EXE ? "the end-to-end build is missing: run `npm run e2e:build`" : `no program at ${exe}`);
   if (reset) resetAppData();
   // The isolated build opens its port by its configuration and writes the number into its profile: WebView2 ignores arguments from the environment in a program
@@ -153,9 +156,11 @@ export async function startApp({ args = [], reset = true, projects = [], exe = E
     },
   };
   // Project folders: granted by the host (see grant_e2e_folders) and remembered like the folders of a previous session; the page is loaded again so that its restore sees them.
-  if (projects.length) {
-    await app.waitFor(`document.readyState === 'complete' && !!window.__TAURI_INTERNALS__`, { timeout: 60000, what: "the first load" });
-    await evaluate(`localStorage.setItem('typenova.projectRoots', ${JSON.stringify(JSON.stringify(projects))})`);
+  // The tests read the source and the preview together, so they start in the split mode; a test of another mode (or a profile that has chosen one) asks for its own.
+  await app.waitFor(`document.readyState === 'complete' && !!window.__TAURI_INTERNALS__`, { timeout: 60000, what: "the first load" });
+  const modeSet = await evaluate(`!localStorage.getItem('typenova.viewMode') && (localStorage.setItem('typenova.viewMode', ${JSON.stringify(viewMode)}), true)`);
+  if (projects.length || modeSet) {
+    if (projects.length) await evaluate(`localStorage.setItem('typenova.projectRoots', ${JSON.stringify(JSON.stringify(projects))})`);
     await send("Page.reload");
     await sleep(1500);
   }

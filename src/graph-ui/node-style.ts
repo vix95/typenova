@@ -4,7 +4,7 @@ import { fileColor, isGraphColorMode, isLightColor, levelColor, type GraphColorM
 const STORAGE_KEY = "typenova.graph.colorMode";
 
 export function graphColorMode(): GraphColorMode {
-  try { const stored = localStorage.getItem(STORAGE_KEY); return isGraphColorMode(stored) ? stored : "level"; } catch { return "level"; }
+  try { const stored = localStorage.getItem(STORAGE_KEY); return isGraphColorMode(stored) ? stored : "uniform"; } catch { return "uniform"; }
 }
 
 export function setGraphColorMode(mode: GraphColorMode): void {

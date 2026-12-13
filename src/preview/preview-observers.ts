@@ -40,7 +40,8 @@ function setupPreviewObservers() {
     }
     if (changed) {
       rebuildBlockOffsets();
-      if (previewState.previewBlocks[anchor]) {
+      // At the top of the page nothing above the anchor can move it.
+      if (contentTop > 0 && previewState.previewBlocks[anchor]) {
         const newAnchorHeight = Math.max(1, (previewState.blockOffsets[anchor + 1] || 0) - (previewState.blockOffsets[anchor] || 0));
         const nextContentTop = (previewState.blockOffsets[anchor] || 0) + anchorFraction * newAnchorHeight;
         const correctedTop = Math.max(0, previewPaddingTop() + nextContentTop);

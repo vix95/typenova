@@ -75,10 +75,10 @@ function linesText(selection: ContextSelection): string {
   return langText(`wiersze ${lines}, ${selection.text.length} znaków`, `lines ${lines}, ${selection.text.length} characters`);
 }
 
-/** Draws what is (or was) sent: one row for the document and one for the selection. */
-export function renderContext(container: HTMLElement, snapshot: ContextSnapshot): void {
+/** Draws what is (or was) sent: one row for the document (unless it is said elsewhere) and one for the selection. */
+export function renderContext(container: HTMLElement, snapshot: ContextSnapshot, { withDocument = true } = {}): void {
   container.replaceChildren();
-  if (snapshot.document) {
+  if (snapshot.document && withDocument) {
     const { name, path } = snapshot.document;
     container.append(row(ICONS.note, [
       el("span", "ai-context-title", langText("Dokument", "Document")),

@@ -1,12 +1,13 @@
 /** Debounced preview scheduling and document-to-preview synchronisation. */
 import { $ } from "../app/dom";
+import { previewWanted, syncModeSwitch } from "../app/view-mode";
 import { previewBottomSpacer, previewContent, previewTopSpacer } from "../app/workspace-dom";
 import { documentState } from "../documents/document-state";
 import { hasNoDocument } from "../documents/empty-workspace";
 import { documentMode } from "../documents/document-stats";
 import { view } from "../editor/editor-view";
-import { graphPreviewOwnsPreview } from "../graph-ui/preview-host";
 import { langText } from "../i18n/language";
+import { graphPreviewOwnsPreview } from "../graph-ui/preview-host";
 import { applyWidths } from "../layout/layout";
 import { activatePreviewFallback, renderPreviewFallback } from "./preview-fallback";
 import { resizeObserver } from "./preview-observers";
@@ -28,6 +29,14 @@ export function markStartupReady() {
   if (!overlay || overlay.classList.contains("ready")) return;
   overlay.classList.add("ready"); document.body.classList.remove("booting");
   window.setTimeout(() => overlay.remove(), 260);
+}
+/** The startup screen stays until the first frame of the preview; a worker that never answers must not leave the program covered. */
+export function guardStartup(): void {
+  window.setTimeout(() => {
+    if (!document.body.classList.contains("booting")) return;
+    $("renderState").textContent = langText("Podgląd nadal się uruchamia…", "Preview is still starting…");
+    markStartupReady();
+  }, 8000);
 }
 export function schedulePreview() {
   if (graphPreviewOwnsPreview) return;
@@ -52,23 +61,14 @@ export function schedulePreview() {
 export function syncPreviewForActiveDocument() {
   const mode = documentMode(documentState.currentPath || documentState.untitledLabel);
   const isPreviewable = mode !== "plain";
-  const isNotebook = mode === "notebook", isPage = mode === "page", isTree = mode === "json" || mode === "xml";
+  const isNotebook = mode === "notebook";
   const empty = hasNoDocument();
-  previewState.previewVisible = isPreviewable && previewState.previewPreference && !empty;
+  previewState.previewVisible = isPreviewable && (previewState.readingFullscreen || previewWanted()) && !empty;
   const pane = $("previewPane") as HTMLElement;
   const layout = $("layout") as HTMLElement;
-  const toggle = $("togglePreview") as HTMLButtonElement;
   pane.classList.toggle("hidden", !previewState.previewVisible);
   layout.classList.toggle("preview-hidden", !previewState.previewVisible);
-  toggle.disabled = !isPreviewable || empty;
-  toggle.classList.toggle("selected", previewState.previewVisible);
-  toggle.classList.toggle("primary", previewState.previewVisible);
-  toggle.setAttribute("aria-pressed", String(previewState.previewVisible));
-  toggle.title = empty ? langText("Otwórz dokument, aby zobaczyć jego podgląd", "Open a document to see its preview") : isPreviewable
-    ? langText(previewState.previewVisible ? (isNotebook ? "Ukryj widok notebooka" : isPage ? "Ukryj podgląd strony" : isTree ? "Ukryj drzewo" : "Ukryj podgląd") : (isNotebook ? "Pokaż widok notebooka" : isPage ? "Pokaż podgląd strony" : isTree ? "Pokaż drzewo" : "Pokaż podgląd"), previewState.previewVisible ? (isNotebook ? "Hide notebook view" : isPage ? "Hide page preview" : isTree ? "Hide tree" : "Hide preview") : (isNotebook ? "Show notebook view" : isPage ? "Show page preview" : isTree ? "Show tree" : "Show preview"))
-    : langText("Podgląd jest dostępny dla Markdown, notebooków Jupyter, tabel CSV, diagramów, stron HTML oraz JSON i XML", "Preview is available for Markdown, Jupyter notebooks, CSV tables, diagrams, HTML pages, JSON and XML");
-  const previewLabel = document.querySelector<HTMLElement>(".preview-toolbar-label");
-  if (previewLabel) previewLabel.textContent = isNotebook ? langText("Notebook Jupyter", "Jupyter Notebook") : isPage ? langText("Podgląd strony", "Page preview") : isTree ? langText("Drzewo", "Tree") : langText("Podgląd", "Preview");
+  syncModeSwitch();
   const formatStatus = $("formatStatus") as HTMLElement | null;
   if (formatStatus) formatStatus.textContent = isNotebook ? "Jupyter Notebook" : mode === "markdown" ? "Markdown" : (documentState.currentPath || documentState.untitledLabel).split(".").pop()?.toUpperCase() || "Text";
   refreshPagePreview();

@@ -1,120 +1,112 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><link rel="icon" type="image/png" href="/typenova-32.png"><title>TypeNova</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><link rel="icon" type="image/png" href="/typenova-32.png"><title>TypeNova</title>
+<!-- The colours of the last session are known before the first paint (src/layout/look.ts writes them), so the window never flashes in the other mode. -->
+<script>(()=>{try{const g=k=>localStorage.getItem("typenova."+k),m=g("look.mode")||({midnight:"dark",retro:"dark",light:"light",newsprint:"light"})[g("theme")]||"system";document.documentElement.dataset.theme=m==="dark"||m==="system"&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch{}})()</script>
 <style id="critical-startup-style">
-  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #101521; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #e6eae8; }
+  html[data-theme="dark"], html[data-theme="dark"] body { background: #222b2b; }
   body.booting #app { visibility: hidden !important; }
-  #startupOverlay { position: fixed; inset: 0; z-index: 2147483647; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 18px; background: #101521; color: #e7eefb; opacity: 1; transition: opacity .18s ease; pointer-events: none; }
+  #startupOverlay { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; background: #e6eae8; color: #1b2422; font: 700 22px/1.2 "Schibsted Grotesk", "Segoe UI", sans-serif; letter-spacing: -.01em; opacity: 1; transition: opacity .18s ease; pointer-events: none; }
   #startupOverlay.ready { opacity: 0; }
-  #startupOverlay .startup-center { display: flex; align-items: center; gap: 12px; }
-  #startupOverlay .startup-logo { display: block; width: 42px; height: 42px; object-fit: contain; }
-  #startupOverlay .startup-title { font: 600 20px/1.2 "Segoe UI", sans-serif; letter-spacing: .2px; }
-  #startupOverlay .startup-caption { font: 12px/1.4 "Segoe UI", sans-serif; color: #aab8cf; }
-  #startupOverlay .startup-track { position: absolute; bottom: 0; left: 0; right: 0; width: 100%; height: 3px; overflow: hidden; background: #1c2940; }
-  #startupOverlay .startup-track span { display: block; width: 30%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #4f83ff, #58dcff); animation: startup-progress .85s ease-in-out infinite alternate; }
-  @keyframes startup-progress { from { transform: translateX(-10%); width: 24%; } to { transform: translateX(330%); width: 34%; } }
-  @media (prefers-reduced-motion: reduce) { #startupOverlay { transition: none; } #startupOverlay .startup-track span { animation: none; width: 38%; } }
+  html[data-theme="dark"] #startupOverlay { background: #222b2b; color: #e6ecea; }
+  @media (prefers-reduced-motion: reduce) { #startupOverlay { transition: none; } }
 </style></head>
-<body class="booting"><div id="startupOverlay" data-tauri-drag-region="deep" role="status" aria-live="polite" aria-label="Loading TypeNova"><div class="startup-center"><img class="startup-logo" src="/typenova-64.png" alt=""><span class="startup-title">TypeNova</span></div><div class="startup-caption" data-pl="Przygotowywanie edytora…" data-en="Preparing editor…">Preparing editor…</div><div class="startup-track"><span></span></div></div><div id="app">
+<body class="booting"><div id="startupOverlay" data-tauri-drag-region="deep" role="status" aria-live="polite" aria-label="Loading TypeNova"><span class="startup-title">TypeNova</span></div><div id="app">
 <header class="topbar" id="topbar" data-tauri-drag-region="deep">
-<div class="brand"><img src="/typenova-32.png" alt="" draggable="false"><span>TypeNova</span></div>
-<button id="hamburgerButton" class="icon-button hamburger-button" type="button" title="Open application menu" aria-label="Open application menu" aria-expanded="false"><svg viewBox="0 0 24 24" class="action-icon" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-<div class="breadcrumb" aria-label="Current document"><span class="breadcrumb-file-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg></span><span class="breadcrumb-chevron" aria-hidden="true"></span><span class="document-name" id="documentName">Welcome.md</span></div>
-<nav class="menubar" data-tauri-drag-region="false"><details class="menu"><summary data-pl="Plik" data-en="File">Plik</summary><div class="menu-pop"><button id="menuNew">Nowy dokument</button><button id="menuOpen">Otwórz…</button><button id="menuSave">Zapisz</button><button id="menuSaveAs">Zapisz jako…</button><button id="menuExportHtml">Eksportuj HTML…</button><button id="menuPrint">Drukuj / PDF…</button><button id="menuHistory">Historia wersji…</button></div></details>
-<details class="menu"><summary data-pl="Edycja" data-en="Edit">Edycja</summary><div class="menu-pop"><button id="menuUndo" data-pl="Cofnij" data-en="Undo">Cofnij</button><button id="menuRedo" data-pl="Ponów" data-en="Redo">Ponów</button><button id="menuFind" data-pl="Szukaj w dokumencie" data-en="Find in document">Szukaj w dokumencie</button><button id="menuSelectAll" data-pl="Zaznacz wszystko" data-en="Select all">Zaznacz wszystko</button></div></details>
-<details class="menu" id="bookmarksMenu"><summary data-pl="Zakładki" data-en="Bookmarks">Zakładki</summary><div class="menu-pop bookmark-menu-pop"><button id="menuBookmarkToggle" type="button"><span class="bookmark-menu-label" data-pl="Dodaj lub usuń zakładkę" data-en="Toggle bookmark">Dodaj lub usuń zakładkę</span><kbd class="bookmark-menu-key">Ctrl+F2</kbd></button><button id="menuBookmarkEdit" type="button"><span class="bookmark-menu-label" data-pl="Nazwa i notatka…" data-en="Name and note…">Nazwa i notatka…</span></button><button id="menuBookmarkNext" type="button"><span class="bookmark-menu-label" data-pl="Następna zakładka" data-en="Next bookmark">Następna zakładka</span><kbd class="bookmark-menu-key">F2</kbd></button><button id="menuBookmarkPrev" type="button"><span class="bookmark-menu-label" data-pl="Poprzednia zakładka" data-en="Previous bookmark">Poprzednia zakładka</span><kbd class="bookmark-menu-key">Shift+F2</kbd></button><button id="menuBookmarkManage" type="button"><span class="bookmark-menu-label" data-pl="Panel zakładek" data-en="Bookmarks panel">Panel zakładek</span></button></div></details><details class="menu" id="highlightsMenu"><summary data-pl="Wyróżnienia" data-en="Highlights">Wyróżnienia</summary><div class="menu-pop bookmark-menu-pop"><button id="menuHighlightToggle" type="button"><span class="bookmark-menu-label" data-pl="Wyróżnij lub usuń wyróżnienie" data-en="Toggle highlight">Wyróżnij lub usuń wyróżnienie</span><kbd class="bookmark-menu-key">Ctrl+Shift+H</kbd></button><button id="menuHighlightEdit" type="button"><span class="bookmark-menu-label" data-pl="Kolor, grupa i notatka…" data-en="Colour, group and note…">Kolor, grupa i notatka…</span></button><button id="menuHighlightNext" type="button"><span class="bookmark-menu-label" data-pl="Następne wyróżnienie" data-en="Next highlight">Następne wyróżnienie</span><kbd class="bookmark-menu-key">F4</kbd></button><button id="menuHighlightPrev" type="button"><span class="bookmark-menu-label" data-pl="Poprzednie wyróżnienie" data-en="Previous highlight">Poprzednie wyróżnienie</span><kbd class="bookmark-menu-key">Shift+F4</kbd></button><button id="menuHighlightPanel" type="button"><span class="bookmark-menu-label" data-pl="Panel wyróżnień" data-en="Highlights panel">Panel wyróżnień</span></button><button id="menuHighlightCopy" type="button"><span class="bookmark-menu-label" data-pl="Kopiuj wszystkie jako Markdown" data-en="Copy all as Markdown">Kopiuj wszystkie jako Markdown</span></button></div></details>
-<details class="menu"><summary data-pl="Widok" data-en="View">Widok</summary><div class="menu-pop"><button id="menuViewPreview" data-pl="Przełącz podgląd" data-en="Toggle preview">Przełącz podgląd</button><button id="menuViewOutline" data-pl="Przełącz spis treści" data-en="Toggle table of contents">Przełącz spis treści</button><button id="menuViewTerminal" data-pl="Przełącz terminal" data-en="Toggle terminal" aria-pressed="false">Przełącz terminal</button><button id="menuViewTerminalSide" data-pl="Terminal + podgląd (50/50)" data-en="Terminal + preview (50/50)" aria-pressed="false">Terminal + podgląd (50/50)</button><button id="menuViewSplit" data-pl="Podziel edytor w prawo / scal grupy" data-en="Split the editor right / merge the groups">Podziel edytor w prawo / scal grupy</button><button id="menuViewFocus" data-pl="Tryb skupienia" data-en="Focus mode">Tryb skupienia</button></div></details>
-<details class="menu"><summary data-pl="Format" data-en="Format">Format</summary><div class="menu-pop"><button id="menuBold" data-pl="Pogrubienie" data-en="Bold">Pogrubienie</button><button id="menuItalic" data-pl="Kursywa" data-en="Italic">Kursywa</button><button id="menuStrike" data-pl="Przekreślenie" data-en="Strikethrough">Przekreślenie</button><button id="menuHeading1" data-pl="Nagłówek H1" data-en="Heading H1">Nagłówek H1</button><button id="menuHeading2" data-pl="Nagłówek H2" data-en="Heading H2">Nagłówek H2</button><button id="menuHeading3" data-pl="Nagłówek H3" data-en="Heading H3">Nagłówek H3</button></div></details>
-<details class="menu"><summary data-pl="Narzędzia" data-en="Tools">Narzędzia</summary><div class="menu-pop"><button id="menuSnippet" data-pl="Snippet…" data-en="Snippet…">Snippet…</button><button id="menuImageSnippet" data-pl="Obraz (snippet)" data-en="Image snippet">Obraz (snippet)</button><button id="menuInsertImage" data-pl="Wstaw grafikę…" data-en="Insert image…">Wstaw grafikę…</button><button id="menuMermaid" data-pl="Mermaid" data-en="Mermaid">Mermaid</button><button id="menuFormat" data-pl="Formatuj dokument" data-en="Format document">Formatuj dokument</button><button id="menuImport" data-pl="Importuj dokument Word/HTML…" data-en="Import Word/HTML document…">Importuj dokument Word/HTML…</button><button id="menuExport" data-pl="Eksportuj HTML…" data-en="Export HTML…">Eksportuj HTML…</button></div></details>
-<details class="menu"><summary data-pl="Git" data-en="Git">Git</summary><div class="menu-pop"><button id="menuGitHistory" data-pl="Historia Git…" data-en="Git history…">Historia Git…</button><button id="menuGitPanel" data-pl="Zmiany, stage i gałęzie (panel)" data-en="Changes, stage and branches (panel)">Zmiany, stage i gałęzie (panel)</button><button id="menuGitSync" data-pl="Zatwierdź i wypchnij…" data-en="Commit and push…">Zatwierdź i wypchnij…</button><button id="menuGitPull" data-pl="Pobierz zmiany (pull)" data-en="Pull the latest changes">Pobierz zmiany (pull)</button><button id="menuGitInit" data-pl="Utwórz repozytorium…" data-en="Create a repository…">Utwórz repozytorium…</button><button id="menuGitClone" data-pl="Klonuj repozytorium…" data-en="Clone a repository…">Klonuj repozytorium…</button></div></details>
-<button id="menuSettingsOpen" class="menu-direct" data-pl="Ustawienia" data-en="Settings">Ustawienia</button><details class="menu"><summary data-pl="Pomoc" data-en="Help">Pomoc</summary><div class="menu-pop"><button id="menuWhatsNew" data-pl="Nowości" data-en="What's new">Nowości</button><button id="menuCheckUpdates" data-pl="Sprawdź aktualizacje" data-en="Check for updates">Sprawdź aktualizacje</button><button id="helpOpen">Pomoc</button><button id="cheatsheetOpen">LaTeX, Snippet i Mermaid</button></div></details><button id="shortcutsOpen" class="menu-direct">Skróty klawiszowe</button><button id="aboutOpen" class="menu-direct">O programie</button></nav>
-<button id="commandButton" class="command-center" type="button" title="Search commands (Ctrl+K)"><svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span class="command-label">Search commands…</span><span class="command-keys" aria-label="Ctrl+K"><kbd>Ctrl</kbd><span class="command-key-separator" aria-hidden="true">+</span><kbd>K</kbd></span></button>
-<div class="top-actions">
-<button id="saveButton" class="top-action" type="button" title="Save (Ctrl+S)"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span data-pl="Zapisz" data-en="Save">Save</span><kbd>Ctrl+S</kbd></button>
-<button id="togglePreview" class="top-action" type="button" title="Show or hide preview" aria-pressed="true"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span data-pl="Podgląd" data-en="Preview">Preview</span></button>
-<button id="toggleWriter" class="top-action" type="button" aria-pressed="false" data-tooltip="Pisarz: edytuj tekst w postaci wyrenderowanej (Ctrl+/)" aria-label="Pisarz: edytuj tekst w postaci wyrenderowanej (Ctrl+/)"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/></svg><span data-pl="Pisarz" data-en="Writer">Pisarz</span></button>
-<button id="toggleAi" class="top-action" type="button" aria-pressed="false" data-tooltip="Pokaż czat AI (Ctrl+Shift+M)" aria-label="Pokaż lub ukryj czat AI"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l1.9 5.6L18.5 10.5 12.9 12.4 11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg><span>Czat AI</span></button>
-<button id="toggleOutline" class="top-action" type="button" title="Show or hide table of contents"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h12M9 12h12M9 19h12"/><circle cx="4" cy="5" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="19" r="1"/></svg><span data-pl="Spis treści" data-en="Table of contents">Table of contents</span></button>
-</div>
-<div id="windowControls" class="window-controls" role="group" aria-label="Window">
-<button id="windowMinimize" type="button" aria-label="Minimize"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-<button id="windowMaximize" type="button" aria-label="Maximize"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/></svg></button>
-<button id="windowClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-</div>
+  <button id="appMenuButton" class="logo" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="appMenu" data-tauri-drag-region="false">TypeNova</button>
+  <button id="sidebarToggle" class="icon-button" type="button" aria-expanded="true" aria-controls="outlinePane" data-tauri-drag-region="false"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M6 3v10"/></svg></button>
+  <!-- The tab strip of the first (and usually only) group of documents. With several groups every strip lies over its own page (src/documents/groups-dom.ts). -->
+  <div id="topTabs" class="top-tabs">
+    <div class="editor-tabs" data-tauri-drag-region="false"><button id="editorTabsScrollLeft" class="editor-tabs-scroll-button" type="button" aria-label="Scroll tabs left" title="Scroll tabs left" disabled><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m10 4-4 4 4 4"/></svg></button><div id="editorTabList" class="editor-tab-list" role="tablist" aria-label="Open documents"></div><button id="editorTabsScrollRight" class="editor-tabs-scroll-button" type="button" aria-label="Scroll tabs right" title="Scroll tabs right" disabled><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></button><button id="newTabButton" type="button" class="new-tab-button icon-button" title="New document" aria-label="New document"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg></button><button id="splitToggle" type="button" class="icon-button split-toggle-button" aria-pressed="false"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M8 3v10"/></svg></button></div>
+  </div>
+  <div id="modeSwitch" class="mode-switch" role="group" data-tauri-drag-region="false">
+    <button id="modeWrite" type="button" data-mode="write" aria-pressed="false"><span data-pl="Pisanie" data-en="Write">Write</span></button><button id="modeSource" type="button" data-mode="source" aria-pressed="false"><span data-pl="Źródło" data-en="Source">Source</span></button><button id="modeSplit" type="button" data-mode="split" aria-pressed="false"><span data-pl="Podział" data-en="Split">Split</span></button>
+  </div>
+  <button id="commandButton" class="icon-button" type="button" data-tauri-drag-region="false"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="m10.3 10.3 3.2 3.2"/></svg></button>
+  <button id="toggleAi" class="icon-button ai-feature" type="button" aria-pressed="false" data-tauri-drag-region="false"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v7.5H7l-3 2.5V11H2.5z"/></svg></button>
+  <div id="windowControls" class="window-controls" role="group" data-tauri-drag-region="false" hidden><button id="windowMinimize" type="button"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button><button id="windowMaximize" type="button"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9"/></svg></button><button id="windowClose" type="button"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
 </header>
-<div id="quickBar" class="quick-bar">
-  <button id="gitSyncButton" class="quick-action" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9"/><path d="M5 19.5h14"/></svg><span data-pl="Zatwierdź i wypchnij" data-en="Commit and push">Commit and push</span></button>
-  <button id="gitPullButton" class="quick-action" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5v11M7.5 11 12 15.5 16.5 11"/><path d="M5 19.5h14"/></svg><span data-pl="Pobierz zmiany" data-en="Pull changes">Pull changes</span></button>
-  <span id="quickBarRepo" class="quick-bar-repo" hidden></span>
+<div id="appMenu" class="pop-menu app-menu" role="menu" hidden>
+  <button id="menuNew" type="button" role="menuitem"><span data-pl="Nowy dokument" data-en="New document">New document</span><kbd>Ctrl+N</kbd></button>
+  <button id="menuOpen" type="button" role="menuitem"><span data-pl="Otwórz…" data-en="Open…">Open…</span><kbd>Ctrl+O</kbd></button>
+  <button id="menuSaveAs" type="button" role="menuitem"><span data-pl="Zapisz jako…" data-en="Save as…">Save as…</span><kbd>Ctrl+Shift+S</kbd></button>
+  <hr>
+  <button id="menuExport" type="button" role="menuitem"><span data-pl="Eksportuj lub drukuj…" data-en="Export or print…">Export or print…</span></button>
+  <button id="menuHistory" type="button" role="menuitem"><span data-pl="Historia wersji…" data-en="Version history…">Version history…</span></button>
+  <button id="menuFocus" type="button" role="menuitem"><span data-pl="Tryb skupienia" data-en="Focus mode">Focus mode</span><kbd>F11</kbd></button>
+  <hr>
+  <button id="menuSettingsOpen" type="button" role="menuitem"><span data-pl="Ustawienia" data-en="Settings">Settings</span><kbd>Ctrl+,</kbd></button>
+  <button id="menuHelp" type="button" role="menuitem"><span data-pl="Pomoc i nowości" data-en="Help and news">Help and news</span><kbd>F1</kbd></button>
 </div>
 <div class="workbench">
-<nav id="activityBar" class="activity-bar" role="toolbar" aria-orientation="vertical" aria-label="Views">
-  <div class="activity-group">
-    <button id="sidebarFilesTab" class="activity-item" type="button" data-view="files" aria-pressed="true" data-tooltip="Project files" aria-label="Project files"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18V6.5A1.5 1.5 0 0 1 5 5h4.3l2 2.2H19a1.5 1.5 0 0 1 1.5 1.5V18a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18z"/></svg></button>
-    <button id="sidebarOutlineTab" class="activity-item" type="button" data-view="outline" aria-pressed="false" data-tooltip="Table of contents" aria-label="Table of contents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13"/><circle cx="3.5" cy="5" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="19" r="1"/></svg></button>
-    <button id="sidebarOpenTab" class="activity-item" type="button" data-view="open" aria-pressed="false" data-tooltip="Open documents" aria-label="Open documents"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></button>
-    <button id="openBookmarks" class="activity-item" type="button" data-view="bookmarks" aria-pressed="false" data-tooltip="Bookmarks" aria-label="Bookmarks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg></button>
-    <button id="openHighlights" class="activity-item" type="button" data-view="highlights" aria-pressed="false" data-tooltip="Highlights" aria-label="Highlights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></button>
-    <button id="openGitPanel" class="activity-item" type="button" data-view="git" aria-pressed="false" data-tooltip="Git: changes, stage, commit and branches" aria-label="Git: changes, stage, commit and branches"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M3 12h5.8M15.2 12H21"/></svg></button>
-    <button id="sidebarGitTab" class="activity-item" type="button" aria-haspopup="dialog" data-tooltip="Git history: commits and branches" aria-label="Git history: commits and branches"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5.5" r="2.2"/><circle cx="6" cy="18.5" r="2.2"/><circle cx="18" cy="9" r="2.2"/><path d="M6 7.7v8.6M18 11.2c0 4-4 4.2-9.2 6"/></svg></button>
-    <button id="sidebarBrainTab" class="activity-item" type="button" data-view="brain" aria-pressed="false" data-tooltip="Section graph" aria-label="Section graph"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="19" cy="19" r="2"/><circle cx="5" cy="18" r="2"/><path d="m7 7 3 3m4-1 3-3m-5 9-5 2m7-2 3 2"/></svg></button>
+<aside class="side-panel" id="outlinePane">
+  <div class="views" id="views" role="toolbar">
+    <button id="sidebarFilesTab" type="button" data-view="files" aria-pressed="true"><span data-pl="Pliki" data-en="Files">Files</span></button><button id="sidebarDocumentTab" type="button" data-view="document" aria-pressed="false"><span data-pl="Dokument" data-en="Document">Document</span></button><button id="sidebarChangesTab" type="button" data-view="git" aria-pressed="false"><span data-pl="Zmiany" data-en="Changes">Changes</span></button>
+    <button id="viewMore" class="icon-button view-more" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="viewMoreMenu"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3.5" r=".6"/><circle cx="8" cy="8" r=".6"/><circle cx="8" cy="12.5" r=".6"/></svg></button>
   </div>
-  <div class="activity-group">
-    <button id="sidebarToggle" class="activity-item" type="button" aria-expanded="true" aria-controls="outlinePane" data-tooltip="Hide the side panel" aria-label="Hide the side panel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/></svg></button>
-  </div>
-</nav>
-<div class="workbench-main">
-<main class="layout" id="layout">
-<aside class="outline-pane" id="outlinePane">
   <section id="filesView" class="sidebar-view files-view">
-    <div class="sidebar-section-heading"><span data-pl="Projekt" data-en="Project">Project</span><div class="sidebar-heading-actions"><button id="openProject" type="button" title="Open folder (replaces the current tree)" aria-label="Open folder (replaces the current tree)"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5V6.5A1.5 1.5 0 0 1 4.5 5h4.2l1.8 2h7A1.5 1.5 0 0 1 19 8.5V10"/><path d="M3.2 18.6 5.6 11.5a1.2 1.2 0 0 1 1.1-.8h13.9a1 1 0 0 1 .95 1.3l-2.1 6.2a1.3 1.3 0 0 1-1.2.9H4a.9.9 0 0 1-.8-1.2z"/></svg></button><button id="addProjectFolder" type="button" title="Add folder to the tree" aria-label="Add folder to the tree"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="refreshProject" type="button" title="Refresh" aria-label="Refresh"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button><button id="expandAllFolders" type="button" data-tooltip="Expand all folders" aria-label="Expand all folders"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5-4 5 4M7 15l5 4 5-4"/></svg></button><button id="collapseAllFolders" type="button" data-tooltip="Collapse all folders" aria-label="Collapse all folders"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 5 5 4 5-4M7 19l5-4 5 4"/></svg></button></div></div>
-    <div id="fileEmptyState" class="file-empty-state"><div class="empty-folder-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H10l2 2h7.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/></svg></div><div class="empty-title" data-pl="Brak otwartego folderu" data-en="No folder open">No folder open</div><p data-pl="Otwórz folder, aby przeglądać pliki projektu." data-en="Open a folder to browse project files.">Open a folder to browse project files.</p><button id="openProjectPrompt" type="button" class="open-folder-button" data-pl="Otwórz folder" data-en="Open folder">Open folder</button></div>
-    <div id="projectTree" class="project-tree" hidden><div class="project-tree-head"><span id="projectName">No project open</span><button id="closeProject" type="button" title="Close project" aria-label="Close project"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="projectFiles"></div></div>
-    <div id="recentFiles" class="recent-files"><span class="recent-files-title">Recent files</span><span class="recent-empty">No recent files</span></div>
+    <div id="fileEmptyState" class="file-empty-state">
+      <p data-pl="Otwórz folder z notatkami, a pojawi się tutaj." data-en="Open a folder with your notes and it appears here.">Open a folder with your notes and it appears here.</p>
+      <button id="openProjectPrompt" type="button" class="open-folder-button" data-pl="Otwórz folder" data-en="Open folder">Open folder</button>
+    </div>
+    <div id="projectTree" class="project-tree" hidden><div id="projectFiles"></div></div>
+    <div id="recentFiles" class="recent-files"></div>
+    <div class="side-foot">
+      <button id="sidebarStartTab" type="button" class="side-row" aria-pressed="false"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 7.5 8 3l5.5 4.5M4 6.5V13h8V6.5"/></svg><span data-pl="Start" data-en="Start">Start</span></button>
+      <button id="sidebarTasksTab" type="button" class="side-row" aria-pressed="false"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h3v10h-3zM6.5 3h3v6h-3zM10.5 3h3v8h-3z"/></svg><span data-pl="Zadania" data-en="Tasks">Tasks</span></button>
+      <button id="sidebarMapTab" type="button" class="side-row" aria-pressed="false"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="1.7"/><circle cx="12" cy="6" r="1.7"/><circle cx="6" cy="12" r="1.7"/><path d="m5.6 4.4 4.8 1.2M4.4 5.7l1.2 4.6M7.2 10.8l3.6-3.6"/></svg><span data-pl="Mapa powiązań" data-en="Map of links">Map of links</span></button>
+      <button id="addProjectFolder" type="button" class="side-row"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg><span data-pl="Dodaj folder" data-en="Add a folder">Add a folder</span></button>
+    </div>
   </section>
-  <section id="openDocumentsView" class="sidebar-view open-documents-view" hidden>
-    <div class="sidebar-section-heading"><span data-pl="Otwarte dokumenty" data-en="Open documents">Open documents</span><span id="openDocumentsCount" class="heading-count">0</span></div>
-    <div id="openDocumentsList" class="open-documents-list"></div>
+  <section id="documentView" class="sidebar-view document-view" hidden>
+    <div id="outline" class="outline-list"></div>
+    <section class="side-part" id="documentMarks" hidden><div class="side-label" data-pl="Zakładki i wyróżnienia" data-en="Bookmarks and highlights">Bookmarks and highlights</div><div id="documentMarksList"></div></section>
+    <section class="side-part" id="backlinks" aria-labelledby="backlinksTitle" hidden><button id="backlinksToggle" type="button" class="side-label" aria-expanded="true" aria-controls="backlinksBody"><span id="backlinksTitle">Linked from here</span><span id="backlinksCount" class="side-count">0</span><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4"/></svg></button><div id="backlinksBody" class="backlinks-body"></div></section>
   </section>
   <section id="bookmarksView" class="sidebar-view bookmarks-view" hidden>
-    <div class="sidebar-section-heading"><span class="bookmarks-view-title"><span data-pl="Zakładki" data-en="Bookmarks">Zakładki</span><span id="bookmarksViewCount" class="bookmark-count"></span></span><div class="sidebar-heading-actions"><button id="bookmarksViewBack" type="button" data-tooltip="Wróć do plików" aria-label="Wróć do plików"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button></div></div>
+    <button id="bookmarksViewBack" type="button" class="side-row side-back"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m10 4-4 4 4 4"/></svg><span data-pl="Wszystkie zakładki" data-en="All bookmarks">All bookmarks</span><span id="bookmarksViewCount" class="side-count"></span></button>
     <div id="bookmarksViewHost" class="bookmarks-view-host"></div>
   </section>
   <section id="highlightsView" class="sidebar-view highlights-view bookmarks-view" hidden>
-    <div class="sidebar-section-heading"><span class="bookmarks-view-title"><span data-pl="Wyróżnienia" data-en="Highlights">Wyróżnienia</span><span id="highlightsViewCount" class="bookmark-count"></span></span><div class="sidebar-heading-actions"><button id="highlightsViewBack" type="button" data-tooltip="Wróć do plików" aria-label="Wróć do plików"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button></div></div>
+    <button id="highlightsViewBack" type="button" class="side-row side-back"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m10 4-4 4 4 4"/></svg><span data-pl="Wszystkie wyróżnienia" data-en="All highlights">All highlights</span><span id="highlightsViewCount" class="side-count"></span></button>
     <div id="highlightsViewHost" class="bookmarks-view-host"></div>
   </section>
-  <section id="gitView" class="sidebar-view git-view" hidden>
-    <div class="sidebar-section-heading"><span class="bookmarks-view-title"><span data-pl="Git" data-en="Git">Git</span></span><div class="sidebar-heading-actions"><button id="gitViewRefresh" type="button" data-tooltip="Odśwież" aria-label="Odśwież"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button><button id="gitViewBack" type="button" data-tooltip="Wróć do plików" aria-label="Wróć do plików"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button></div></div>
-    <div id="gitViewHost" class="git-view-host"></div>
-  </section>
-  <section id="outlineView" class="sidebar-view outline-view" hidden>
-    <div class="sidebar-section-heading outline-section-heading"><span id="outlineTitle" data-pl="Spis treści" data-en="Table of contents">Table of contents</span><span id="headingCount" class="heading-count">0</span></div>
-    <div class="outline-tools"><button id="collapseAll" type="button" class="outline-tool"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 20 5-5 5 5M7 4l5 5 5-5"/></svg><span class="outline-tool-label">Collapse all</span></button><button id="expandAll" type="button" class="outline-tool"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg><span class="outline-tool-label">Expand all</span></button><button id="toggleHiddenSections" type="button" class="outline-tool outline-toggle-hidden" aria-pressed="false" title="Show hidden sections" aria-label="Show hidden sections"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-    <div id="outline" class="outline-list"><p class="muted">Headings will appear here.</p></div>
-    <section id="backlinks" class="backlinks" aria-labelledby="backlinksTitle" hidden>
-      <button id="backlinksToggle" type="button" class="backlinks-heading" aria-expanded="true"><svg class="backlinks-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m5.5 3.5 4.5 4.5-4.5 4.5"/></svg><span id="backlinksTitle" data-pl="Linki zwrotne" data-en="Backlinks">Backlinks</span><span id="backlinksCount" class="heading-count">0</span></button>
-      <div id="backlinksBody" class="backlinks-body"></div>
-    </section>
+  <section id="gitView" class="sidebar-view git-view" hidden><div id="gitViewHost" class="git-view-host"></div>
+    <div class="side-foot">
+      <button id="gitPullButton" type="button" class="side-row"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg><span data-pl="Pobierz zmiany innych" data-en="Get changes from others">Get changes from others</span></button>
+      <button id="gitHistoryButton" type="button" class="side-row" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.5" cy="3.8" r="1.6"/><circle cx="4.5" cy="12.2" r="1.6"/><circle cx="11.5" cy="5" r="1.6"/><path d="M4.5 5.4v5.2M11.5 6.6c0 2.6-4 2-6.4 4"/></svg><span data-pl="Cała historia i gałęzie" data-en="Full history and branches">Full history and branches</span></button>
+    </div>
   </section>
 </aside>
-
-<div class="splitter" data-split="outline" title="Drag to resize sidebar"></div>
+<div class="splitter side-splitter" data-split="outline" role="separator" aria-orientation="vertical"></div>
+<div id="viewMoreMenu" class="pop-menu" role="menu" hidden>
+  <button id="openProject" type="button" role="menuitem" data-of="files"><span data-pl="Otwórz folder zamiast obecnych…" data-en="Open a folder instead of the current ones…">Open a folder instead of the current ones…</span></button>
+  <button id="refreshProject" type="button" role="menuitem" data-of="files"><span data-pl="Odśwież drzewo" data-en="Refresh the tree">Refresh the tree</span><kbd>F5</kbd></button>
+  <button id="expandAllFolders" type="button" role="menuitem" data-of="files"><span data-pl="Rozwiń wszystkie foldery" data-en="Expand all folders">Expand all folders</span></button>
+  <button id="collapseAllFolders" type="button" role="menuitem" data-of="files"><span data-pl="Zwiń wszystkie foldery" data-en="Collapse all folders">Collapse all folders</span></button>
+  <button id="closeProject" type="button" role="menuitem" data-of="files"><span data-pl="Zamknij wszystkie foldery" data-en="Close all folders">Close all folders</span></button>
+  <button id="expandAll" type="button" role="menuitem" data-of="document"><span data-pl="Rozwiń wszystkie sekcje" data-en="Expand all sections">Expand all sections</span></button>
+  <button id="collapseAll" type="button" role="menuitem" data-of="document"><span data-pl="Zwiń wszystkie sekcje" data-en="Collapse all sections">Collapse all sections</span></button>
+  <button id="showAllBookmarks" type="button" role="menuitem" data-of="document"><span data-pl="Wszystkie zakładki" data-en="All bookmarks">All bookmarks</span></button>
+  <button id="showAllHighlights" type="button" role="menuitem" data-of="document"><span data-pl="Wszystkie wyróżnienia" data-en="All highlights">All highlights</span></button>
+  <button id="toggleHiddenSections" type="button" role="menuitemcheckbox" aria-pressed="false" data-of="document"><span data-pl="Pokaż ukryte sekcje" data-en="Show hidden sections">Show hidden sections</span></button>
+  <button id="gitViewRefresh" type="button" role="menuitem" data-of="git"><span data-pl="Odśwież" data-en="Refresh">Refresh</span></button>
+  <button id="gitBranchButton" type="button" role="menuitem" data-of="git"><span data-pl="Przełącz gałąź…" data-en="Switch the branch…">Switch the branch…</span></button>
+  <button id="gitInitButton" type="button" role="menuitem" data-of="git"><span data-pl="Utwórz repozytorium…" data-en="Create a repository…">Create a repository…</span></button>
+  <button id="gitCloneButton" type="button" role="menuitem" data-of="git"><span data-pl="Klonuj repozytorium…" data-en="Clone a repository…">Clone a repository…</span></button>
+</div>
+<div class="workbench-main">
+<main class="layout" id="layout">
 <section class="editor-pane" id="editorPane">
-  <div class="editor-tabs"><button id="editorTabsScrollLeft" class="editor-tabs-scroll-button" type="button" aria-label="Scroll tabs left" title="Scroll tabs left" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button><div id="editorTabList" class="editor-tab-list" role="tablist" aria-label="Open documents"></div><button id="editorTabsScrollRight" class="editor-tabs-scroll-button" type="button" aria-label="Scroll tabs right" title="Scroll tabs right" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button><button id="newTabButton" type="button" class="new-tab-button" title="New document" aria-label="New document"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="splitToggle" type="button" class="new-tab-button split-toggle-button" aria-pressed="false" data-tooltip="Podziel edytor w prawo (Ctrl+\)" aria-label="Podziel edytor w prawo"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M12 5v14"/></svg></button></div>
-  <nav class="formatbar" aria-label="Formatting toolbar">
+  <nav id="formatbar" class="formatbar" hidden aria-label="Formatting toolbar">
     <button data-wrap="**|**" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button><button data-wrap="*|*" title="Italic (Ctrl+I)" aria-label="Italic"><i>I</i></button><button data-wrap="~~|~~" title="Strikethrough" aria-label="Strikethrough"><s>S</s></button><span class="sep"></span>
     <button data-prefix="# " title="Heading 1">H1</button><button data-prefix="## " title="Heading 2">H2</button><button data-prefix="### " title="Heading 3">H3</button><button data-prefix="#### " title="Heading 4">H4</button><button data-prefix="##### " title="Heading 5">H5</button><button data-prefix="###### " title="Heading 6">H6</button><span class="sep"></span>
     <button type="button" data-prefix="- " title="Bulleted list" aria-label="Bulleted list"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h12M9 12h12M9 19h12"/><circle cx="4" cy="5" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="19" r="1.2"/></svg></button><button type="button" data-prefix="1. " title="Numbered list" aria-label="Numbered list"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5h11M10 12h11M10 19h11M3.5 4h1v4M3 12h2l-2 2h2M3 18h2l-2 2h2"/></svg></button><button type="button" data-prefix="> " title="Block quote" aria-label="Block quote"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h6v7H3v-6c0-5 2-7 6-8M14 12h6v7h-7v-6c0-5 2-7 6-8"/></svg></button><button type="button" data-wrap="`|`" title="Inline code" aria-label="Inline code"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/></svg></button><button type="button" data-wrap="[|](https://)" title="Insert link" aria-label="Insert link"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2.1-2.1a5 5 0 0 0-7.1-7.1L10.9 5M14 11a5 5 0 0 0-7.1 0l-2.1 2.1a5 5 0 0 0 7.1 7.1l1.2-1.2"/></svg></button><button id="insertImage" type="button" title="Insert image" aria-label="Insert image"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 6"/></svg></button><button id="insertTable" type="button" title="Insert table" aria-label="Insert table"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M3 10h18M3 15h18M9 4v16M15 4v16"/></svg></button><button id="insertRule" type="button" title="Horizontal rule" aria-label="Horizontal rule"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18"/></svg></button><button type="button" data-prefix="- [ ] " title="Task list" aria-label="Task list"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><path d="m4.5 6.5 1.4 1.4L9 4.8M13 6h8M13 17h8"/><rect x="3" y="13" width="7" height="7" rx="1"/></svg></button><button id="insertMath" type="button" title="Math / LaTeX" aria-label="Math / LaTeX"><svg class="toolbar-icon math-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 4H7l5.5 8L7 20h11.5M5 4h3M5 20h3"/></svg></button><button id="toggleHighlight" type="button" data-tooltip="Wyróżnij zaznaczenie (Ctrl+Shift+H)" aria-label="Wyróżnij zaznaczenie (Ctrl+Shift+H)"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></button><button id="toggleWhitespace" type="button" aria-pressed="false" data-tooltip="Pokaż znaki białe (spacje, tabulatory, końce wierszy)" aria-label="Pokaż znaki białe (spacje, tabulatory, końce wierszy)"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v16M18 4v16M18 4h-7.5a4.2 4.2 0 0 0 0 8.4H14"/></svg></button><button id="insertMermaid" type="button" title="Insert Mermaid diagram" aria-label="Insert Mermaid diagram"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="6" rx="1.2"/><rect x="14" y="15" width="7" height="6" rx="1.2"/><path d="M6.5 9v3.5h11V15"/></svg></button>
-    <details class="toolbar-overflow"><summary title="More formatting actions" aria-label="More formatting actions"><svg class="toolbar-icon more-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></summary><div class="toolbar-overflow-menu"><button id="insertSnippet" type="button"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg><span class="outline-tool-label">Snippet…</span></button><button id="insertImageSnippet" type="button"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/></svg><span class="outline-tool-label">Image snippet</span></button><button id="focusButton" type="button" title="Focus mode"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="outline-tool-label">Focus mode</span></button><button id="findButton" type="button" title="Szukaj w dokumencie (Ctrl+F)"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span class="outline-tool-label">Find in document</span></button></div></details>
-  </nav>
-  <nav id="headingBreadcrumbs" class="heading-breadcrumbs" aria-label="Bieżąca sekcja dokumentu">
-    <span class="heading-breadcrumb-prefix" data-pl="Sekcja" data-en="Section">Sekcja</span>
-    <div id="headingBreadcrumbTrail" class="heading-breadcrumb-trail" aria-live="polite"></div>
+    <details class="toolbar-overflow"><summary title="More formatting actions" aria-label="More formatting actions"><svg class="toolbar-icon more-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></summary><div class="toolbar-overflow-menu"><button id="insertSnippet" type="button"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg><span class="outline-tool-label">Snippet…</span></button><button id="insertImageSnippet" type="button"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/></svg><span class="outline-tool-label">Image snippet</span></button></div></details>
   </nav>
   <!-- The editor area holds editor groups (src/documents/groups-dom.ts): each with its own tab strip and editor. #editor is the editor of the first group. -->
   <div id="editorGroups" class="editor-groups"><div id="editor" class="editor"></div></div>
   <div id="emptyWorkspace" class="empty-workspace" hidden>
-    <img class="empty-workspace-logo" src="/typenova-icon.svg" alt="" draggable="false">
     <div class="empty-workspace-name">TypeNova</div>
     <div class="empty-workspace-actions">
       <button id="emptyNew" type="button" data-tooltip-disabled="true"><span data-pl="Nowy dokument" data-en="New document">New document</span><kbd>Ctrl+N</kbd></button>
@@ -123,15 +115,14 @@
     </div>
   </div>
 </section>
-<div class="splitter" data-split="preview" title="Drag to resize preview"></div>
-<section class="preview-pane" id="previewPane">
-  <div class="preview-toolbar"><div class="preview-toolbar-label" data-pl="Podgląd" data-en="Preview">Podgląd</div><div class="preview-tools"><span id="renderState" class="sr-only" role="status" aria-live="polite">Preview ready</span><button id="previewFullscreenButton" type="button" title="Toggle preview fullscreen" aria-label="Toggle preview fullscreen"><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button><button id="refreshPreviewButton" type="button" title="Refresh preview" aria-label="Refresh preview"><svg class="toolbar-icon refresh-preview-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 1-2.34-5.66L20 8"/><path d="M20 3v5h-5"/></svg></button><button id="previewRevealButton" type="button" aria-label="Show the file in the file explorer" disabled><svg class="toolbar-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11V8.5A1.5 1.5 0 0 0 18.5 7h-7.2L9.5 5H5a1.5 1.5 0 0 0-1.5 1.5v11A1.5 1.5 0 0 0 5 19h5"/><path d="M14 19.5 20.5 13M15.5 13h5v5"/></svg></button><button id="previewMoreButton" type="button" title="More preview actions" aria-label="More preview actions"><svg class="toolbar-icon more-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg></button><div id="previewQuickMenu" class="preview-quick-menu" hidden><button id="previewExportButton" type="button">Export HTML…</button><button id="previewPrintButton" type="button">Print / PDF…</button><button id="previewHistoryButton" type="button">Version history…</button></div></div></div>
+<div class="splitter" data-split="preview" role="separator" aria-orientation="vertical"></div>
+<section class="preview-pane" id="previewPane"><span id="renderState" class="sr-only" role="status" aria-live="polite">Preview ready</span>
   <article id="preview" class="markdown-body"></article>
 </section>
 <div id="aiSplitter" class="ai-splitter" role="separator" aria-orientation="vertical" tabindex="0" hidden></div>
 <aside id="aiPane" class="ai-pane" aria-labelledby="aiPaneTitle" hidden>
   <header class="ai-pane-head">
-    <h2 id="aiPaneTitle" class="ai-pane-title">Czat AI</h2>
+    <h2 id="aiPaneTitle" class="ai-pane-title">Pytania o ten dokument</h2>
     <div class="ai-pane-actions">
       <button id="aiNewChat" type="button" class="ai-icon-button" data-tooltip="Nowa rozmowa" aria-label="Nowa rozmowa"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       <button id="aiPaneClose" type="button" class="ai-icon-button" data-tooltip="Zamknij czat" aria-label="Zamknij czat"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
@@ -162,93 +153,68 @@
   </form>
 </aside>
 </main>
-<section id="terminalPanel" class="terminal-panel" hidden>
-  <div id="terminalResizer" class="terminal-resizer" role="separator" aria-orientation="horizontal" aria-valuemin="120" tabindex="0"></div>
-  <header class="terminal-header">
-    <div id="terminalTabs" class="terminal-tabs" role="tablist"></div>
-    <div class="terminal-actions">
-      <span class="terminal-split"><button id="terminalNew" type="button" class="terminal-action"></button><button id="terminalNewMenu" type="button" class="terminal-action terminal-action-menu" aria-haspopup="menu"></button></span>
-      <span class="terminal-split"><button id="terminalSplit" type="button" class="terminal-action"></button><button id="terminalSplitMenu" type="button" class="terminal-action terminal-action-menu" aria-haspopup="menu"></button></span>
-      <button id="terminalHistory" type="button" class="terminal-action" aria-haspopup="dialog"></button>
-      <button id="terminalSideMode" type="button" class="terminal-action" aria-pressed="false"></button>
-      <button id="terminalFullscreen" type="button" class="terminal-action" aria-pressed="false"></button>
-      <button id="terminalMaximize" type="button" class="terminal-action" aria-pressed="false"></button>
-      <button id="terminalHide" type="button" class="terminal-action"></button>
-    </div>
-  </header>
-  <div id="terminalBody" class="terminal-body">
-    <div id="terminalEmpty" class="terminal-empty" hidden>
-      <p data-pl="Nie ma otwartego terminala." data-en="No terminal is open.">Nie ma otwartego terminala.</p>
-      <button id="terminalEmptyNew" type="button" class="ai-flat-button"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-pl="Nowy terminal" data-en="New terminal">Nowy terminal</span></button>
-    </div>
-  </div>
-</section>
-<section id="brainView" class="brain-view graph-workspace" role="region" aria-label="Section graph workspace" hidden>
-  <header class="brain-workspace-header">
-    <div class="brain-header-heading">
-      <div id="brainHeaderIcon" class="brain-header-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="18.5" cy="5" r="2"/><circle cx="18.5" cy="19" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="12" r="2.5"/><path d="m6.8 7.3 3.3 3.1m4.1-1.2 2.5-2m-3.8 6.4 4.1 4M6.8 16.7l3.2-3"/></svg></div>
-      <div class="brain-header-copy"><h1 id="brainWorkspaceTitle" data-pl="Graf sekcji" data-en="Section graph">Graf sekcji</h1><p id="brainWorkspaceDescription" data-pl="Odkrywaj strukturę dokumentów i powiązania między tematami." data-en="Explore document structure and relationships between topics.">Odkrywaj strukturę dokumentów i powiązania między tematami.</p></div>
-    </div>
-    <div class="brain-header-actions">
-      <span id="brainStatus" class="brain-status" aria-live="polite">Otwórz folder projektu, aby zbudować graf.</span>
-      <button id="brainScopeButton" type="button" class="brain-scope-button" title="Choose graph scope" data-pl="Zmień folder" data-en="Change folder">Zmień folder</button>
-      <button id="brainExit" type="button" class="brain-exit-button" data-pl="Wróć do edytora" data-en="Back to editor">Wróć do edytora</button>
-    </div>
-  </header>
+<section id="startPage" class="page start-page" role="region" tabindex="-1" hidden></section>
+<section id="tasksPage" class="page tasks-page" role="region" tabindex="-1" hidden></section>
+<section id="brainView" class="brain-view graph-workspace" role="region" aria-label="Map of links" hidden>
+  <h1 id="brainWorkspaceTitle" class="sr-only" data-pl="Mapa powiązań" data-en="Map of links">Mapa powiązań</h1>
   <div class="brain-toolbar">
-    <form id="brainSearchForm" class="brain-search-form" autocomplete="off" role="search"><div class="brain-filter-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="brainFilter" type="text" name="typenova-graph-query-ignore-autofill" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-1p-ignore="true" data-bwignore="true" aria-autocomplete="none" placeholder="Filtruj sekcje i pliki…" data-placeholder-pl="Filtruj sekcje i pliki…" data-placeholder-en="Filter sections and files…" data-tooltip="Filter graph sections and files" aria-label="Filter graph sections"><button id="brainFilterClear" class="brain-filter-clear" type="button" aria-label="Clear graph search" data-tooltip="Clear graph search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></form>
-    <button id="brainRefresh" type="button" class="brain-refresh-button" title="Rebuild section graph" aria-label="Rebuild section graph"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 1-2-5.7"/><path d="M20 4v5h-5"/></svg><span data-pl="Odśwież" data-en="Refresh">Odśwież</span></button>
-    <div class="brain-files-control">
-      <button id="brainFilesButton" type="button" class="brain-files-button" aria-expanded="false" aria-controls="brainFilterPanel" title="Otwórz panel filtrów grafu / Open graph filter panel" data-pl="Filtry" data-en="Filters">Filtry</button>
+    <form id="brainSearchForm" class="brain-search-form" autocomplete="off" role="search"><div class="brain-filter-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="brainFilter" type="text" name="typenova-graph-query-ignore-autofill" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" data-1p-ignore="true" data-bwignore="true" aria-autocomplete="none" placeholder="Filtruj sekcje i pliki…" data-placeholder-pl="Filtruj sekcje i pliki…" data-placeholder-en="Filter sections and files…" data-tooltip="Search on the map" aria-label="Search on the map"><button id="brainFilterClear" class="brain-filter-clear" type="button" aria-label="Clear the search" data-tooltip="Clear the search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div></form>
+
+    <button id="brainFilesButton" type="button" class="brain-files-button" aria-expanded="false" aria-controls="brainFilterPanel" data-pl="Filtry" data-en="Filters">Filtry</button>
+    <div class="mode-switch brain-view-mode-switch" role="group" aria-label="Widok mapy">
+      <button id="brainGraphModeButton" type="button" class="brain-view-mode-button" aria-pressed="true"><span data-pl="Mapa" data-en="Map">Mapa</span></button>
+      <button id="brainTreeModeButton" type="button" class="brain-view-mode-button" aria-pressed="false"><span data-pl="Drzewo" data-en="Tree">Drzewo</span></button>
     </div>
-    <span class="brain-toolbar-divider" aria-hidden="true"></span>
-    <div class="brain-view-mode-switch" role="group" aria-label="Section visualization">
-      <button id="brainGraphModeButton" type="button" class="brain-view-mode-button is-active" aria-pressed="true" data-tooltip="Graph view" aria-label="Graph view"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="6" r="2"/><circle cx="18.5" cy="5" r="2"/><circle cx="18.5" cy="19" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="12" r="2.5"/><path d="m6.8 7.3 3.3 3.1m4.1-1.2 2.5-2m-3.8 6.4 4.1 4M6.8 16.7l3.2-3"/></svg><span data-pl="Graf" data-en="Graph">Graf</span></button>
-      <button id="brainTreeModeButton" type="button" class="brain-view-mode-button" aria-pressed="false" data-tooltip="Tree view" aria-label="Tree view"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5v14M5 8h6M5 16h6M11 8v8M11 8h8M11 16h8"/><circle cx="5" cy="5" r="1.5"/><circle cx="5" cy="19" r="1.5"/><circle cx="11" cy="8" r="1.5"/><circle cx="11" cy="16" r="1.5"/><circle cx="19" cy="8" r="1.5"/><circle cx="19" cy="16" r="1.5"/></svg><span data-pl="Drzewo" data-en="Tree">Drzewo</span></button>
+    <div id="brainGraphControls" class="brain-graph-controls" role="group">
+      <button id="brainZoomOut" type="button" class="icon-button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button id="brainZoomIn" type="button" class="icon-button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
     </div>
-    <span class="brain-toolbar-divider brain-view-switch-divider" aria-hidden="true"></span>
-    <div id="brainGraphControls" class="brain-graph-controls" role="group" aria-label="Graph navigation">
-      <button id="brainZoomOut" type="button" class="brain-icon-control" data-tooltip="Pomniejsz / Zoom out" aria-label="Pomniejsz / Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-      <button id="brainZoomIn" type="button" class="brain-icon-control" data-tooltip="Powiększ / Zoom in" aria-label="Powiększ / Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
-      <button id="brainFit" type="button" title="Fit graph" data-pl="Dopasuj" data-en="Fit">Dopasuj</button>
-      <button id="brainResetLayout" type="button" class="brain-icon-control" data-tooltip="Zresetuj układ grafu" aria-label="Zresetuj układ grafu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 11a8 8 0 1 1 2.3 5.7"/><path d="M4 4v7h7"/></svg></button>
-      <button id="brain3dButton" type="button" class="brain-toggle-control brain-toggle-globe" role="switch" aria-checked="false" aria-pressed="false" title="Przełącz widok globu 3D / Toggle 3D globe view"><svg class="brain-toggle-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.5 9h17M3.5 15h17"/></svg><span class="brain-toggle-track" aria-hidden="true"><span></span></span><span class="brain-toggle-label" data-pl="Globus 3D" data-en="3D globe">Globus 3D</span></button>
-      <button id="brainPhysics" type="button" class="brain-toggle-control" role="switch" aria-checked="true" aria-pressed="true" title="Włącz lub wyłącz ruch węzłów / Toggle node motion"><span class="brain-toggle-track" aria-hidden="true"><span></span></span><span class="brain-toggle-label" data-pl="Ruch" data-en="Motion">Ruch</span></button>
-      <button id="brainLabelsButton" type="button" class="brain-toggle-control" role="switch" aria-checked="true" aria-pressed="true" title="Pokaż lub ukryj etykiety węzłów / Show or hide node labels"><span class="brain-toggle-track" aria-hidden="true"><span></span></span><span class="brain-toggle-label" data-pl="Etykiety" data-en="Labels">Etykiety</span></button>
-      <button id="brainColorModeButton" type="button" class="brain-toggle-control brain-color-mode-button"><svg class="brain-toggle-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="7" cy="9" r="3.2"/><circle cx="16.5" cy="7.5" r="2.4"/><circle cx="15" cy="16.5" r="4"/></svg><span id="brainColorModeLabel" class="brain-toggle-label">Kolory: poziom</span></button>
+    <button id="brainMore" type="button" class="icon-button" aria-haspopup="menu" aria-expanded="false" aria-controls="brainMoreMenu"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.2v.01M8 8v.01M8 12.8v.01"/></svg></button>
+    <button id="brainExit" type="button" class="icon-button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <div id="brainMoreMenu" class="pop-menu brain-more-menu" role="menu" hidden>
+      <button id="brainFit" type="button" role="menuitem" class="only-map"><span data-pl="Pokaż całość" data-en="Show all of it">Pokaż całość</span></button>
+      <button id="brainResetLayout" type="button" role="menuitem" class="only-map"><span data-pl="Ułóż od nowa" data-en="Arrange again">Ułóż od nowa</span></button>
+      <button id="brainRefresh" type="button" role="menuitem"><span data-pl="Odśwież" data-en="Refresh">Odśwież</span></button>
+      <hr class="only-map">
+      <button id="brainLabelsButton" type="button" role="menuitemcheckbox" class="only-map" aria-checked="true"><span data-pl="Nazwy" data-en="Names">Nazwy</span></button>
+      <button id="brainPhysics" type="button" role="menuitemcheckbox" class="only-map" aria-checked="true"><span data-pl="Ruch" data-en="Motion">Ruch</span></button>
+      <button id="brain3dButton" type="button" role="menuitemcheckbox" class="only-map" aria-checked="false"><span data-pl="Widok 3D" data-en="3D view">Widok 3D</span></button>
+      <button id="brainColorModeButton" type="button" role="menuitem" class="only-map"><span id="brainColorModeLabel">Kolory</span></button>
+      <hr>
+      <button id="brainScopeButton" type="button" role="menuitem"><span data-pl="Zmień folder…" data-en="Change folder…">Zmień folder…</span></button>
     </div>
   </div>
   <div id="brainIndexProgress" class="brain-index-progress" role="progressbar" aria-label="Indeksowanie nagłówków Markdown" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Indeksowanie nagłówków Markdown" hidden><div class="brain-index-progress-fill"></div></div>
   <div id="brainWorkspaceContent" class="brain-workspace-content">
-    <aside id="brainFilterPanel" class="brain-filter-panel" hidden aria-label="Graph document and folder filters">
+    <aside id="brainFilterPanel" class="brain-filter-panel" hidden aria-label="Files and folders on the map">
       <header class="brain-filter-panel-header">
         <div class="brain-filter-panel-title">
-          <strong data-pl="Filtry grafu" data-en="Graph filters">Filtry grafu</strong>
+          <strong data-pl="Co pokazać" data-en="What to show">Co pokazać</strong>
           <span data-pl="Włączaj dokumenty lub całe katalogi." data-en="Show or hide documents and folders.">Włączaj dokumenty lub całe katalogi.</span>
         </div>
         <button id="brainCloseFiltersButton" class="brain-filter-panel-close" type="button" aria-label="Zamknij panel filtrów"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </header>
       <div class="brain-files-search-wrap">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
-        <input id="brainFilesSearch" type="search" placeholder="Szukaj dokumentu lub katalogu…" data-placeholder-pl="Szukaj dokumentu lub katalogu…" data-placeholder-en="Find a document or folder…" aria-label="Szukaj dokumentu lub katalogu" autocomplete="off" spellcheck="false">
+        <input id="brainFilesSearch" type="search" placeholder="Szukaj pliku lub folderu…" data-placeholder-pl="Szukaj pliku lub folderu…" data-placeholder-en="Find a file or folder…" aria-label="Szukaj pliku lub folderu" autocomplete="off" spellcheck="false">
         <button id="brainFilesSearchClear" type="button" aria-label="Wyczyść wyszukiwanie" data-tooltip="Wyczyść wyszukiwanie" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="brain-filter-panel-summary"><strong data-pl="Widoczne dokumenty" data-en="Visible documents">Widoczne dokumenty</strong><span id="brainFilesSummary"></span></div>
       <div class="brain-filter-panel-actions"><button id="brainSelectAllFiles" type="button" data-pl="Wszystkie" data-en="All">Wszystkie</button><button id="brainClearAllFiles" type="button" data-pl="Żaden" data-en="None">Żaden</button></div>
-      <div id="brainFilesList" class="brain-filter-tree" role="tree" aria-label="Graph documents and folders"></div>
+      <div id="brainFilesList" class="brain-filter-tree" role="tree" aria-label="Files and folders on the map"></div>
     </aside>
-    <aside id="brainRelatedPanel" class="brain-related-panel" hidden aria-label="Related graph sections">
+    <aside id="brainRelatedPanel" class="brain-related-panel" hidden aria-label="Linked sections">
       <header class="brain-related-panel-header">
         <div class="brain-related-panel-title"><strong data-pl="Powiązane sekcje" data-en="Related sections">Powiązane sekcje</strong><span id="brainRelatedSummary" data-pl="Wybierz węzeł, aby zobaczyć relacje." data-en="Select a node to explore its relationships.">Wybierz węzeł, aby zobaczyć relacje.</span></div>
         <button id="brainCloseRelatedButton" class="brain-related-panel-close" type="button" aria-label="Zamknij powiązane sekcje"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </header>
       <div id="brainRelatedList" class="brain-related-list" role="list"></div>
     </aside>
-    <section class="brain-graph-column" aria-label="Interactive graph">
+    <section class="brain-graph-column" aria-label="Map of links">
       <div id="brainGraphBreadcrumbRow" class="brain-graph-breadcrumb-row" hidden>
         <nav id="brainPreviewBreadcrumbs" class="brain-preview-breadcrumbs brain-preview-breadcrumbs-top" aria-label="Hierarchia nagłówków / Heading hierarchy"></nav>
       </div>
-      <div id="brainGraph" class="brain-graph" role="application" aria-label="Interactive graph of Markdown sections"><div class="brain-empty">Sekcje z plików Markdown pojawią się tutaj.</div></div>
+      <div id="brainGraph" class="brain-graph" role="application" aria-label="Map of links between the notes"><div class="brain-empty">Sekcje z plików Markdown pojawią się tutaj.</div></div>
       <div id="brainTree" class="brain-tree" role="tree" aria-label="Hierarchical tree of connected Markdown section nodes" hidden></div>
       <div id="brainTreeZoomControls" class="brain-tree-zoom-controls" role="group" aria-label="Tree zoom controls">
         <button id="brainTreeZoomOut" type="button" class="brain-tree-zoom-button" data-tooltip="Pomniejsz drzewo / Zoom out tree" aria-label="Pomniejsz drzewo / Zoom out tree" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button>
@@ -261,19 +227,18 @@
           <div id="brainTreeMinimapViewport" class="brain-tree-minimap-viewport" aria-hidden="true"></div>
         </div>
       </div>
-      <div id="brainGraphMinimap" class="brain-flat-minimap" role="group" tabindex="0" aria-label="Mini-mapa grafu. Kliknij lub przeciągnij, aby przesunąć widok." hidden>
-        <div id="brainGraphMinimapTitle" class="brain-tree-minimap-title">Mini-mapa grafu</div>
+      <div id="brainGraphMinimap" class="brain-flat-minimap" role="group" tabindex="0" aria-label="Podgląd całej mapy. Kliknij lub przeciągnij, aby przesunąć widok." hidden>
+        <div id="brainGraphMinimapTitle" class="brain-tree-minimap-title">Cała mapa</div>
         <div id="brainGraphMinimapPlot" class="brain-tree-minimap-plot">
           <canvas id="brainGraphMinimapCanvas" class="brain-tree-minimap-canvas" width="376" height="208" aria-hidden="true"></canvas>
           <div id="brainGraphMinimapViewport" class="brain-tree-minimap-viewport" aria-hidden="true"></div>
         </div>
       </div>
+      <p id="brainStatus" class="brain-status" aria-live="polite"></p>
       <div id="brainLegend" class="brain-legend">
-        <span><i class="brain-dot current"></i><span data-pl="Aktywna sekcja" data-en="Current section">Aktywna sekcja</span></span>
         <span id="brainColorLegend" class="brain-color-legend"></span>
-        <span><i class="brain-edge-swatch tree"></i><span data-pl="Struktura sekcji" data-en="Section structure">Struktura sekcji</span></span>
-        <span><i class="brain-edge-swatch linked"></i><span data-pl="Link Markdown" data-en="Markdown link">Link Markdown</span></span>
-        <span class="brain-legend-hint" data-pl="Przeciągnij tło, aby przesunąć · kółko myszy, aby przybliżyć" data-en="Drag background to pan · scroll to zoom">Przeciągnij tło, aby przesunąć · kółko myszy, aby przybliżyć</span>
+        <span><i class="brain-edge-swatch tree"></i><span data-pl="Budowa dokumentu" data-en="Structure of a document">Budowa dokumentu</span></span>
+        <span><i class="brain-edge-swatch linked"></i><span data-pl="Link" data-en="Link">Link</span></span>
       </div>
     </section>
     <div id="brainPreviewResizer" class="brain-preview-resizer" role="separator" aria-orientation="vertical" aria-label="Zmień szerokość panelu treści / Resize content panel" aria-valuemin="280" aria-valuemax="760" aria-valuenow="380" tabindex="0" hidden></div>
@@ -286,189 +251,90 @@
     </section>
   </div>
 </section>
-</div>
-</div>
-<footer class="statusbar"><span class="status-left"><button id="terminalToggle" class="status-button terminal-toggle" type="button" aria-pressed="false"></button><button id="branchStatus" class="status-button branch-status" type="button" hidden><svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="5.5" r="1.5"/><path d="M4.5 5v6M11.5 7c0 2.5-3 3-7 4"/></svg><span id="branchStatusName"></span></button><span id="branchSeparator" class="status-separator" aria-hidden="true" hidden></span><span id="statusText">Ready</span><span id="dirtyIndicator" class="tab-dirty-label status-dirty"></span></span><span class="status-items"><span id="cursorStatus">Ln 1, Col 1</span><button id="encodingStatus" class="status-button" type="button">UTF-8</button><button id="eolStatus" class="status-button" type="button">LF</button><span id="formatStatus">Markdown</span><span id="wordCount">0 words</span><span id="characterCount">0 characters</span><button id="spellStatus" class="status-button spell-status" type="button" hidden></button><span id="sizeStatus" class="status-size">0 B</span></span></footer>
-<dialog id="settingsDialog" aria-labelledby="settingsDialogTitle" aria-describedby="settingsDialogDescription">
-  <div class="dialog-content settings-dialog-content">
-    <header class="settings-header">
-      <div class="settings-heading-copy">
-        <div class="dialog-title" id="settingsDialogTitle" data-pl="Ustawienia TypeNova" data-en="TypeNova settings">Ustawienia TypeNova</div>
-        <p id="settingsDialogDescription" class="settings-subtitle" data-pl="Dostosuj wygląd i sposób pracy edytora." data-en="Personalize the editor's appearance and behavior.">Dostosuj wygląd i sposób pracy edytora.</p>
-      </div>
-      <button id="settingsDismiss" class="settings-dismiss" type="button" title="Zamknij ustawienia" aria-label="Zamknij ustawienia">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-      </button>
-    </header>
-    <div class="settings-scroll-area">
-      <section class="settings-section" aria-labelledby="settingsAppearanceHeading">
-        <div class="settings-section-heading">
-          <h2 id="settingsAppearanceHeading" data-pl="Wygląd" data-en="Appearance">Wygląd</h2>
-          <p data-pl="Ustaw motyw i język interfejsu." data-en="Choose the app theme and interface language.">Ustaw motyw i język interfejsu.</p>
-        </div>
-        <div class="settings-field-grid">
-          <div class="settings-field">
-            <label for="themeSelect" data-pl="Motyw" data-en="Theme">Motyw</label>
-            <select id="themeSelect" autofocus><option value="midnight" data-pl="Midnight — ciemny" data-en="Midnight — dark">Midnight — ciemny</option><option value="light" data-pl="Paper — jasny" data-en="Paper — light">Paper — jasny</option><option value="newsprint" data-pl="Newsprint — gazeta" data-en="Newsprint — newspaper">Newsprint — gazeta</option><option value="retro" data-pl="Terminal — retro" data-en="Terminal — retro">Terminal — retro</option><option value="contrast" data-pl="Contrast — wysoki kontrast" data-en="Contrast — high contrast">Contrast — wysoki kontrast</option></select>
-            <p class="settings-help" data-pl="Zmiana jest widoczna od razu." data-en="Changes apply immediately.">Zmiana jest widoczna od razu.</p>
-          </div>
-          <div class="settings-field">
-            <label for="languageSelect" data-pl="Język" data-en="Language">Język</label>
-            <select id="languageSelect"><option value="auto">System</option><option value="pl">Polski</option><option value="en">English</option></select>
-            <p class="settings-help" data-pl="Możesz wybrać język lub użyć ustawień systemu." data-en="Choose a language or follow your system setting.">Możesz wybrać język lub użyć ustawień systemu.</p>
-          </div>
-        </div>
-      </section>
-      <section class="settings-section" aria-labelledby="settingsTypographyHeading">
-        <div class="settings-section-heading">
-          <h2 id="settingsTypographyHeading" data-pl="Typografia" data-en="Typography">Typografia</h2>
-          <p data-pl="Ustaw osobno rozmiar tekstu w edytorze i podglądzie." data-en="Choose text size independently for the editor and preview.">Ustaw osobno rozmiar tekstu w edytorze i podglądzie.</p>
-        </div>
-        <div class="settings-field-grid">
-          <div class="settings-field">
-            <label for="editorFontSizeSelect" data-pl="Czcionka edytora" data-en="Editor font size">Czcionka edytora</label>
-            <select id="editorFontSizeSelect">
-              <option value="small" data-pl="Mały" data-en="Small">Mały</option>
-              <option value="medium" data-pl="Średni" data-en="Medium">Średni</option>
-              <option value="large" data-pl="Duży" data-en="Large">Duży</option>
-            </select>
-            <p class="settings-help" data-pl="Zmienia rozmiar tekstu źródłowego i numerów linii." data-en="Changes source text and line-number size.">Zmienia rozmiar tekstu źródłowego i numerów linii.</p>
-          </div>
-          <div class="settings-field">
-            <label for="previewFontSizeSelect" data-pl="Czcionka podglądu" data-en="Preview font size">Czcionka podglądu</label>
-            <select id="previewFontSizeSelect">
-              <option value="small" data-pl="Mały" data-en="Small">Mały</option>
-              <option value="medium" data-pl="Średni" data-en="Medium">Średni</option>
-              <option value="large" data-pl="Duży" data-en="Large">Duży</option>
-            </select>
-            <p class="settings-help" data-pl="Zmienia tekst Markdown, bloki kodu i zawartość notebooków." data-en="Changes Markdown text, code blocks and notebook content.">Zmienia tekst Markdown, bloki kodu i zawartość notebooków.</p>
-          </div>
-        </div>
-      </section>
-      <section class="settings-section" aria-labelledby="settingsBehaviorHeading">
-        <div class="settings-section-heading">
-          <h2 id="settingsBehaviorHeading" data-pl="Zachowanie edytora" data-en="Editor behavior">Zachowanie edytora</h2>
-          <p data-pl="Wybierz, jak TypeNova obsługuje tekst i nawigację." data-en="Choose how TypeNova handles text and navigation.">Wybierz, jak TypeNova obsługuje tekst i nawigację.</p>
-        </div>
-        <div class="settings-option-grid">
-          <label class="setting-option check-row" for="autoSaveToggle">
-            <span class="setting-option-copy"><span class="setting-option-title" data-pl="Automatyczny zapis" data-en="Auto-save">Automatyczny zapis</span><span class="setting-option-description" data-pl="Zapisuj zmiany automatycznie po edycji." data-en="Save changes automatically after editing.">Zapisuj zmiany automatycznie po edycji.</span></span>
-            <input type="checkbox" id="autoSaveToggle">
-          </label>
-          <label class="setting-option check-row" for="treeFollowToggle">
-            <span class="setting-option-copy"><span class="setting-option-title" data-pl="Drzewo podąża za dokumentem" data-en="Tree follows the document">Drzewo podąża za dokumentem</span><span class="setting-option-description" data-pl="Po przejściu na inny dokument drzewo projektu otwiera jego folder i zaznacza plik." data-en="When you switch to another document, the project tree opens its folder and selects the file.">Po przejściu na inny dokument drzewo projektu otwiera jego folder i zaznacza plik.</span></span>
-            <input type="checkbox" id="treeFollowToggle">
-          </label>
-          <label class="setting-option check-row" for="wrapToggle">
-            <span class="setting-option-copy"><span class="setting-option-title" data-pl="Zawijanie tekstu" data-en="Word wrap">Zawijanie tekstu</span><span class="setting-option-description" data-pl="Dopasuj długie wiersze do szerokości edytora." data-en="Fit long lines to the editor width.">Dopasuj długie wiersze do szerokości edytora.</span></span>
-            <input type="checkbox" id="wrapToggle">
-          </label>
-          <label class="setting-option check-row" for="lineNumbersToggle">
-            <span class="setting-option-copy"><span class="setting-option-title" data-pl="Numery linii" data-en="Line numbers">Numery linii</span><span class="setting-option-description" data-pl="Pokazuj numery wierszy również w dużych dokumentach." data-en="Show line numbers, including in large documents.">Pokazuj numery wierszy również w dużych dokumentach.</span></span>
-            <input type="checkbox" id="lineNumbersToggle">
-          </label>
-          <label class="setting-option check-row" for="minimapToggle">
-            <span class="setting-option-copy"><span class="setting-option-title" data-pl="Minimapa edytora" data-en="Editor minimap">Minimapa edytora</span><span class="setting-option-description" data-pl="Pokaż miniaturowy podgląd całego dokumentu przy prawej krawędzi edytora." data-en="Show a miniature overview of the whole document at the editor's right edge.">Pokaż miniaturowy podgląd całego dokumentu przy prawej krawędzi edytora.</span></span>
-            <input type="checkbox" id="minimapToggle">
-          </label>
-          <label class="setting-option check-row" for="showWelcomeWhenNoSessionToggle">
-            <span class="setting-option-copy"><span class="setting-option-title" data-pl="Pokaż Welcome.md, jeśli nie ma plików do przywrócenia" data-en="Show Welcome.md when no files can be restored">Pokaż Welcome.md, jeśli nie ma plików do przywrócenia</span><span class="setting-option-description" data-pl="Domyślnie, gdy nie ma zapamiętanych plików, otwieraj pusty Untitled.md. Włącz, aby zamiast niego pokazywać Welcome.md." data-en="By default, open a blank Untitled.md if no saved files can be restored. Enable this to show Welcome.md instead.">Domyślnie, gdy nie ma zapamiętanych plików, otwieraj pusty Untitled.md. Włącz, aby zamiast niego pokazywać Welcome.md.</span></span>
-            <input type="checkbox" id="showWelcomeWhenNoSessionToggle">
-          </label>
-          <label class="setting-option check-row" for="bookmarkFilesToggle">
-            <span class="setting-option-copy"><span class="setting-option-title" data-pl="Plik konfiguracji obok dokumentu Markdown" data-en="Config file next to a Markdown document">Plik konfiguracji obok dokumentu Markdown</span><span class="setting-option-description" data-pl="Zapisuj zakładki i wyróżnienia dokumentu w jednym pliku nazwa.md.config.json obok niego (tam są też ukryte sekcje). Plik można przenosić razem z folderem lub trzymać w repozytorium. Po wyłączeniu zakładki i wyróżnienia zostają tylko w programie, a ukryte sekcje nadal są zapisywane w tym pliku." data-en="Save a document's bookmarks and highlights in one file, name.md.config.json, next to it (it also holds the hidden sections). The file can travel with the folder or be kept in a repository. When off, bookmarks and highlights stay only in the program, while hidden sections are still saved in that file.">Zapisuj zakładki i wyróżnienia dokumentu w jednym pliku nazwa.md.config.json obok niego (tam są też ukryte sekcje). Plik można przenosić razem z folderem lub trzymać w repozytorium. Po wyłączeniu zakładki i wyróżnienia zostają tylko w programie, a ukryte sekcje nadal są zapisywane w tym pliku.</span></span>
-            <input type="checkbox" id="bookmarkFilesToggle">
-          </label>
-          <label class="setting-option check-row" for="hideOwnFilesToggle">
-            <span class="setting-option-copy"><span class="setting-option-title" data-pl="Ukryj pliki TypeNova" data-en="Hide TypeNova's files">Ukryj pliki TypeNova</span><span class="setting-option-description" data-pl="Nie pokazuj w drzewie projektu plików, które program tworzy sam: nazwa.md.config.json obok dokumentu (ukryte sekcje, zakładki, wyróżnienia), typenova.config.json (terminale projektu) i folderu .typenova (słownik repozytorium). Pliki zostają na dysku i nadal działają." data-en="Do not show in the project tree the files the program creates itself: name.md.config.json next to a document (hidden sections, bookmarks, highlights), typenova.config.json (the project's terminals) and the .typenova folder (the repository dictionary). The files stay on disk and keep working.">Nie pokazuj w drzewie projektu plików, które program tworzy sam: nazwa.md.config.json obok dokumentu (ukryte sekcje, zakładki, wyróżnienia), typenova.config.json (terminale projektu) i folderu .typenova (słownik repozytorium). Pliki zostają na dysku i nadal działają.</span></span>
-            <input type="checkbox" id="hideOwnFilesToggle">
-          </label>
-          <label class="setting-option check-row" for="autoRenameLinksToggle">
-            <span class="setting-option-copy"><span class="setting-option-title" data-pl="Aktualizuj linki po zmianie nagłówka" data-en="Update links when a heading is renamed">Aktualizuj linki po zmianie nagłówka</span><span class="setting-option-description" data-pl="Gdy zmienisz nazwę nagłówka, linki [[Nazwa sekcji]] do niego w innych plikach projektu zmienią się automatycznie. Pojawi się powiadomienie z przyciskiem Cofnij." data-en="When you rename a heading, the [[Section name]] links to it in the other files of the project change automatically. A notice with an Undo button appears.">Gdy zmienisz nazwę nagłówka, linki [[Nazwa sekcji]] do niego w innych plikach projektu zmienią się automatycznie. Pojawi się powiadomienie z przyciskiem Cofnij.</span></span>
-            <input type="checkbox" id="autoRenameLinksToggle">
-          </label>
-          <label class="setting-option check-row" for="syncToggle">
-            <span class="setting-option-copy"><span class="setting-option-title" data-pl="Synchronizuj przewijanie" data-en="Synchronize scrolling">Synchronizuj przewijanie</span><span class="setting-option-description" data-pl="Utrzymuj edytor i podgląd w tym samym miejscu." data-en="Keep the editor and preview at corresponding positions.">Utrzymuj edytor i podgląd w tym samym miejscu.</span></span>
-            <input type="checkbox" id="syncToggle">
-          </label>
-          <label class="setting-option check-row" for="focusToggle">
-            <span class="setting-option-copy"><span class="setting-option-title" data-pl="Tryb skupienia" data-en="Focus mode">Tryb skupienia</span><span class="setting-option-description" data-pl="Ukryj elementy interfejsu, które rozpraszają." data-en="Hide interface elements that distract you.">Ukryj elementy interfejsu, które rozpraszają.</span></span>
-            <input type="checkbox" id="focusToggle">
-          </label>
-        </div>
-      </section>
-      <section class="settings-section settings-stack" aria-labelledby="settingsTerminalHeading">
-        <div class="settings-section-heading">
-          <h2 id="settingsTerminalHeading" data-pl="Terminal" data-en="Terminal">Terminal</h2>
-          <p data-pl="Wbudowany terminal (Ctrl+`) uruchamia powłoki tego komputera: PowerShell, cmd, Git Bash, WSL, bash i inne. Możesz mieć kilka terminali naraz, nadać im nazwy i zapisać je w projekcie." data-en="The built-in terminal (Ctrl+`) runs the shells of this computer: PowerShell, cmd, Git Bash, WSL, bash and others. You can have several terminals at once, name them and save them in the project.">Wbudowany terminal (Ctrl+`) uruchamia powłoki tego komputera: PowerShell, cmd, Git Bash, WSL, bash i inne. Możesz mieć kilka terminali naraz, nadać im nazwy i zapisać je w projekcie.</p>
-        </div>
-        <div class="settings-field">
-          <button id="terminalOpenSettings" type="button" class="ai-flat-button ai-options-open"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7.5 9.5 3 2.5-3 2.5M13 15h4"/></svg><span data-pl="Ustawienia terminala…" data-en="Terminal settings…">Ustawienia terminala…</span></button>
-        </div>
-      </section>
-      <section class="settings-section settings-stack" aria-labelledby="settingsSpellHeading">
-        <div class="settings-section-heading">
-          <h2 id="settingsSpellHeading" data-pl="Sprawdzanie pisowni" data-en="Spell checking">Sprawdzanie pisowni</h2>
-          <p data-pl="Błędy w dokumentach Markdown i tekstowych są podkreślane. Słowniki polski i angielski są wbudowane w program. Kod, adresy i znaczniki nie są sprawdzane." data-en="Mistakes in Markdown and text documents are underlined. The Polish and English dictionaries are built into the program. Code, addresses and markup are not checked.">Błędy w dokumentach Markdown i tekstowych są podkreślane. Słowniki polski i angielski są wbudowane w program. Kod, adresy i znaczniki nie są sprawdzane.</p>
-        </div>
-        <div class="settings-option-grid">
-          <label class="setting-option check-row" for="spellEnabledToggle">
-            <span class="setting-option-copy"><span class="setting-option-title" data-pl="Sprawdzaj pisownię" data-en="Check spelling">Sprawdzaj pisownię</span><span class="setting-option-description" data-pl="Podkreśla błędne słowa falistą linią. Prawy przycisk myszy na słowie pokazuje podpowiedzi, Ctrl+. robi to z klawiatury, a F8 przechodzi do następnego błędu." data-en="Underlines misspelled words with a wavy line. Right-clicking a word shows suggestions, Ctrl+. does it from the keyboard, and F8 goes to the next mistake.">Podkreśla błędne słowa falistą linią. Prawy przycisk myszy na słowie pokazuje podpowiedzi, Ctrl+. robi to z klawiatury, a F8 przechodzi do następnego błędu.</span></span>
-            <input type="checkbox" id="spellEnabledToggle">
-          </label>
-        </div>
-        <div class="settings-field">
-          <label for="spellLanguagesSelect" data-pl="Języki" data-en="Languages">Języki</label>
-          <select id="spellLanguagesSelect">
-            <option value="pl,en" data-pl="Polski i angielski" data-en="Polish and English">Polski i angielski</option>
-            <option value="pl" data-pl="Polski" data-en="Polish">Polski</option>
-            <option value="en" data-pl="Angielski" data-en="English">Angielski</option>
-          </select>
-          <p class="settings-help" data-pl="Słowo jest poprawne, jeśli jest poprawne w którymkolwiek z wybranych języków." data-en="A word is right if it is right in any of the chosen languages.">Słowo jest poprawne, jeśli jest poprawne w którymkolwiek z wybranych języków.</p>
-        </div>
-        <div class="settings-field">
-          <button id="spellOpenWords" type="button" class="ai-flat-button ai-options-open"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg><span data-pl="Słownik osobisty…" data-en="Personal dictionary…">Słownik osobisty…</span></button>
-        </div>
-      </section>
-      <section class="settings-section settings-stack" aria-labelledby="settingsAiHeading">
-        <div class="settings-section-heading">
-          <h2 id="settingsAiHeading" data-pl="Asystent AI" data-en="AI assistant">Asystent AI</h2>
-          <p data-pl="Czat i poprawianie zaznaczonego tekstu bez wychodzenia z TypeNova. Wybierasz dostawcę (np. Claude albo lokalny model w Ollama) i podajesz własny klucz lub adres." data-en="Chat and rewriting of selected text without leaving TypeNova. You choose the provider (for example Claude or a local model in Ollama) and give your own key or address.">Czat i poprawianie zaznaczonego tekstu bez wychodzenia z TypeNova. Wybierasz dostawcę (np. Claude albo lokalny model w Ollama) i podajesz własny klucz lub adres.</p>
-        </div>
-        <label class="setting-option check-row" for="aiEnabledToggle">
-          <span class="setting-option-copy"><span class="setting-option-title" data-pl="Funkcje AI" data-en="AI features">Funkcje AI</span><span class="setting-option-description" data-pl="Wyłączone ukrywa przycisk, czat, opcje i wpisy AI w menu." data-en="When off, the button, the chat, the options and the AI entries of the menus are hidden.">Wyłączone ukrywa przycisk, czat, opcje i wpisy AI w menu.</span></span>
-          <input type="checkbox" id="aiEnabledToggle" checked>
-        </label>
-        <div class="settings-field ai-feature">
-          <button id="aiOpenOptions" type="button" class="ai-flat-button ai-options-open"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l1.9 5.6L18.5 10.5 12.9 12.4 11 18l-1.9-5.6L3.5 10.5l5.6-1.9z"/><path d="M19 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg><span data-pl="Opcje asystenta…" data-en="Assistant options…">Opcje asystenta…</span></button>
-        </div>
-      </section>
-      <section class="settings-section settings-stack" aria-labelledby="settingsUpdatesHeading">
-        <div class="settings-section-heading">
-          <h2 id="settingsUpdatesHeading" data-pl="Aktualizacje" data-en="Updates">Aktualizacje</h2>
-          <p data-pl="Przy starcie TypeNova pyta GitHub, czy jest nowa wersja (zwykłe zapytanie HTTPS, bez żadnych danych o Tobie). Aktualizacja instaluje się dopiero po Twoim potwierdzeniu, a ustawienia zostają." data-en="At the start TypeNova asks GitHub whether a new version exists (an ordinary HTTPS request, with no data about you). An update is installed only after you confirm it, and your settings are kept.">Przy starcie TypeNova pyta GitHub, czy jest nowa wersja (zwykłe zapytanie HTTPS, bez żadnych danych o Tobie). Aktualizacja instaluje się dopiero po Twoim potwierdzeniu, a ustawienia zostają.</p>
-        </div>
-        <label class="setting-option check-row" for="updateCheckToggle">
-          <span class="setting-option-copy"><span class="setting-option-title" data-pl="Sprawdzaj aktualizacje przy starcie" data-en="Check for updates at the start">Sprawdzaj aktualizacje przy starcie</span><span class="setting-option-description" data-pl="Wyłączone: sprawdzisz ręcznie w menu Pomoc." data-en="Off: you check by hand in the Help menu.">Wyłączone: sprawdzisz ręcznie w menu Pomoc.</span></span>
-          <input type="checkbox" id="updateCheckToggle">
-        </label>
-        <div class="settings-field">
-          <button id="updateCheckNow" type="button" class="ai-flat-button ai-options-open" data-tooltip="Sprawdź teraz, czy jest nowa wersja" aria-label="Sprawdź teraz, czy jest nowa wersja"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5"/></svg><span data-pl="Sprawdź teraz" data-en="Check now">Sprawdź teraz</span></button>
-          <div id="updateCheckBarSlot"></div>
-        </div>
-      </section>
-      <section class="settings-section settings-layout-section" aria-labelledby="settingsLayoutHeading">
-        <div class="settings-reset-copy">
-          <h2 id="settingsLayoutHeading" data-pl="Układ paneli" data-en="Panel layout">Układ paneli</h2>
-          <p data-pl="Przywróć domyślne szerokości panelu plików, edytora i podglądu." data-en="Restore default widths for the file panel, editor, and preview.">Przywróć domyślne szerokości panelu plików, edytora i podglądu.</p>
-        </div>
-        <button id="resetLayout" class="settings-reset-button" type="button" data-pl="Przywróć domyślne" data-en="Restore defaults">Przywróć domyślne</button>
-      </section>
+<section id="terminalPanel" class="terminal-panel" hidden>
+  <div id="terminalResizer" class="terminal-resizer" role="separator" aria-orientation="horizontal" aria-valuemin="120" tabindex="0"></div>
+  <header class="terminal-header">
+    <div id="terminalTabs" class="terminal-tabs" role="tablist"></div>
+    <button id="terminalNew" type="button" class="terminal-action"></button><button id="terminalNewMenu" type="button" class="terminal-action terminal-action-menu" aria-haspopup="menu"></button>
+    <div class="terminal-actions">
+      <button id="terminalHistory" type="button" class="terminal-word" aria-haspopup="dialog" data-pl="Historia" data-en="History">Historia</button>
+      <button id="terminalMore" type="button" class="terminal-action" aria-haspopup="menu"></button>
+      <button id="terminalHide" type="button" class="terminal-action"></button>
     </div>
-    <footer class="dialog-actions settings-actions">
-      <span class="settings-footer-note" data-pl="Zmiany są stosowane od razu." data-en="Changes are applied immediately.">Zmiany są stosowane od razu.</span>
-      <button id="settingsClose" class="primary" type="button" data-pl="Gotowe" data-en="Done">Gotowe</button>
-    </footer>
+  </header>
+  <div id="terminalBody" class="terminal-body">
+    <div id="terminalEmpty" class="terminal-empty" hidden>
+      <p data-pl="Nie ma otwartego terminala." data-en="No terminal is open.">Nie ma otwartego terminala.</p>
+      <button id="terminalEmptyNew" type="button" class="ai-flat-button"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-pl="Nowy terminal" data-en="New terminal">Nowy terminal</span></button>
+    </div>
+  </div>
+</section>
+</div>
+</div>
+<footer class="statusbar">
+  <button id="terminalToggle" class="status-button terminal-toggle" type="button" aria-pressed="false"><span data-pl="Terminal" data-en="Terminal">Terminal</span></button>
+  <button id="branchStatus" class="status-button branch-status" type="button" hidden><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4.5" cy="3.8" r="1.6"/><circle cx="4.5" cy="12.2" r="1.6"/><circle cx="11.5" cy="5" r="1.6"/><path d="M4.5 5.4v5.2M11.5 6.6c0 2.6-4 2-6.4 4"/></svg><span id="branchStatusName"></span></button>
+  <span id="statusText" class="status-text" role="status"></span>
+  <span class="status-items"><span id="statusDetails" class="status-details" hidden><button id="encodingStatus" class="status-button" type="button">UTF-8</button><button id="eolStatus" class="status-button" type="button">LF</button><span id="formatStatus">Markdown</span><button id="spellStatus" class="status-button spell-status" type="button" hidden></button><span id="characterCount">0 characters</span><span id="sizeStatus" hidden>0 B</span></span><button id="cursorStatus" class="status-button" type="button" aria-expanded="false" aria-controls="statusDetails">Ln 1, Col 1</button><button id="wordCount" class="status-button" type="button" aria-expanded="false" aria-controls="statusDetails">0 words</button></span>
+</footer>
+<dialog id="settingsDialog" class="settings" aria-labelledby="settingsDialogTitle">
+  <div class="settings-frame">
+    <nav class="settings-nav"><div id="settingsDialogTitle" class="sr-only" data-pl="Ustawienia" data-en="Settings">Settings</div><input id="settingsSearch" type="search" autocomplete="off" spellcheck="false">
+      <button type="button" class="side-row" data-section="look" aria-current="true"><span data-pl="Wygląd" data-en="Look">Look</span></button>
+      <button type="button" class="side-row" data-section="write"><span data-pl="Pisanie" data-en="Writing">Writing</span></button>
+      <button type="button" class="side-row" data-section="files"><span data-pl="Pliki i zapis" data-en="Files and saving">Files and saving</span></button>
+      <button type="button" class="side-row" data-section="terminal"><span data-pl="Terminal" data-en="Terminal">Terminal</span></button>
+      <button type="button" class="side-row" data-section="ai"><span data-pl="AI" data-en="AI">AI</span></button>
+      <button type="button" class="side-row" data-section="keys"><span data-pl="Skróty" data-en="Shortcuts">Shortcuts</span></button>
+      <button type="button" class="side-row" data-section="updates"><span data-pl="Aktualizacje" data-en="Updates">Updates</span></button>
+    </nav>
+    <div class="settings-page">
+      <section class="set-section" id="set-look" data-section="look" aria-labelledby="setTitle-look"><h2 id="setTitle-look" data-pl="Wygląd" data-en="Look">Look</h2>
+        <div class="set-row"><span class="set-copy"><span class="set-title" data-pl="Tryb" data-en="Mode">Mode</span></span><select id="lookModeSelect" data-choice aria-label="Mode" data-label-pl="Tryb" data-label-en="Mode"><option value="light" data-pl="Jasny" data-en="Light">Light</option><option value="dark" data-pl="Ciemny" data-en="Dark">Dark</option><option value="system" data-pl="Jak w systemie" data-en="Like the system">Like the system</option></select></div>
+        <div class="set-row set-marker"><span class="set-copy"><span class="set-title" data-pl="Kolor markera" data-en="Marker colour">Marker colour</span><span class="set-note" data-pl="Pokazuje, gdzie jesteś." data-en="Shows where you are.">Shows where you are.</span></span><select id="markerSelect" data-choice aria-label="Marker colour" data-label-pl="Kolor markera" data-label-en="Marker colour"><option value="yellow" data-pl="Żółty" data-en="Yellow">Yellow</option><option value="mint" data-pl="Miętowy" data-en="Mint">Mint</option><option value="coral" data-pl="Koralowy" data-en="Coral">Coral</option></select></div>
+        <div class="set-row"><span class="set-copy"><span class="set-title" data-pl="Wielkość tekstu" data-en="Text size">Text size</span><span class="set-note" data-pl="W trybie Pisanie i w podglądzie." data-en="In the Write mode and in the preview.">In the Write mode and in the preview.</span></span><select id="previewFontSizeSelect" data-choice aria-label="Text size" data-label-pl="Wielkość tekstu" data-label-en="Text size"><option value="small" data-pl="Mniejszy" data-en="Smaller">Smaller</option><option value="medium" data-pl="Zwykły" data-en="Normal">Normal</option><option value="large" data-pl="Większy" data-en="Larger">Larger</option></select></div>
+        <div class="set-row"><span class="set-copy"><span class="set-title" data-pl="Wielkość źródła" data-en="Source text size">Source text size</span><span class="set-note" data-pl="Tekst w trybie Źródło i numery wierszy." data-en="The text of the Source mode and the line numbers.">The text of the Source mode and the line numbers.</span></span><select id="editorFontSizeSelect" data-choice aria-label="Source text size" data-label-pl="Wielkość źródła" data-label-en="Source text size"><option value="small" data-pl="Mniejszy" data-en="Smaller">Smaller</option><option value="medium" data-pl="Zwykły" data-en="Normal">Normal</option><option value="large" data-pl="Większy" data-en="Larger">Larger</option></select></div>
+        <div class="set-row"><span class="set-copy"><span class="set-title" data-pl="Język" data-en="Language">Language</span></span><select id="languageSelect" data-choice aria-label="Language" data-label-pl="Język" data-label-en="Language"><option value="pl" data-pl="Polski" data-en="Polski">Polski</option><option value="en" data-pl="English" data-en="English">English</option><option value="auto" data-pl="Jak w systemie" data-en="Like the system">Like the system</option></select></div>
+        <label for="contrastToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Wysoki kontrast" data-en="High contrast">High contrast</span><span class="set-note" data-pl="Mocniejsze linie i tekst." data-en="Stronger lines and text.">Stronger lines and text.</span></span><input type="checkbox" id="contrastToggle" class="switch" role="switch"></label>
+        <label for="formatbarToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Stały pasek formatowania" data-en="Permanent formatting bar">Permanent formatting bar</span><span class="set-note" data-pl="Przyciski zawsze nad tekstem." data-en="The buttons always above the text.">The buttons always above the text.</span></span><input type="checkbox" id="formatbarToggle" class="switch" role="switch"></label>
+        <label for="focusToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Tryb skupienia" data-en="Focus mode">Focus mode</span><span class="set-note" data-pl="Zostaje sam tekst. Esc kończy." data-en="Only the text stays. Esc ends it.">Only the text stays. Esc ends it.</span></span><input type="checkbox" id="focusToggle" class="switch" role="switch"></label>
+        <div class="set-row"><span class="set-copy"><span class="set-title" data-pl="Szerokości paneli" data-en="Panel widths">Panel widths</span></span><button id="resetLayout" type="button" class="plain-button"><span data-pl="Przywróć domyślne" data-en="Restore defaults">Restore defaults</span></button></div>
+      </section>
+      <section class="set-section" id="set-write" data-section="write" aria-labelledby="setTitle-write"><h2 id="setTitle-write" data-pl="Pisanie" data-en="Writing">Writing</h2>
+        <label for="wrapToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Zawijanie tekstu" data-en="Word wrap">Word wrap</span><span class="set-note" data-pl="Długie wiersze mieszczą się w oknie." data-en="Long lines fit in the window.">Long lines fit in the window.</span></span><input type="checkbox" id="wrapToggle" class="switch" role="switch"></label>
+        <label for="lineNumbersToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Numery wierszy" data-en="Line numbers">Line numbers</span><span class="set-note" data-pl="W trybie Źródło." data-en="In the Source mode.">In the Source mode.</span></span><input type="checkbox" id="lineNumbersToggle" class="switch" role="switch"></label>
+        <label for="minimapToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Margines dokumentu" data-en="Document margin">Document margin</span><span class="set-note" data-pl="Pasek przy prawej krawędzi z nagłówkami, zakładkami i zmianami." data-en="The strip at the right edge with headings, bookmarks and changes.">The strip at the right edge with headings, bookmarks and changes.</span></span><input type="checkbox" id="minimapToggle" class="switch" role="switch"></label>
+        <label for="syncToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Wspólne przewijanie" data-en="Scroll together">Scroll together</span><span class="set-note" data-pl="W trybie Podział źródło i podgląd pokazują to samo miejsce." data-en="In the Split mode the source and the preview show the same place.">In the Split mode the source and the preview show the same place.</span></span><input type="checkbox" id="syncToggle" class="switch" role="switch"></label>
+        <label for="autoRenameLinksToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Poprawiaj linki po zmianie nagłówka" data-en="Correct links when a heading changes">Correct links when a heading changes</span><span class="set-note" data-pl="Linki [[Nazwa sekcji]] w innych plikach zmieniają się same. Można to cofnąć." data-en="The [[Section name]] links in other files change by themselves. It can be undone.">The [[Section name]] links in other files change by themselves. It can be undone.</span></span><input type="checkbox" id="autoRenameLinksToggle" class="switch" role="switch"></label>
+        <label for="spellEnabledToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Sprawdzaj pisownię" data-en="Check spelling">Check spelling</span><span class="set-note" data-pl="Ctrl+. pokazuje podpowiedzi, F8 przechodzi do następnego błędu." data-en="Ctrl+. shows suggestions, F8 goes to the next mistake.">Ctrl+. shows suggestions, F8 goes to the next mistake.</span></span><input type="checkbox" id="spellEnabledToggle" class="switch" role="switch"></label>
+        <div class="set-row"><span class="set-copy"><span class="set-title" data-pl="Języki pisowni" data-en="Spelling languages">Spelling languages</span></span><select id="spellLanguagesSelect" data-choice aria-label="Spelling languages" data-label-pl="Języki pisowni" data-label-en="Spelling languages"><option value="pl,en" data-pl="Oba" data-en="Both">Both</option><option value="pl" data-pl="Polski" data-en="Polish">Polish</option><option value="en" data-pl="Angielski" data-en="English">English</option></select></div>
+        <div class="set-row"><span class="set-copy"><span class="set-title" data-pl="Słownik osobisty" data-en="Personal dictionary">Personal dictionary</span><span class="set-note" data-pl="Słowa, które uznajesz za poprawne." data-en="The words you accept as right.">The words you accept as right.</span></span><button id="spellOpenWords" type="button" class="plain-button"><span data-pl="Otwórz" data-en="Open">Open</span></button></div>
+      </section>
+      <section class="set-section" id="set-files" data-section="files" aria-labelledby="setTitle-files"><h2 id="setTitle-files" data-pl="Pliki i zapis" data-en="Files and saving">Files and saving</h2>
+        <label for="autoSaveToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Zapisuj automatycznie" data-en="Save automatically">Save automatically</span><span class="set-note" data-pl="Chwilę po każdej zmianie." data-en="A moment after every change.">A moment after every change.</span></span><input type="checkbox" id="autoSaveToggle" class="switch" role="switch"></label>
+        <label for="treeFollowToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Pliki podążają za dokumentem" data-en="Files follow the document">Files follow the document</span><span class="set-note" data-pl="Lista plików sama pokazuje otwarty dokument." data-en="The list of files shows the open document by itself.">The list of files shows the open document by itself.</span></span><input type="checkbox" id="treeFollowToggle" class="switch" role="switch"></label>
+        <label for="bookmarkFilesToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Zakładki obok dokumentu" data-en="Bookmarks next to the document">Bookmarks next to the document</span><span class="set-note" data-pl="Zakładki i wyróżnienia w pliku nazwa.md.config.json, który można przenosić razem z folderem." data-en="Bookmarks and highlights in the file name.md.config.json, which travels with the folder.">Bookmarks and highlights in the file name.md.config.json, which travels with the folder.</span></span><input type="checkbox" id="bookmarkFilesToggle" class="switch" role="switch"></label>
+        <label for="hideOwnFilesToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Ukryj pliki programu" data-en="Hide the program's files">Hide the program's files</span><span class="set-note" data-pl="Pliki .config.json i folder .typenova zostają na dysku, ale nie na liście." data-en="The .config.json files and the .typenova folder stay on the disk but not in the list.">The .config.json files and the .typenova folder stay on the disk but not in the list.</span></span><input type="checkbox" id="hideOwnFilesToggle" class="switch" role="switch"></label>
+        <label for="showWelcomeWhenNoSessionToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Pokaż powitanie na pustym starcie" data-en="Show the welcome text on an empty start">Show the welcome text on an empty start</span><span class="set-note" data-pl="Gdy nie ma czego przywrócić." data-en="When there is nothing to restore.">When there is nothing to restore.</span></span><input type="checkbox" id="showWelcomeWhenNoSessionToggle" class="switch" role="switch"></label>
+      </section>
+      <section class="set-section" id="set-terminal" data-section="terminal" aria-labelledby="setTitle-terminal"><h2 id="setTitle-terminal" data-pl="Terminal" data-en="Terminal">Terminal</h2>
+        <div class="set-row"><span class="set-copy"><span class="set-title" data-pl="Powłoki i wygląd terminala" data-en="Shells and the look of the terminal">Shells and the look of the terminal</span><span class="set-note" data-pl="PowerShell, cmd, Git Bash, WSL i własne powłoki. Ctrl+` pokazuje terminal." data-en="PowerShell, cmd, Git Bash, WSL and your own shells. Ctrl+` shows the terminal.">PowerShell, cmd, Git Bash, WSL and your own shells. Ctrl+` shows the terminal.</span></span><button id="terminalOpenSettings" type="button" class="plain-button"><span data-pl="Otwórz" data-en="Open">Open</span></button></div>
+      </section>
+      <section class="set-section" id="set-ai" data-section="ai" aria-labelledby="setTitle-ai"><h2 id="setTitle-ai" data-pl="AI" data-en="AI">AI</h2>
+        <label for="aiEnabledToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Funkcje AI" data-en="AI features">AI features</span><span class="set-note" data-pl="Wyłączone znikają z całego programu." data-en="When off, they disappear from the whole program.">When off, they disappear from the whole program.</span></span><input type="checkbox" id="aiEnabledToggle" class="switch" role="switch" checked></label>
+        <div class="set-row ai-feature"><span class="set-copy"><span class="set-title" data-pl="Dostawca i klucz" data-en="Provider and key">Provider and key</span><span class="set-note" data-pl="Wybierz, z kim rozmawia asystent." data-en="Choose who the assistant talks to.">Choose who the assistant talks to.</span></span><button id="aiOpenOptions" type="button" class="plain-button"><span data-pl="Otwórz" data-en="Open">Open</span></button></div>
+      </section>
+      <section class="set-section" id="set-keys" data-section="keys" aria-labelledby="setTitle-keys"><h2 id="setTitle-keys" data-pl="Skróty" data-en="Shortcuts">Shortcuts</h2>
+        <div id="settingsShortcuts" class="set-shortcuts"></div>
+      </section>
+      <section class="set-section" id="set-updates" data-section="updates" aria-labelledby="setTitle-updates"><h2 id="setTitle-updates" data-pl="Aktualizacje" data-en="Updates">Updates</h2>
+        <label for="updateCheckToggle" class="set-row"><span class="set-copy"><span class="set-title" data-pl="Sprawdzaj przy starcie" data-en="Check at the start">Check at the start</span><span class="set-note" data-pl="Program pyta GitHub, czy jest nowa wersja. Nie wysyła nic o Tobie i sam niczego nie instaluje." data-en="The program asks GitHub whether there is a new version. It sends nothing about you and installs nothing by itself.">The program asks GitHub whether there is a new version. It sends nothing about you and installs nothing by itself.</span></span><input type="checkbox" id="updateCheckToggle" class="switch" role="switch"></label>
+        <div class="set-row"><span class="set-copy"><span class="set-title" data-pl="Nowa wersja" data-en="New version">New version</span></span><button id="updateCheckNow" type="button" class="plain-button"><span data-pl="Sprawdź teraz" data-en="Check now">Check now</span></button></div>
+        <div id="updateCheckBarSlot"></div>
+      </section>
+      <p id="settingsNothing" class="set-nothing" data-pl="Nie ma takiego ustawienia." data-en="There is no such setting." hidden>There is no such setting.</p>
+    </div>
+    <button id="settingsClose" class="icon-button settings-close" type="button"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
   </div>
 </dialog>
 <dialog id="aiOptionsDialog" class="ai-options-dialog" aria-labelledby="aiOptionsTitle">
@@ -483,31 +349,79 @@
     </div>
   </div>
 </dialog>
-<dialog id="historyDialog"><div class="dialog-content help-content"><div class="dialog-title">Historia wersji lokalnych</div><p>TypeNova przechowuje do 20 poprzednich wersji przy zapisie zmian. Wersje są lokalne dla tego profilu aplikacji.</p><div id="historyList" class="history-list"></div><div class="dialog-actions"><button id="historyClose">Zamknij</button></div></div></dialog>
+<dialog id="historyDialog" aria-labelledby="historyTitle"><div class="dialog-content help-content"><div id="historyTitle" class="dialog-title" data-pl="Historia wersji" data-en="Version history">Version history</div><p data-pl="Przy każdym zapisie program odkłada poprzednią wersję dokumentu, do 20 ostatnich. Zostają na tym komputerze." data-en="On every save the program keeps the previous version of the document, up to the last 20. They stay on this computer.">On every save the program keeps the previous version of the document, up to the last 20. They stay on this computer.</p><div id="historyList" class="history-list"></div><div class="dialog-actions"><button id="historyClose">Zamknij</button></div></div></dialog>
 
-<dialog id="commandDialog"><div class="dialog-content command-content"><div class="dialog-title">Paleta poleceń</div><input id="commandQuery" type="text" placeholder="Wpisz polecenie…" data-placeholder-pl="Wpisz polecenie…" data-placeholder-en="Type a command…" aria-label="Wpisz polecenie" autocomplete="off" spellcheck="false"><div id="commandResults" class="command-results"></div><div class="shortcut-cheatsheet"><b>Ściągawka skrótów</b><span><kbd>Ctrl+N</kbd> <span data-pl="nowy ·" data-en="new ·">nowy ·</span> <kbd>Ctrl+O</kbd> <span data-pl="otwórz ·" data-en="open ·">otwórz ·</span> <kbd>Ctrl+S</kbd> <span data-pl="zapisz ·" data-en="save ·">zapisz ·</span> <kbd>Ctrl+Shift+S</kbd> <span data-pl="zapisz jako" data-en="save as">zapisz jako</span></span><span><kbd>Ctrl+F</kbd> <span data-pl="szukaj ·" data-en="find ·">szukaj ·</span> <kbd>Ctrl+B</kbd> <span data-pl="pogrub ·" data-en="bold ·">pogrub ·</span> <kbd>Ctrl+I</kbd> <span data-pl="kursywa ·" data-en="italic ·">kursywa ·</span> <kbd>Ctrl+K</kbd> / <kbd>Ctrl+Shift+P</kbd> <span data-pl="paleta" data-en="command palette">paleta</span></span><span><kbd>F1</kbd> <span data-pl="pomoc ·" data-en="help ·">pomoc ·</span> <kbd>Esc</kbd> <span data-pl="zamknij menu lub okno" data-en="close a menu or dialog">zamknij menu lub okno</span></span></div><div class="dialog-actions"><button id="commandClose">Zamknij</button></div></div></dialog>
+<dialog id="commandDialog" class="palette" aria-labelledby="commandTitle"><span id="commandTitle" class="sr-only" data-pl="Szukaj" data-en="Search">Search</span><div class="palette-query"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="m10.3 10.3 3.2 3.2"/></svg><input id="commandQuery" type="text" role="combobox" aria-expanded="true" aria-controls="commandResults" aria-autocomplete="list" autocomplete="off" spellcheck="false"></div><div id="commandResults" class="palette-results" role="listbox"></div></dialog>
+<dialog id="exportDialog" class="small-dialog" aria-labelledby="exportTitle"><div class="dialog-content"><div id="exportTitle" class="dialog-title" data-pl="Eksportuj lub drukuj" data-en="Export or print">Export or print</div><div class="dialog-rows"><button id="menuPrint" type="button" class="side-row"><span data-pl="Drukuj albo zapisz jako PDF" data-en="Print or save as PDF">Print or save as PDF</span></button><button id="menuExportHtml" type="button" class="side-row"><span data-pl="Zapisz jako stronę HTML" data-en="Save as an HTML page">Save as an HTML page</span></button></div><div class="dialog-actions"><button id="exportClose" type="button" data-pl="Zamknij" data-en="Close">Close</button></div></div></dialog>
+<dialog id="helpHubDialog" class="small-dialog" aria-labelledby="helpHubTitle"><div class="dialog-content"><div id="helpHubTitle" class="dialog-title" data-pl="Pomoc i nowości" data-en="Help and news">Help and news</div><div class="dialog-rows"><button id="helpOpen" type="button" class="side-row"><span data-pl="Jak to działa" data-en="How it works">How it works</span></button><button id="shortcutsOpen" type="button" class="side-row"><span data-pl="Skróty klawiszowe" data-en="Keyboard shortcuts">Keyboard shortcuts</span></button><button id="cheatsheetOpen" type="button" class="side-row"><span data-pl="Wzory, tabele i diagramy" data-en="Formulas, tables and diagrams">Formulas, tables and diagrams</span></button><button id="menuWhatsNew" type="button" class="side-row"><span data-pl="Nowości" data-en="What's new">What's new</span></button><button id="menuCheckUpdates" type="button" class="side-row"><span data-pl="Sprawdź aktualizacje" data-en="Check for updates">Check for updates</span></button><button id="aboutOpen" type="button" class="side-row"><span data-pl="O programie" data-en="About">About</span></button></div><div class="dialog-actions"><button id="helpHubClose" type="button" data-pl="Zamknij" data-en="Close">Close</button></div></div></dialog>
 <dialog id="snippetDialog"><form method="dialog" class="dialog-content"><div class="dialog-title">Wstaw snippet</div><label for="snippetSelect">Szablon</label><select id="snippetSelect"><option value="code" data-pl="Blok kodu (język)" data-en="Code block (language)">Blok kodu (język)</option><option value="python" data-pl="Snippet · Python" data-en="Snippet · Python">Snippet · Python</option><option value="javascript" data-pl="Snippet · JavaScript" data-en="Snippet · JavaScript">Snippet · JavaScript</option><option value="typescript" data-pl="Snippet · TypeScript" data-en="Snippet · TypeScript">Snippet · TypeScript</option><option value="java" data-pl="Snippet · Java" data-en="Snippet · Java">Snippet · Java</option><option value="json" data-pl="Snippet · JSON" data-en="Snippet · JSON">Snippet · JSON</option><option value="math" data-pl="Równanie LaTeX" data-en="LaTeX equation">Równanie LaTeX</option><option value="mermaid" data-pl="Diagram Mermaid" data-en="Mermaid diagram">Diagram Mermaid</option><option value="table" data-pl="Tabela" data-en="Table">Tabela</option><option value="callout" data-pl="Callout / uwaga" data-en="Callout / note">Callout / uwaga</option><option value="frontmatter" data-pl="Front matter YAML" data-en="YAML front matter">Front matter YAML</option></select><div class="dialog-actions"><button value="cancel">Anuluj</button><button id="confirmSnippet" value="default" class="primary">Wstaw</button></div></form></dialog>
-<dialog id="helpDialog"><div class="dialog-content help-content"><div class="dialog-title">TypeNova — pomoc</div><p><b>Edycja:</b> Ctrl+O otwiera plik, Ctrl+S zapisuje, Ctrl+F wyszukuje, Ctrl+B pogrubia, Ctrl+I kursywa.</p><p><b>Spis treści:</b> kliknij nagłówek, aby przejść do jego miejsca. Strzałka przy nagłówku zwija i rozwija jego sekcję. Stan zwinięcia jest zapamiętywany.</p><p><b>Panele:</b> przeciągaj pionowe separatory. Szerokości są zapamiętywane. Synchronizacja przewijania jest dostępna w Ustawieniach.</p><p><b>Paleta poleceń:</b> Ctrl+Shift+P otwiera wyszukiwalne polecenia. Możesz z niego zapisać dokument, przełączyć motyw, ukryć panele, włączyć tryb skupienia i eksportować HTML.</p><p><b>Odzyskiwanie:</b> TypeNova zapisuje lokalną kopię roboczą automatycznie. Po ponownym uruchomieniu może zaproponować jej odzyskanie.</p><p><b>Wydajność dużych dokumentów:</b> podgląd montuje tylko widoczne bloki, a Markdown jest analizowany w tle. Przy dokumentach od 2 MB TypeNova zachowuje formatowanie składni Markdown, ale ogranicza analizę języków wewnątrz bloków kodu. Podgląd nadal ogranicza kosztowne podświetlanie bardzo dużych bloków kodu, wyłącza automatyczne linkowanie zwykłych adresów URL i typografię. Bloki większe niż limit pokazują przycisk „Renderuj ten blok”. Eksport i drukowanie nadal renderują całą treść.</p><p><b>Grafiki:</b> <span data-pl="Wybierz plik przez „Wstaw grafikę…”. TypeNova wstawi odwołanie do oryginalnego pliku i nie będzie go kopiować ani tworzyć folderu attachments." data-en="Choose a file with “Insert image…”. TypeNova inserts a reference to the original image and does not copy it or create an attachments folder.">Wybierz plik przez „Wstaw grafikę…”. TypeNova wstawi odwołanie do oryginalnego pliku i nie będzie go kopiować ani tworzyć folderu attachments.</span></p><p><b data-pl="Podgląd obrazów:" data-en="Image preview:">Podgląd obrazów:</b> <span data-pl="Przytrzymaj lewy Ctrl i najedź na składnię obrazu lub link prowadzący do pliku graficznego, aby wyświetlić podgląd." data-en="Hold left Ctrl and hover over image syntax or a link to an image file to show its preview.">Przytrzymaj lewy Ctrl i najedź na składnię obrazu lub link prowadzący do pliku graficznego, aby wyświetlić podgląd.</span></p><div class="dialog-actions"><button id="helpClose">Zamknij</button><button id="helpCheatsheet" class="primary">Ściągawka</button></div></div></dialog>
-<dialog id="cheatsheetDialog"><div class="dialog-content help-content"><div class="dialog-title">Ściągawka: LaTeX, Snippet i Mermaid</div><h3>LaTeX / KaTeX</h3><pre>W tekście: $E = mc^2$
+<dialog id="helpDialog" aria-labelledby="helpTitle"><div class="dialog-content help-content"><div id="helpTitle" class="dialog-title" data-pl="Jak to działa" data-en="How it works">How it works</div>
+  <h3 data-pl="Pisanie" data-en="Writing">Writing</h3><p data-pl="Piszesz od razu w gotowym wyglądzie. Zaznacz tekst, aby go pogrubić, zmienić w nagłówek albo dodać link. W pustym wierszu wpisz /, aby wstawić tabelę, obraz, blok kodu albo diagram." data-en="You write in the finished look straight away. Select some text to make it bold, turn it into a heading or add a link. In an empty line type / to insert a table, an image, a code block or a diagram.">You write in the finished look straight away. Select some text to make it bold, turn it into a heading or add a link. In an empty line type / to insert a table, an image, a code block or a diagram.</p>
+  <h3 data-pl="Źródło i Podział" data-en="Source and Split">Source and Split</h3><p data-pl="Źródło pokazuje zapis dokumentu w Markdown, a Podział zapis i podgląd obok siebie." data-en="Source shows the Markdown of the document, and Split shows it next to the preview.">Source shows the Markdown of the document, and Split shows it next to the preview.</p>
+  <h3 data-pl="Panel po lewej" data-en="The panel on the left">The panel on the left</h3><p data-pl="Pliki to Twoje foldery z notatkami i mapa powiązań. Dokument to spis treści, zakładki, wyróżnienia i notatki, które tu linkują. Zmiany służą do zapisywania wersji i wysyłania ich innym." data-en="Files holds your folders with notes and the map of links. Document holds the table of contents, the bookmarks, the highlights and the notes that link here. Changes is for saving versions and sending them to others.">Files holds your folders with notes and the map of links. Document holds the table of contents, the bookmarks, the highlights and the notes that link here. Changes is for saving versions and sending them to others.</p>
+  <h3 data-pl="Szukanie" data-en="Search">Search</h3><p data-pl="Ctrl+K znajduje nagłówki, pliki, tekst w plikach i wszystkie polecenia programu." data-en="Ctrl+K finds headings, files, text in files and every command of the program.">Ctrl+K finds headings, files, text in files and every command of the program.</p>
+  <h3 data-pl="Start i zadania" data-en="Start and tasks">Start and tasks</h3><p data-pl="Start (na dole widoku Pliki) pokazuje najczęściej używane notatki, pięć najważniejszych zadań, ostatnie wersje projektów i karteczki. Zadania to tablica: karty przeciągasz między etapami, a zamknięte po trzech dniach trafiają do archiwum." data-en="Start (at the foot of Files) shows the notes you use most, the five most important tasks, the last versions of the projects and the sticky notes. Tasks is a board: you drag the cards between the stages, and closed ones go to the archive after three days.">Start (at the foot of Files) shows the notes you use most, the five most important tasks, the last versions of the projects and the sticky notes. Tasks is a board: you drag the cards between the stages, and closed ones go to the archive after three days.</p>
+  <h3 data-pl="Szukanie po znaczeniu" data-en="Search by meaning">Search by meaning</h3><p data-pl="Ctrl+Shift+F szuka we wszystkich notatkach. Pytaj własnymi słowami, nie musisz pamiętać, jak coś zostało zapisane. Wszystko dzieje się na tym komputerze." data-en="Ctrl+Shift+F searches all notes. Ask in your own words, you need not remember how something was written. Everything happens on this computer.">Ctrl+Shift+F searches all notes. Ask in your own words, you need not remember how something was written. Everything happens on this computer.</p>
+  <h3 data-pl="Margines dokumentu" data-en="The margin of the document">The margin of the document</h3><p data-pl="Wąski pasek przy prawej krawędzi pokazuje nagłówki, zakładki i zmienione miejsca. Kliknij go, aby zobaczyć ich nazwy." data-en="The narrow strip at the right edge shows the headings, the bookmarks and the changed places. Click it to see their names.">The narrow strip at the right edge shows the headings, the bookmarks and the changed places. Click it to see their names.</p>
+  <h3 data-pl="Zapis" data-en="Saving">Saving</h3><p data-pl="Kropka na karcie oznacza niezapisane zmiany, a Ctrl+S je zapisuje. Po nagłym zamknięciu program zaproponuje odzyskanie tekstu." data-en="A dot on the tab means unsaved changes, and Ctrl+S saves them. After a sudden close the program offers to recover the text.">A dot on the tab means unsaved changes, and Ctrl+S saves them. After a sudden close the program offers to recover the text.</p>
+  <h3 data-pl="Obrazy" data-en="Images">Images</h3><p data-pl="Wstawiony obraz zostaje w swoim miejscu na dysku, a dokument tylko na niego wskazuje. Przytrzymaj lewy Ctrl nad linkiem do obrazu, aby go podejrzeć." data-en="An inserted image stays where it is on the disk, and the document only points at it. Hold left Ctrl over a link to an image to see it.">An inserted image stays where it is on the disk, and the document only points at it. Hold left Ctrl over a link to an image to see it.</p>
+  <h3 data-pl="Duże dokumenty" data-en="Large documents">Large documents</h3><p data-pl="Bardzo długie bloki kodu w podglądzie czekają na kliknięcie „Renderuj ten blok”. Wydruk i eksport zawsze zawierają całą treść." data-en="Very long code blocks in the preview wait for a click on “Render this block”. Printing and exporting always include the whole text.">Very long code blocks in the preview wait for a click on “Render this block”. Printing and exporting always include the whole text.</p>
+  <div class="dialog-actions"><button id="helpCheatsheet" type="button" data-pl="Wzory, tabele i diagramy" data-en="Formulas, tables and diagrams">Formulas, tables and diagrams</button><button id="helpClose" type="button" class="primary" data-pl="Zamknij" data-en="Close">Close</button></div></div></dialog>
+<dialog id="cheatsheetDialog"><div class="dialog-content help-content"><div class="dialog-title" data-pl="Wzory, tabele i diagramy" data-en="Formulas, tables and diagrams">Formulas, tables and diagrams</div><h3 data-pl="Wzory" data-en="Formulas">Formulas</h3><pre>W tekście: $E = mc^2$
 Osobny wiersz:
 $$
 \frac{-b \pm \sqrt{b^2-4ac}}{2a}
 \int_0^\infty e^{-x^2} dx = \frac{\sqrt{\pi}}{2}
-$$</pre><h3>Snippety</h3><pre>```python
+$$</pre><h3 data-pl="Kod, tabele i uwagi" data-en="Code, tables and notes">Code, tables and notes</h3><pre>```python
 print("Hello")
 ```
 | Kolumna | Wartość |
 | --- | --- |
 | A | B |
 > [!NOTE]
-> Ważna uwaga.</pre><h3>Mermaid</h3><pre>```mermaid
+> Ważna uwaga.</pre><h3 data-pl="Diagramy" data-en="Diagrams">Diagrams</h3><pre>```mermaid
 flowchart TD
   A[Start] --> B{Warunek?}
   B -->|Tak| C[Akcja]
   B -->|Nie| D[Koniec]
-```</pre><p>Wstaw gotowe szablony przyciskiem Snippet albo Mermaid na pasku narzędzi.</p><div class="dialog-actions"><button id="cheatsheetClose" class="primary">Zamknij</button></div></div></dialog>
+```</pre><p data-pl="W pustym wierszu wpisz /, aby wstawić je bez pisania składni." data-en="In an empty line type / to insert them without writing the syntax.">In an empty line type / to insert them without writing the syntax.</p><div class="dialog-actions"><button id="cheatsheetClose" class="primary">Zamknij</button></div></div></dialog>
 </div>
-<dialog id="shortcutsDialog"><div class="dialog-content help-content"><div class="dialog-title" data-pl="Skróty klawiszowe" data-en="Keyboard shortcuts">Skróty klawiszowe</div><div class="shortcut-list"><p><kbd>Ctrl+N</kbd> <span data-pl="Nowy dokument" data-en="New document">Nowy dokument</span></p><p><kbd>Ctrl+O</kbd> <span data-pl="Otwórz plik" data-en="Open file">Otwórz plik</span></p><p><kbd>Ctrl+S</kbd> <span data-pl="Zapisz" data-en="Save">Zapisz</span></p><p><kbd>Ctrl+Shift+S</kbd> <span data-pl="Zapisz jako" data-en="Save as">Zapisz jako</span></p><p><kbd>Ctrl+Z</kbd> <span data-pl="Cofnij" data-en="Undo">Cofnij</span></p><p><kbd>Ctrl+Y</kbd> <span data-pl="Ponów" data-en="Redo">Ponów</span></p><p><kbd>Ctrl+F</kbd> <span data-pl="Szukaj w dokumencie" data-en="Find in document">Szukaj w dokumencie</span></p><p><kbd>Ctrl+A</kbd> <span data-pl="Zaznacz wszystko" data-en="Select all">Zaznacz wszystko</span></p><p><kbd>Ctrl+C</kbd> <span data-pl="Kopiuj" data-en="Copy">Kopiuj</span></p><p><kbd>Ctrl+X</kbd> <span data-pl="Wytnij" data-en="Cut">Wytnij</span></p><p><kbd>Ctrl+V</kbd> <span data-pl="Wklej" data-en="Paste">Wklej</span></p><p class="shortcut-group-title" data-pl="Panel Projekt (z zaznaczonym plikiem lub folderem)" data-en="Project panel (with a file or folder focused)">Panel Projekt (z zaznaczonym plikiem lub folderem)</p><p><kbd>Ctrl+C</kbd> <span data-pl="Kopiuj plik lub folder" data-en="Copy file or folder">Kopiuj plik lub folder</span></p><p><kbd>Ctrl+X</kbd> <span data-pl="Wytnij plik lub folder" data-en="Cut file or folder">Wytnij plik lub folder</span></p><p><kbd>Ctrl+V</kbd> <span data-pl="Wklej do folderu docelowego" data-en="Paste into destination folder">Wklej do folderu docelowego</span></p><p><kbd>Delete</kbd> <span data-pl="Usuń plik lub folder" data-en="Delete file or folder">Usuń plik lub folder</span></p><p><kbd>Ctrl+B</kbd> <span data-pl="Pogrubienie" data-en="Bold">Pogrubienie</span></p><p><kbd>Ctrl+I</kbd> <span data-pl="Kursywa" data-en="Italic">Kursywa</span></p><p><kbd>Ctrl+Shift+X</kbd> <span data-pl="Przekreślenie" data-en="Strikethrough">Przekreślenie</span></p><p><kbd>Ctrl+K</kbd> / <kbd>Ctrl+Shift+P</kbd> <span data-pl="Paleta poleceń" data-en="Command palette">Paleta poleceń</span></p><p><kbd>Ctrl+F2</kbd> <span data-pl="Dodaj lub usuń zakładkę" data-en="Toggle bookmark">Dodaj lub usuń zakładkę</span></p><p><kbd>F2</kbd> <span data-pl="Następna zakładka" data-en="Next bookmark">Następna zakładka</span></p><p><kbd>Shift+F2</kbd> <span data-pl="Poprzednia zakładka" data-en="Previous bookmark">Poprzednia zakładka</span></p><p><kbd>F1</kbd> <span data-pl="Pomoc" data-en="Help">Pomoc</span></p><p><kbd>Esc</kbd> <span data-pl="Zamknij menu lub okno" data-en="Close menu or dialog">Zamknij menu lub okno</span></p></div><div class="dialog-actions"><button id="shortcutsClose" class="primary">Zamknij</button></div></div></dialog>
+<dialog id="shortcutsDialog" aria-labelledby="shortcutsTitle"><div class="dialog-content help-content"><div id="shortcutsTitle" class="dialog-title" data-pl="Skróty klawiszowe" data-en="Keyboard shortcuts">Keyboard shortcuts</div><div class="shortcut-list">
+  <p class="shortcut-group-title" data-pl="Dokument" data-en="Document">Document</p>
+  <p><kbd>Ctrl+N</kbd> <span data-pl="Nowy dokument" data-en="New document">New document</span></p>
+  <p><kbd>Ctrl+O</kbd> <span data-pl="Otwórz plik" data-en="Open a file">Open a file</span></p>
+  <p><kbd>Ctrl+S</kbd> <span data-pl="Zapisz" data-en="Save">Save</span></p>
+  <p><kbd>Ctrl+Shift+S</kbd> <span data-pl="Zapisz jako" data-en="Save as">Save as</span></p>
+  <p><kbd>Ctrl+F</kbd> <span data-pl="Szukaj w dokumencie" data-en="Find in the document">Find in the document</span></p>
+  <p><kbd>Ctrl+Z</kbd> <span data-pl="Cofnij" data-en="Undo">Undo</span></p>
+  <p><kbd>Ctrl+Y</kbd> <span data-pl="Ponów" data-en="Redo">Redo</span></p>
+  <p class="shortcut-group-title" data-pl="Pisanie" data-en="Writing">Writing</p>
+  <p><kbd>Ctrl+B</kbd> <span data-pl="Pogrubienie" data-en="Bold">Bold</span></p>
+  <p><kbd>Ctrl+I</kbd> <span data-pl="Kursywa" data-en="Italic">Italic</span></p>
+  <p><kbd>Ctrl+Shift+X</kbd> <span data-pl="Przekreślenie" data-en="Strikethrough">Strikethrough</span></p>
+  <p><kbd>Ctrl+Shift+H</kbd> <span data-pl="Wyróżnij zaznaczenie" data-en="Highlight the selection">Highlight the selection</span></p>
+  <p><kbd>Ctrl+F2</kbd> <span data-pl="Dodaj lub usuń zakładkę" data-en="Add or remove a bookmark">Add or remove a bookmark</span></p>
+  <p><kbd>F2</kbd> <span data-pl="Następna zakładka" data-en="Next bookmark">Next bookmark</span></p>
+  <p><kbd>Shift+F2</kbd> <span data-pl="Poprzednia zakładka" data-en="Previous bookmark">Previous bookmark</span></p>
+  <p class="shortcut-group-title" data-pl="Okno" data-en="Window">Window</p>
+  <p><kbd>Ctrl+K</kbd> <span data-pl="Szukaj nagłówków, plików i poleceń" data-en="Search headings, files and commands">Search headings, files and commands</span></p>
+  <p><kbd>Ctrl+Shift+F</kbd> <span data-pl="Szukaj we wszystkich notatkach" data-en="Search all notes">Search all notes</span></p>
+  <p><kbd>Ctrl+/</kbd> <span data-pl="Pisanie lub źródło" data-en="Write or source">Write or source</span></p>
+  <p><kbd>Ctrl+Shift+B</kbd> <span data-pl="Pokaż lub ukryj panel boczny" data-en="Show or hide the side panel">Show or hide the side panel</span></p>
+  <p><kbd>Ctrl+Shift+A</kbd> <span data-pl="Zapytaj AI" data-en="Ask AI">Ask AI</span></p>
+  <p><kbd>Ctrl+`</kbd> <span data-pl="Pokaż lub ukryj terminal" data-en="Show or hide the terminal">Show or hide the terminal</span></p>
+  <p><kbd>F11</kbd> <span data-pl="Tryb skupienia" data-en="Focus mode">Focus mode</span></p>
+  <p><kbd>Shift+F11</kbd> <span data-pl="Czytanie na pełnym ekranie" data-en="Reading in full screen">Reading in full screen</span></p>
+  <p><kbd>Ctrl+,</kbd> <span data-pl="Ustawienia" data-en="Settings">Settings</span></p>
+  <p><kbd>F1</kbd> <span data-pl="Pomoc i nowości" data-en="Help and news">Help and news</span></p>
+  <p><kbd>Esc</kbd> <span data-pl="Zamknij menu lub okno" data-en="Close a menu or a window">Close a menu or a window</span></p>
+  <p class="shortcut-group-title" data-pl="Pliki w panelu bocznym" data-en="Files in the side panel">Files in the side panel</p>
+  <p><kbd>Ctrl+C</kbd> <span data-pl="Kopiuj plik lub folder" data-en="Copy a file or folder">Copy a file or folder</span></p>
+  <p><kbd>Ctrl+X</kbd> <span data-pl="Wytnij plik lub folder" data-en="Cut a file or folder">Cut a file or folder</span></p>
+  <p><kbd>Ctrl+V</kbd> <span data-pl="Wklej do wybranego folderu" data-en="Paste into the chosen folder">Paste into the chosen folder</span></p>
+  <p><kbd>Delete</kbd> <span data-pl="Usuń plik lub folder" data-en="Delete a file or folder">Delete a file or folder</span></p>
+  <p><kbd>F5</kbd> <span data-pl="Odśwież pliki" data-en="Refresh the files">Refresh the files</span></p>
+  </div><div class="dialog-actions"><button id="shortcutsClose" type="button" class="primary" data-pl="Zamknij" data-en="Close">Close</button></div></div></dialog>
 <dialog id="terminalSettingsDialog" aria-labelledby="terminalSettingsTitle"><div class="dialog-content settings-dialog-content terminal-settings-content">
   <div class="dialog-title" id="terminalSettingsTitle" data-pl="Ustawienia terminala" data-en="Terminal settings">Ustawienia terminala</div>
   <div class="settings-stack terminal-settings-body">
@@ -543,7 +457,7 @@ flowchart TD
   </div>
   <div class="dialog-actions"><button id="terminalSettingsClose" type="button" class="primary" data-pl="Gotowe" data-en="Done">Gotowe</button></div>
 </div></dialog>
-<dialog id="aboutDialog"><div class="dialog-content help-content about-content"><div class="about-brand"><img src="/typenova-128.png" alt="TypeNova"><div><div class="dialog-title">TypeNova</div><span data-pl="Środowisko Markdown" data-en="Markdown workspace">Środowisko Markdown</span></div></div><p data-pl="Szybkie, prywatne środowisko do pisania, porządkowania myśli i budowania bazy wiedzy." data-en="A fast, private workspace for writing, thinking and building knowledge.">Szybkie, prywatne środowisko do pisania, porządkowania myśli i budowania bazy wiedzy.</p><dl><dt data-pl="Autor" data-en="Author">Autor</dt><dd>Paweł Labuda</dd><dt data-pl="Strona internetowa" data-en="Website">Strona internetowa</dt><dd><a href="https://itvix.pl/" target="_blank" rel="noreferrer">itvix.pl <svg class="external-link-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg></a></dd><dt data-pl="Licencja" data-en="License">Licencja</dt><dd><a href="https://opensource.org/license/mit" target="_blank" rel="noreferrer" data-pl="MIT · oprogramowanie open source" data-en="MIT · open source software">MIT · open source software</a></dd><dt data-pl="Repozytorium" data-en="Repository">Repozytorium</dt><dd><a id="githubRepositoryLink" href="https://github.com/vix95/typenova" target="_blank" rel="noreferrer" title="Otwórz repozytorium TypeNova na GitHubie" data-pl="GitHub (vix95/typenova)" data-en="GitHub (vix95/typenova)">GitHub (vix95/typenova)</a></dd><dt data-pl="Wersja" data-en="Version">Wersja</dt><dd id="appVersion">0.5.86</dd></dl><div class="dialog-actions"><button id="aboutClose" class="primary">Zamknij</button></div></div></dialog>
+<dialog id="aboutDialog"><div class="dialog-content help-content about-content"><div class="about-brand"><img src="/typenova-128.png" alt="TypeNova"><div><div class="dialog-title">TypeNova</div><span data-pl="Środowisko Markdown" data-en="Markdown workspace">Środowisko Markdown</span></div></div><p data-pl="Szybkie, prywatne środowisko do pisania, porządkowania myśli i budowania bazy wiedzy." data-en="A fast, private workspace for writing, thinking and building knowledge.">Szybkie, prywatne środowisko do pisania, porządkowania myśli i budowania bazy wiedzy.</p><dl><dt data-pl="Autor" data-en="Author">Autor</dt><dd>Paweł Labuda</dd><dt data-pl="Strona internetowa" data-en="Website">Strona internetowa</dt><dd><a href="https://itvix.pl/" target="_blank" rel="noreferrer">itvix.pl</a></dd><dt data-pl="Licencja" data-en="License">Licencja</dt><dd><a href="https://opensource.org/license/mit" target="_blank" rel="noreferrer" data-pl="MIT · oprogramowanie open source" data-en="MIT · open source software">MIT · open source software</a></dd><dt data-pl="Repozytorium" data-en="Repository">Repozytorium</dt><dd><a id="githubRepositoryLink" href="https://github.com/vix95/typenova" target="_blank" rel="noreferrer" data-pl="GitHub (vix95/typenova)" data-en="GitHub (vix95/typenova)">GitHub (vix95/typenova)</a></dd><dt data-pl="Wersja" data-en="Version">Wersja</dt><dd id="appVersion">0.5.86</dd></dl><div class="dialog-actions"><button id="aboutClose" class="primary">Zamknij</button></div></div></dialog>
 <dialog id="appPromptDialog" class="app-prompt-dialog"><form method="dialog" class="dialog-content app-prompt-content"><div id="appPromptTitle" class="dialog-title">TypeNova</div><p id="appPromptMessage" class="app-prompt-message"></p><div class="dialog-actions"><button id="appPromptCancel" type="submit" value="cancel">Anuluj</button><button id="appPromptConfirm" type="submit" value="confirm" class="primary">Potwierdź</button></div></form></dialog>
 <dialog id="newProjectFileDialog" class="new-project-file-dialog"><form id="newProjectFileForm" class="dialog-content new-project-file-content"><div class="dialog-title" data-pl="Nowy plik" data-en="New file">Nowy plik</div><p id="newProjectFileLocation" class="new-project-file-location"></p><label for="newProjectFileName" data-pl="Nazwa pliku" data-en="File name">Nazwa pliku</label><input id="newProjectFileName" name="filename" type="text" value="Untitled.md" maxlength="255" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="newProjectFileError"><p id="newProjectFileError" class="new-project-file-error" role="alert" hidden></p><div class="dialog-actions"><button id="newProjectFileCancel" type="button" data-pl="Anuluj" data-en="Cancel">Anuluj</button><button id="newProjectFileCreate" type="submit" value="create" class="primary" data-pl="Utwórz" data-en="Create">Utwórz</button></div></form></dialog>
 <div id="editorTabContextMenu" class="context-menu editor-tab-context-menu" role="menu" hidden><button type="button" role="menuitem" data-tab-action="keep" data-pl="Zostaw kartę otwartą" data-en="Keep the tab open">Zostaw kartę otwartą</button><button type="button" role="menuitem" data-tab-action="close" data-pl="Zamknij kartę" data-en="Close tab">Zamknij kartę</button><button type="button" role="menuitem" data-tab-action="close-others" data-pl="Zamknij pozostałe karty" data-en="Close other tabs">Zamknij pozostałe karty</button><hr><button type="button" role="menuitem" data-tab-action="split-right" data-pl="Otwórz po prawej" data-en="Open to the right">Otwórz po prawej</button><button type="button" role="menuitem" data-tab-action="split-down" data-pl="Otwórz poniżej" data-en="Open below">Otwórz poniżej</button><button type="button" role="menuitem" data-tab-action="merge-groups" data-pl="Scal grupy w jedną" data-en="Merge the groups into one">Scal grupy w jedną</button><hr><button type="button" role="menuitem" data-tab-action="close-all" data-pl="Zamknij wszystkie karty" data-en="Close all tabs">Zamknij wszystkie karty</button></div><div id="editorContextMenu" class="context-menu" role="menu" hidden><div id="spellMenuSection" class="spell-menu-section" role="group" hidden></div><button data-context="bold">Pogrubienie <kbd>Ctrl+B</kbd></button><button data-context="italic">Kursywa <kbd>Ctrl+I</kbd></button><button data-context="strike">Przekreślenie <kbd>Ctrl+Shift+X</kbd></button><hr><button data-context="h1">Nagłówek H1</button><button data-context="h2">Nagłówek H2</button><button data-context="h3">Nagłówek H3</button><button data-context="h4">Nagłówek H4</button><button data-context="h5">Nagłówek H5</button><button data-context="h6">Nagłówek H6</button><hr><button data-context="code">Kod inline</button><button data-context="fence">Blok kodu</button><button data-context="link">Wstaw link</button><button data-context="quote">Cytat</button><button data-context="list">Lista</button><hr><button data-context="bookmark" data-tooltip="Dodaj lub usuń zakładkę (Ctrl+F2)">Dodaj lub usuń zakładkę <kbd>Ctrl+F2</kbd></button><button data-context="bookmarkNote" data-tooltip="Zakładka: nazwa i notatka…">Zakładka: nazwa i notatka…</button><button data-context="askClaude" data-tooltip="Zapytaj AI… (Ctrl+Shift+A)">Zapytaj AI…</button><button data-context="highlight" data-tooltip="Wyróżnij zaznaczenie (Ctrl+Shift+H)">Wyróżnij zaznaczenie</button><button data-context="highlightNote" data-tooltip="Wyróżnienie: kolor, grupa, notatka…">Wyróżnienie: kolor, grupa, notatka…</button><hr><button data-context="copy">Kopiuj <kbd>Ctrl+C</kbd></button><button data-context="cut">Wytnij <kbd>Ctrl+X</kbd></button><button data-context="paste">Wklej <kbd>Ctrl+V</kbd></button><button data-context="selectAll">Zaznacz wszystko <kbd>Ctrl+A</kbd></button></div><script type="module" src="/src/main.ts"></script></body></html>

@@ -1,14 +1,16 @@
 /** The terminal panel under the editor: the tabs (one per terminal), the screens (one, or several side by side), and everything around them (new, rename, restart, close, split, resize, full screen). */
+import { LOOK_ATTRIBUTES } from "../layout/look";
 import { documentState } from "../documents/document-state";
 import { langText } from "../i18n/language";
 import { view } from "../editor/editor-view";
 import { onProjectRootsChanged } from "../project/project-roots";
+import { onViewModeChanged } from "../app/view-mode";
 import { readPreferenceFlag, readPreferenceNumber, writePreferenceFlag } from "../settings/preferences";
 import { ICONS } from "../ui/icons";
 import { showToast } from "../ui/toast";
 import { openTerminalDialog } from "./terminal-dialog";
 import { installTerminalDrag } from "./terminal-drag";
-import { applySideModeLabels, restoreSideMode, setSideMode, sideModeActive } from "./terminal-side-mode";
+import { restoreSideMode, setSideMode, sideModeActive } from "./terminal-side-mode";
 import { openTerminalHistory } from "./terminal-history";
 import { flushTerminalMemory } from "./terminal-memory";
 import { closeTerminalMenu, openTerminalMenu, type MenuEntry } from "./terminal-menu";
@@ -28,7 +30,7 @@ const byId = <T extends HTMLElement>(id: string): T => document.getElementById(i
 const panel = (): HTMLElement => byId("terminalPanel");
 export const terminalPanelVisible = (): boolean => !panel().hidden;
 
-let height = readPreferenceNumber(HEIGHT_KEY, 280, MIN_HEIGHT, 4000);
+let height = readPreferenceNumber(HEIGHT_KEY, 230, MIN_HEIGHT, 4000);
 let maximized = readPreferenceFlag(MAXIMIZED_KEY, false);
 /** The panel fills the whole window (not remembered: the program always starts in the normal layout). */
 let fullscreen = false;
@@ -64,20 +66,13 @@ function applyLabels(): void {
   byId("terminalTabs").setAttribute("aria-label", langText("Terminale", "Terminals"));
   labelButton("terminalNew", "plus", langText("Nowy terminal (Ctrl+Shift+`)", "New terminal (Ctrl+Shift+`)"));
   labelButton("terminalNewMenu", "chevronDown", langText("Wybierz powłokę nowego terminala", "Choose the shell of a new terminal"));
-  labelButton("terminalMaximize", maximized ? "chevronDown" : "chevronUp", maximized ? langText("Zmniejsz panel terminala", "Make the terminal panel smaller") : langText("Powiększ panel terminala", "Make the terminal panel larger"), maximized);
-  if (sideModeActive()) labelButton("terminalSplit", "splitDown", langText("Podziel: nowy terminal poniżej (Ctrl+Shift+6)", "Split: a new terminal below this one (Ctrl+Shift+6)"));
-  else labelButton("terminalSplit", "splitRight", langText("Podziel: nowy terminal obok (Ctrl+Shift+5)", "Split: a new terminal beside this one (Ctrl+Shift+5)"));
-  labelButton("terminalSideMode", "terminalSide", sideModeActive() ? langText("Wyjdź z trybu terminal + podgląd (wróć do edytora)", "Leave the terminal + preview mode (back to the editor)") : langText("Terminal po lewej, podgląd po prawej (50/50)", "Terminal on the left, preview on the right (50/50)"), sideModeActive());
-  applySideModeLabels();
-  labelButton("terminalHistory", "history", langText("Historia poleceń", "Command history"));
-  labelButton("terminalSplitMenu", "chevronDown", langText("Więcej opcji podziału", "More split options"));
-  labelButton("terminalFullscreen", fullscreen ? "exitFullscreen" : "fullscreen", fullscreen ? langText("Wyjdź z trybu pełnoekranowego (F11)", "Leave full screen (F11)") : langText("Terminal na cały ekran (F11)", "Terminal full screen (F11)"), fullscreen);
+  labelButton("terminalMore", "more", langText("Więcej: podział i układ terminala", "More: splitting and the layout of the terminal"));
+  byId("terminalHistory").dataset.tooltip = langText("Historia poleceń", "Command history");
   labelButton("terminalHide", "close", langText("Ukryj panel terminala (terminale nadal działają)", "Hide the terminal panel (terminals keep running)"));
   labelButton("terminalToggle", "terminal", visible ? langText("Ukryj terminal (Ctrl+`)", "Hide the terminal (Ctrl+`)") : langText("Pokaż terminal (Ctrl+`)", "Show the terminal (Ctrl+`)"), visible);
   const resizer = byId("terminalResizer");
   resizer.setAttribute("aria-label", langText("Zmień wysokość terminala", "Resize the terminal"));
   resizer.dataset.tooltip = langText("Przeciągnij, aby zmienić wysokość terminala", "Drag to resize the terminal");
-  byId("menuViewTerminal").setAttribute("aria-pressed", String(visible));
 }
 
 // ---- Height ----
@@ -256,15 +251,24 @@ function openNewMenu(anchor: HTMLElement): void {
   ], anchor, langText("Nowy terminal", "New terminal"));
 }
 
-/** The split options in one place: split right or down (the focused terminal is split, so a right and then a down split give a grid) and going back to one. */
-function openSplitMenu(anchor: HTMLElement): void {
-  const split = terminalState.panes.length > 1;
+/** Everything about the place and the size of the terminals: splitting (the focused one is split, so a right and then a down split give a grid), the side-by-side layout and the size of the panel. */
+function openMoreMenu(anchor: HTMLElement): void {
+  const side = sideModeActive();
   const entries: MenuEntry[] = [
     { label: langText("Podziel w prawo", "Split right"), icon: "splitRight", hint: "Ctrl+Shift+5", run: () => splitActiveTerminal("columns") },
     { label: langText("Podziel w dół", "Split down"), icon: "splitDown", hint: "Ctrl+Shift+6", run: () => splitActiveTerminal("rows") },
   ];
-  if (split) entries.push({ label: langText("Pokaż tylko aktywny terminal", "Show only the active terminal"), icon: "unsplit", separator: true, run: () => unsplitTerminals() });
-  openTerminalMenu(entries, anchor, langText("Podział terminali", "Split terminals"));
+  if (terminalState.panes.length > 1) entries.push({ label: langText("Pokaż tylko aktywny terminal", "Show only the active terminal"), icon: "unsplit", run: () => unsplitTerminals() });
+  entries.push({ label: side ? langText("Wróć do edytora", "Back to the editor") : langText("Terminal po lewej, podgląd po prawej", "Terminal on the left, preview on the right"), icon: "terminalSide", separator: true, run: toggleSideMode });
+  if (!fullscreen && !side) entries.push({ label: maximized ? langText("Zmniejsz panel", "Make the panel smaller") : langText("Powiększ panel", "Make the panel larger"), icon: maximized ? "chevronDown" : "chevronUp", run: toggleMaximized });
+  entries.push({ label: fullscreen ? langText("Wyjdź z pełnego ekranu", "Leave full screen") : langText("Na cały ekran", "Full screen"), icon: fullscreen ? "exitFullscreen" : "fullscreen", hint: "F11", run: toggleTerminalFullscreen });
+  openTerminalMenu(entries, anchor, langText("Podział i układ terminala", "Splitting and the layout of the terminal"));
+}
+
+function toggleMaximized(): void {
+  maximized = !maximized;
+  writePreferenceFlag(MAXIMIZED_KEY, maximized);
+  applyHeight();
 }
 
 /** Terminal on the left and the preview on the right, or back to the editor. */
@@ -341,16 +345,12 @@ export function initTerminals(): void {
   installTerminalDrag();
   byId("terminalNew").addEventListener("click", newTerminal);
   byId("terminalNewMenu").addEventListener("click", event => openNewMenu(event.currentTarget as HTMLElement));
-  byId("terminalMaximize").addEventListener("click", () => { maximized = !maximized; writePreferenceFlag(MAXIMIZED_KEY, maximized); applyHeight(); applyLabels(); });
+  byId("terminalMore").addEventListener("click", event => openMoreMenu(event.currentTarget as HTMLElement));
   byId("terminalHide").addEventListener("click", () => showTerminalPanel(false));
-  byId("terminalSplit").addEventListener("click", () => splitActiveTerminal(sideModeActive() ? "rows" : "columns"));
   byId("terminalHistory").addEventListener("click", showTerminalHistory);
-  byId("terminalSideMode").addEventListener("click", toggleSideMode);
-  byId("menuViewTerminalSide").addEventListener("click", toggleSideMode);
-  byId("terminalSplitMenu").addEventListener("click", event => openSplitMenu(event.currentTarget as HTMLElement));
-  byId("terminalFullscreen").addEventListener("click", toggleTerminalFullscreen);
+  // A way of working with the document brings the editor back.
+  onViewModeChanged(() => { if (sideModeActive()) toggleSideMode(); });
   byId("terminalToggle").addEventListener("click", toggleTerminalPanel);
-  byId("menuViewTerminal").addEventListener("click", toggleTerminalPanel);
   byId("terminalEmptyNew").addEventListener("click", newTerminal);
   setupResizer();
   setupTabs();
@@ -369,7 +369,7 @@ export function initTerminals(): void {
   document.addEventListener("typenova:language-changed", () => render());
   window.addEventListener("resize", applyHeight);
   window.addEventListener("beforeunload", flushTerminalMemory);
-  new MutationObserver(refreshTerminalThemes).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  new MutationObserver(refreshTerminalThemes).observe(document.documentElement, { attributes: true, attributeFilter: LOOK_ATTRIBUTES });
   onTerminalsChanged(render);
   onProjectRootsChanged(loadTerminalsOfRoots);
   loadTerminalsOfRoots(documentState.projectRoots);

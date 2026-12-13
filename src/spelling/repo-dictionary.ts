@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { documentState } from "../documents/document-state";
 import { parentPath } from "../filesystem/project-tree-operations";
 import { gitRepoRoot } from "../git-ui/git-api";
-import { repositoryInUse } from "../git-ui/git-sync-dialog";
+import { repositoryInUse } from "../git-ui/repository-in-use";
 import { mergeDictionaries, parseRepoDictionary, serializeRepoDictionary, wordsNotIn } from "./repo-dictionary-model";
 import { personalWords, repositoryDictionaryAuto, setRepositoryWords, SPELL_WORD_ADDED_EVENT } from "./spell-settings";
 

@@ -3,8 +3,8 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { langText } from "../i18n/language";
 import { $ } from "./dom";
 
-const MAXIMIZE = '<rect x="5.5" y="5.5" width="13" height="13" rx="1.5"/>';
-const RESTORE = '<rect x="4.5" y="8" width="11.5" height="11.5" rx="1.5"/><path d="M8 8V6A1.5 1.5 0 0 1 9.5 4.5H18A1.5 1.5 0 0 1 19.5 6v8.5A1.5 1.5 0 0 1 18 16h-2"/>';
+const MAXIMIZE = '<rect x="3.5" y="3.5" width="9" height="9"/>';
+const RESTORE = '<rect x="3" y="5.5" width="7.5" height="7.5"/><path d="M5.5 5.5V3H13v7.5h-2.5"/>';
 
 const inProgram = (): boolean => "__TAURI_INTERNALS__" in window;
 
@@ -57,7 +57,7 @@ function keepBarWorkingBehindDialogs(): void {
   }, true);
 }
 
-export function installWindowControls(): void {
+export function initWindowControls(): void {
   labels();
   document.addEventListener("typenova:language-changed", labels);
   // Outside the program (the page in a browser while developing) there is no window to control.

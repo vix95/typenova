@@ -81,12 +81,10 @@ test("the status line comes back after the check at the start and after a check 
   const app = await startApp();
   try {
     await app.ready();
-    await app.waitFor(`!!document.getElementById('statusText').innerText`, { what: "the status line to be shown" });
-    const before = await app.text("#statusText");
     const checking = `/Checking for updates|Sprawdzanie aktualizacji/.test(document.getElementById('statusText').textContent)`;
     await app.waitFor(checking, { timeout: 15000, what: "the check at the start to show itself" });
     await app.waitFor(`!(${checking})`, { timeout: 30000, what: "the check at the start to end" });
-    assert.equal(await app.text("#statusText"), before, "the line shows again what it showed before");
+    assert.equal(await app.text("#statusText"), "", "the line is empty again");
     await app.evaluate(`document.getElementById('statusText').textContent = 'Opened: note.md'`);
     await app.click("#menuCheckUpdates");
     await app.waitFor(checking, { timeout: 5000, what: "the check from the menu" });

@@ -5,7 +5,6 @@ import { button, el } from "../editor/bookmark-browser";
 import { view } from "../editor/editor-view";
 import { basename } from "../filesystem/path-utils";
 import { langText } from "../i18n/language";
-import { applyWidths, layoutState } from "../layout/layout";
 import { readPreferenceFlag, readPreferenceNumber, writePreferenceFlag } from "../settings/preferences";
 import { ICONS } from "../ui/icons";
 import { showToast } from "../ui/toast";
@@ -26,7 +25,8 @@ const WIDTH_KEY = "typenova.ai.width";
 const PROJECT_KEY = "typenova.ai.project";
 const MIN_WIDTH = 280;
 const MAX_WIDTH = 720;
-const SPLITTER_WIDTH = 5;
+/** The gap between the page and the pane, which is the divider. */
+const SPLITTER_WIDTH = 8;
 
 const turns: ChatTurn[] = [];
 let controller: AbortController | null = null;
@@ -56,13 +56,8 @@ function applyPane(open: boolean): void {
   pane().hidden = !open;
   $("aiSplitter").hidden = !open;
   if (open) pane().style.width = `${paneWidth()}px`;
-  layoutState.reservedRight = open ? paneWidth() + SPLITTER_WIDTH : 0;
   const toggle = $("toggleAi");
   toggle.setAttribute("aria-pressed", String(open));
-  toggle.classList.toggle("selected", open);
-  // The same two classes as the Preview button, so the active state looks the same.
-  toggle.classList.toggle("primary", open);
-  applyWidths();
   view.requestMeasure();
   if (open) { refreshLabels(); input().focus(); }
 }
@@ -229,7 +224,10 @@ function refreshSetup(): void {
   $("aiSetupText").textContent = setupHint(readProvider(), providerReadiness(readProvider()));
   $("aiOpenSettings").querySelector("span")!.textContent = langText("Opcje asystenta…", "Assistant options…");
   $("aiSend").toggleAttribute("disabled", missing);
-  for (const id of ["aiSummarizeFolder", "aiFindContradictions"]) $(id).toggleAttribute("disabled", missing);
+  // Without a key there is nothing to ask with: only the way to the options is shown.
+  $("aiForm").hidden = missing;
+  $("aiMessages").hidden = missing && !turns.length;
+  $("aiQuick").hidden = missing || turns.length > 0;
 }
 
 function labelButton(id: string, label: string): void {
@@ -259,15 +257,14 @@ function labelChip(id: string, label: string, on: boolean): void {
 /** All the texts of the pane in the interface language (called when it opens, when the language changes and when settings change). */
 function refreshLabels(): void {
   const name = aiName();
-  // The title and the top-bar button do not depend on the provider; the provider and model are shown in the chooser and in the texts.
-  const title = langText("Czat AI", "AI Chat");
+  const title = useProject ? langText("Pytania o projekt", "Questions about the project") : langText("Pytania o ten dokument", "Questions about this document");
   $("aiPaneTitle").textContent = title;
-  $("toggleAi").querySelector("span")!.textContent = title;
+
   labelButton("aiNewChat", langText("Nowa rozmowa", "New conversation"));
   labelButton("aiPaneClose", langText("Zamknij czat", "Close the chat"));
   labelButton("toggleAi", paneOpen ? langText("Ukryj czat AI (Ctrl+Shift+M)", "Hide the AI chat (Ctrl+Shift+M)") : langText("Pokaż czat AI (Ctrl+Shift+M)", "Show the AI chat (Ctrl+Shift+M)"));
   const selection = selectedText().length;
-  $("aiContextLabel").textContent = langText(`Wyślij do ${name}:`, `Send to ${name}:`);
+  $("aiContextLabel").textContent = langText("Wyślij też:", "Send along:");
   $("aiContextRow").setAttribute("aria-label", langText(`Co wysłać do ${name}`, `What to send to ${name}`));
   $("aiContextList").setAttribute("aria-label", langText("Wysyłany kontekst", "Context that is sent"));
   labelChip("aiUseDocument", langText("Dokument", "Document"), useDocument);
@@ -278,10 +275,10 @@ function refreshLabels(): void {
     : langText("Notatki z projektu nie są wysyłane. Kliknij, aby przy każdym pytaniu wysyłać pasujące fragmenty; odpowiedź cytuje sekcje.", "No notes from the project are sent. Click to send the matching passages with every question; the answer cites the sections.");
   labelQuick("aiSummarizeFolder", langText("Podsumuj folder", "Summarize folder"), langText(`Podsumuj folder otwartej notatki (jego notatki są wysyłane do ${name})`, `Summarize the folder of the open note (its notes are sent to ${name})`));
   labelQuick("aiFindContradictions", langText("Znajdź sprzeczności", "Find contradictions"), langText(`Znajdź sprzeczności w folderze otwartej notatki (jego notatki są wysyłane do ${name})`, `Find contradictions in the folder of the open note (its notes are sent to ${name})`));
-  input().placeholder = langText(`Napisz do ${name}… (Enter wysyła, Shift+Enter nowy wiersz)`, `Message ${name}… (Enter sends, Shift+Enter for a new line)`);
+  input().placeholder = langText("Zapytaj…", "Ask…");
   input().setAttribute("aria-label", langText(`Wiadomość do ${name}`, `Message to ${name}`));
   const sendLabel = langText("Wyślij", "Send");
-  $("aiSend").querySelector("span")!.textContent = sendLabel; labelButton("aiSend", sendLabel);
+  $("aiSend").querySelector("span")!.textContent = sendLabel; labelButton("aiSend", langText(`Wyślij do ${name} (Enter; nowy wiersz: Shift+Enter)`, `Send to ${name} (Enter; a new line: Shift+Enter)`));
   const stopLabel = langText("Zatrzymaj", "Stop");
   $("aiStop").querySelector("span")!.textContent = stopLabel; labelButton("aiStop", stopLabel);
   const modelLabel = langText(`Model ${name}`, `${name} model`);
@@ -292,10 +289,10 @@ function refreshLabels(): void {
   refreshSetup();
 }
 
-/** The list of what would be sent now (the document with its path, the selection with its section), above the message field. */
+/** The passage that would be sent now, with its section, above the message field (that the document is sent is said by its button). */
 function renderLiveContext(): void {
   const list = $("aiContextList");
-  renderContext(list, captureContext(useDocument, useSelection));
+  renderContext(list, captureContext(useDocument, useSelection), { withDocument: false });
   list.hidden = list.childElementCount === 0;
 }
 

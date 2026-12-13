@@ -2,6 +2,8 @@
 
 /** The folder of a repository with its dictionary (`.typenova/dictionary.txt`). */
 export const OWN_FOLDER = ".typenova";
+/** Where Git keeps the versions: nothing in it is meant to be opened by hand. */
+const HISTORY_FOLDER = ".git";
 /** The project config file in the root of a project folder (its terminals and its alias). */
 export const PROJECT_CONFIG_NAME = "typenova.config.json";
 /**
@@ -23,7 +25,7 @@ const key = (name: string): string => name.toLowerCase();
  */
 export function isOwnEntry(entry: ListedEntry, siblingFiles: ReadonlySet<string>): boolean {
   const name = key(entry.name);
-  if (entry.isDirectory) return name === OWN_FOLDER;
+  if (entry.isDirectory) return name === OWN_FOLDER || name === HISTORY_FOLDER;
   if (name === PROJECT_CONFIG_NAME) return true;
   return COMPANION_SUFFIXES.some(suffix => {
     if (!name.endsWith(suffix)) return false;

@@ -50,7 +50,8 @@ export function isGraphColorMode(value: unknown): value is GraphColorMode {
 
 /** Whether a colour (`#rrggbb`) is light, to choose the colours of a light theme. */
 export function isLightColor(hex: string): boolean {
-  const match = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim());
+  const full = hex.trim().replace(/^#?([0-9a-f])([0-9a-f])([0-9a-f])$/i, "#$1$1$2$2$3$3");
+  const match = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(full);
   if (!match) return false;
   const [r, g, b] = match.slice(1).map(part => parseInt(part, 16) / 255);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5;

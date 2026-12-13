@@ -32,7 +32,7 @@ const runOf = (selector, index = 0) => `document.querySelectorAll('${selector}')
 async function open(app) {
   await app.ready();
   await openNote(app, "steps.md", "Steps");
-  await app.evaluate(`document.getElementById('toggleWriter').click()`);
+  await app.evaluate(`document.getElementById('modeWrite').click()`);
   await app.evaluate(`(() => { const v = ${view}; v.dispatch({ selection: { anchor: v.state.doc.length } }); })()`);
   await app.waitFor(`document.querySelectorAll('${TOP}').length === 1 && document.querySelectorAll('${NESTED}').length === 2`, { what: "the drawn code blocks" });
 }

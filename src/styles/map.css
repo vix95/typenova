@@ -1,0 +1,90 @@
+/* The pages in the place of the document (src/app/pages.ts). */
+body.page-mode .layout { position: absolute; inset: 0 8px 0 0; visibility: hidden; }
+
+/* The map of links: it takes the place of the document, with one quiet bar on top. The structure of its parts (panels, splitters, narrow windows) is in graph.css. */
+#brainView.graph-workspace { position: relative; inset: auto; z-index: 1; flex: 1 1 auto; border: 0; border-radius: 8px; background: var(--page); color: var(--ink); }
+#brainView .brain-toolbar { flex-wrap: nowrap; gap: 4px; min-height: 48px; padding: 8px 8px 4px 16px; border: 0; background: none; }
+#brainView .brain-toolbar button { min-width: 0; height: 30px; min-height: 0; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--soft); font-size: 13.5px; }
+#brainView .brain-toolbar button:is(:hover, [aria-expanded="true"]) { background: var(--hover); color: var(--ink); }
+#brainView .brain-toolbar button.icon-button { flex: 0 0 32px; width: 32px; padding: 0; }
+#brainView .brain-toolbar .mode-switch { margin: 0 auto 0 4px; padding: 0; border: 0; background: none; }
+#brainView .brain-toolbar .mode-switch button { box-shadow: none; transform: none; }
+#brainView .brain-toolbar .mode-switch button:hover { background: none; }
+#brainView .brain-toolbar .mode-switch button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+#brainView .brain-search-form { flex: 0 1 240px; max-width: none; }
+#brainView .brain-filter-wrap { height: 32px; border: 1px solid var(--line); border-radius: 7px; background: var(--page); }
+#brainView .brain-filter-wrap:focus-within { border-color: var(--ink); outline: none; box-shadow: none; }
+#brainView .brain-filter-wrap input { font-size: 13.5px; }
+#brainView .brain-graph-controls { display: flex; gap: 0; padding: 0; border: 0; background: none; }
+#brainView .brain-toolbar .brain-more-menu button { width: 100%; height: 29px; padding: 0 8px; color: var(--ink); }
+#brainView .tree-view-mode .only-map { display: none; }
+.brain-workspace-content, .brain-graph-column, .brain-graph, .brain-tree { background: var(--page) !important; }
+#brainView .brain-legend { gap: 18px; min-height: 0; padding: 8px 18px 14px; border: 0; background: none; color: var(--soft); font-size: 12.5px; }
+#brainView .brain-status { position: absolute; right: 18px; bottom: 14px; max-width: 50%; overflow: hidden; color: var(--soft); font-size: 12.5px; text-align: right; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.brain-legend .brain-edge-swatch { border-color: var(--soft); background: none; }
+.brain-legend .brain-edge-swatch.tree { opacity: .4; }
+
+/* The panels beside it. */
+#brainView :is(.brain-filter-panel, .brain-related-panel, .brain-preview) { border-color: var(--line); background: var(--page); font-size: 13.5px; }
+#brainView :is(.brain-filter-panel-header, .brain-related-panel-header, .brain-preview-head) { align-items: center; padding: 10px 12px; border: 0; background: none; }
+#brainView :is(.brain-filter-panel-title, .brain-related-panel-title, .brain-preview-title) strong { font-size: 13.5px; font-weight: 600; }
+#brainView :is(.brain-filter-panel-title, .brain-related-panel-title, .brain-preview-title, .brain-filter-panel-summary) span { color: var(--soft); font-size: 12.5px; }
+#brainView .brain-filter-panel-title span { display: none; }
+#brainView .brain-filter-panel-summary strong { color: var(--soft); font-size: 12.5px; font-weight: 400; }
+#brainView .brain-filter-panel-actions { border: 0; }
+#brainView :is(.brain-filter-panel-actions, .brain-preview-actions) button { min-height: 28px; padding: 0 9px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--ink); font-size: 12.5px; font-weight: 400; }
+#brainView :is(.brain-filter-panel-actions, .brain-preview-actions) button:hover { border-color: var(--soft); background: var(--hover); filter: none; }
+#brainView :is(.brain-filter-panel-close, .brain-related-panel-close) { border: 0; background: none; color: var(--soft); }
+#brainView :is(.brain-filter-panel-close, .brain-related-panel-close):hover { background: var(--hover); color: var(--ink); }
+
+/* The small picture of the whole map. */
+#brainView .brain-tree-minimap, #brainView .brain-flat-minimap { border: 1px solid var(--line); border-radius: 8px; background: var(--page); box-shadow: none; }
+#brainView .brain-tree-minimap-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#brainView .brain-tree-minimap-plot { border: 0; background: none; }
+#brainView .brain-tree-minimap-viewport { border: 1px solid var(--soft); background: color-mix(in srgb, var(--soft) 10%, transparent); box-shadow: none; }
+#brainView .brain-tree-zoom-button { border: 1px solid var(--line); border-radius: 6px; background: var(--page); color: var(--soft); box-shadow: none; }
+
+@media (max-width: 760px) {
+  #brainView .brain-search-form { flex: 1 1 90px; }
+  #brainView .brain-graph-controls { display: none; }
+}
+
+#brainView .brain-flat-minimap.is-idle { visibility: hidden; }
+
+/* The tree of sections: plain cards, the chosen one carries the marker. */
+#brainView .tree-view-mode .brain-graph-controls { display: none; }
+.brain-tree-node .brain-tree-node-card { justify-content: center; padding: 8px 40px 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); box-shadow: none; }
+.brain-tree-node :is(.brain-tree-node-card:hover, .brain-tree-node-card:focus-visible), .brain-tree-node:is(.is-hovered, .is-related-hover) .brain-tree-node-card { border-color: var(--soft); background: var(--page); }
+.brain-tree-node.is-selected .brain-tree-node-card { border-color: var(--ink); background: var(--mark); color: var(--markink); box-shadow: none; }
+.brain-tree-node.is-selected :is(.brain-tree-node-title, .brain-tree-node-meta) { color: var(--markink); }
+.brain-tree-node-level { display: none; }
+.brain-tree-node-title { margin: 0; font-size: 13.5px; font-weight: 500; }
+.brain-tree-node-meta { margin: 4px 0 0; font-size: 12px; }
+.brain-tree-node-expander { border: 0; border-radius: 6px; background: none; color: var(--soft); }
+.brain-tree-node-expander:hover { background: var(--hover); color: var(--ink); }
+#brainView .brain-tree-zoom-controls { right: 12px; bottom: 40px; gap: 0; padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; }
+#brainView .brain-tree-zoom-button { border: 0; }
+#brainView .brain-files-button.is-active { background: var(--hover); color: var(--ink); box-shadow: none; transform: none; }
+#brainView .brain-filter-tree { font-size: 13px; }
+
+/* The filters: the same sizes as the lists in the side panel. */
+#brainView .brain-filter-panel { background: var(--page); }
+#brainView :is(.brain-filter-panel-title strong, .brain-filter-name, .brain-filter-panel-summary strong) { font-size: 13.5px; }
+#brainView :is(.brain-filter-panel-title span, .brain-filter-panel-summary span, .brain-filter-count) { font-size: 12.5px; }
+#brainView .brain-filter-panel-header { border-bottom: 0; }
+#brainView .brain-filter-panel .brain-filter-panel-summary strong { color: var(--soft); font-size: 12.5px; font-weight: 400; }
+#brainView .brain-filter-panel-actions { border-bottom: 0; }
+#brainView :is(.brain-filter-panel-actions button, .brain-filter-panel-close) { border-color: var(--line); background: none; font-size: 13px; }
+#brainView :is(.brain-filter-panel-actions button, .brain-filter-panel-close):hover { border-color: var(--line); background: var(--hover); }
+#brainView .brain-filter-panel-close { border-color: transparent; }
+
+/* The sections related to the chosen one. */
+#brainView .brain-related-panel { background: var(--page); }
+#brainView .brain-related-panel-header { border-bottom: 0; background: none; }
+#brainView :is(.brain-related-panel-title strong, .brain-related-item-title) { font-size: 13.5px; }
+#brainView .brain-related-item { gap: 0; min-height: 0; padding: 6px 8px; border: 0; border-radius: 6px; }
+#brainView .brain-related-item-title { font-weight: 500; }
+#brainView :is(.brain-related-panel-title span, .brain-related-item-meta, .brain-related-item-relation, .brain-related-empty, .brain-related-overflow) { font-size: 12.5px; }
+#brainView .brain-related-item-relation { padding: 0; border: 0; background: none; }
+#brainView .brain-related-panel-close { border-color: transparent; background: none; }
+#brainView .brain-status { background: var(--page); }

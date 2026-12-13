@@ -67,7 +67,7 @@ test("open folders and folded sections of the table of contents come back after 
     await waitForTreeFile(app, "inner.md");
     await clickTree(app, "doc.md");
     await app.waitFor(`document.querySelector('.cm-content')?.innerText.startsWith('# Top')`, { what: "doc.md" });
-    await app.click("#sidebarOutlineTab");
+    await app.click("#sidebarDocumentTab");
     await app.waitFor(`document.querySelectorAll('#outline .outline-fold:not([disabled])').length >= 2`, { what: "the outline with foldable sections" });
     await app.evaluate(`document.querySelectorAll('#outline .outline-fold:not([disabled])')[1].click()`);   // fold "One"
     await app.sleep(500);
@@ -80,7 +80,7 @@ test("open folders and folded sections of the table of contents come back after 
     await waitForTreeFile(app, "inner.md");
     await clickTree(app, "doc.md");
     await app.waitFor(`document.querySelector('.cm-content')?.innerText.startsWith('# Top')`, { what: "doc.md again" });
-    await app.click("#sidebarOutlineTab");
+    await app.click("#sidebarDocumentTab");
     await app.waitFor(`document.querySelectorAll('#outline .outline-row').length > 0`, { what: "the outline" });
     const folded = await app.evaluate(`document.querySelectorAll('#outline .outline-fold.expanded').length`);
     const rows = await app.evaluate(`[...document.querySelectorAll('#outline .outline-item')].map(i => i.textContent).join('|')`);

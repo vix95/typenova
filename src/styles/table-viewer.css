@@ -1,23 +1,14 @@
 /* A table of the preview at full size (src/preview/table-viewer.ts): the icon beside a table and the window that shows it. */
-/* The icon sits in a line of its own above the right end of the table, so it never covers a cell. */
-.table-frame { display: flex; flex-direction: column; margin: 0 0 1rem; }
-/* A long table scrolls inside its own box, so its horizontal scrollbar is in view and not below the last row; the header row stays on top. */
-.table-frame > table { margin: 0; max-height: min(calc(100vh - 260px), 760px); overflow: auto; }
-/* Separate borders: with collapsed ones the rows scrolling under the header showed above it. Each cell draws its right and bottom edge, the first column and the header the rest. */
+/* The frame scrolls, so the horizontal scrollbar of a long table is in view and not below the last row; the header row stays on top. The button shows in the corner while the pointer or the keyboard is in the table. */
+.table-frame { position: relative; display: flex; flex-direction: column; max-height: min(calc(100vh - 260px), 760px); margin: 0 0 1rem; overflow: auto; }
+.table-frame > table { flex: none; margin: 0; }
 .table-frame > table, .table-viewer-body .table-viewer-table { border-collapse: separate; border-spacing: 0; }
-.table-frame > table th, .table-frame > table td { border-width: 0 1px 1px 0; }
-.table-frame > table tr > :first-child { border-left-width: 1px; }
-.table-frame > table thead th { position: sticky; top: 0; z-index: 1; border-top-width: 1px; }
-.table-frame > table::-webkit-scrollbar, .table-viewer-body::-webkit-scrollbar { width: 12px; height: 12px; }
-.table-frame > table::-webkit-scrollbar-track, .table-viewer-body::-webkit-scrollbar-track { background: color-mix(in srgb, var(--ui-panel2) 70%, transparent); }
-.table-frame > table::-webkit-scrollbar-thumb, .table-viewer-body::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ui-muted) 55%, var(--ui-panel)); border: 3px solid var(--ui-panel2); border-radius: 8px; }
-.table-frame > table::-webkit-scrollbar-thumb:hover, .table-viewer-body::-webkit-scrollbar-thumb:hover { background: var(--ui-accent); }
-.table-expand { align-self: flex-end; margin: 0 0 4px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-panel); color: var(--ui-muted); opacity: .7; cursor: pointer; transition: opacity .12s ease, color .12s ease, background-color .12s ease; }
-.table-expand .ui-icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.table-frame:hover .table-expand, .table-expand:focus-visible { opacity: 1; }
-.table-expand:hover { background: var(--ui-hover); color: var(--ui-text); }
-.table-expand:focus-visible { outline: 2px solid var(--ui-focus-ring, var(--ui-accent)); outline-offset: 1px; }
-html[data-theme="contrast"] .table-expand { opacity: 1; border-width: 2px; color: var(--ui-text); }
+.table-frame > table thead th { position: sticky; top: 0; z-index: 1; background: var(--page); }
+.table-expand { position: sticky; z-index: 2; top: 2px; right: 0; display: grid; align-self: flex-end; place-items: center; width: 28px; height: 28px; margin: 0 0 -28px; padding: 0; border-radius: 6px; background: var(--page); color: var(--soft); opacity: 0; }
+.table-expand .ui-icon { width: 14px; height: 14px; }
+.table-frame:is(:hover, :focus-within) .table-expand { opacity: 1; }
+.table-expand:hover { background: var(--hover); color: var(--ink); }
+.table-expand:focus-visible { outline-offset: -2px; }
 
 /* Placed by its edges, not by 100vw: a scrollbar of the page would make that wider than the window. */
 dialog.table-viewer { position: fixed; inset: 16px; width: auto; height: auto; margin: 0; max-width: none; max-height: none; padding: 0; overflow: hidden; border-radius: 12px; }

@@ -1,225 +1,275 @@
-/** The Git view of the left panel: the branch in use (with a chooser to switch or create one), what changed split into staged and not staged, stage and unstage for a file or all, the commit message with Commit, and Push. The same repository as the margin markers: the one the open document belongs to. */
+/** The view of the changes: what changed since the last version, a description, and one button that saves a version of the chosen files and sends it. Below it the last versions. The repository is the one the open document belongs to. */
 import { $ } from "../app/dom";
-import { setSidebarTab, showSidebar } from "../app/sidebar";
+import { openSidebarTab } from "../app/sidebar";
+import { documentState } from "../documents/document-state";
 import { showFileTab } from "../documents/file-navigation";
+import { saveDocument } from "../documents/save-document";
 import { button, el } from "../editor/bookmark-browser";
-import { basename } from "../filesystem/path-utils";
 import { langText } from "../i18n/language";
-import { outlineState } from "../outline/outline";
-import { refreshProjectTree } from "../project/project-tree-sync";
 import { appAlert } from "../ui/dialogs";
-import { ICONS } from "../ui/icons";
-import { askForName } from "../ui/name-dialog";
 import { showToast } from "../ui/toast";
-import { gitCommitStaged, gitOverview, gitPush, gitStage, gitSwitch, gitUnstage, gitWorkState, type GitFileState, type GitOverview, type GitWorkState } from "./git-api";
-import { reloadOpenDocumentsInside, unsavedDocumentsInside } from "./git-documents";
+import { gitCommitStaged, gitLog, gitOverview, gitPush, gitStage, gitUnstage, gitWorkState, type GitCommit, type GitFileState, type GitOverview, type GitWorkState } from "./git-api";
+import { branchChooser } from "./git-branch-chooser";
+import { insideRepo, unsavedDocumentsInside } from "./git-documents";
+import { relativeTime } from "./git-graph";
+import { openGitHistory } from "./git-history";
 import { defaultCommitMessage } from "./git-sync-model";
-import { repositoryInUse } from "./git-sync-dialog";
+import { repositoryInUse } from "./repository-in-use";
+import { writeFileName } from "../ui/quiet-name";
 
-interface PanelState { repo: string | null; work: GitWorkState | null; overview: GitOverview | null; chooserOpen: boolean; filter: string; edited: boolean; busy: boolean }
-const state: PanelState = { repo: null, work: null, overview: null, chooserOpen: false, filter: "", edited: false, busy: false };
+const VERSIONS_SHOWN = 6;
+
+interface PanelState {
+  repo: string | null;
+  work: GitWorkState | null;
+  overview: GitOverview | null;
+  versions: readonly GitCommit[];
+  /** The files that stay out of the next version; everything else that changed goes in. */
+  left: Set<string>;
+  description: string;
+  choosing: boolean;
+  busy: boolean;
+}
+const state: PanelState = { repo: null, work: null, overview: null, versions: [], left: new Set(), description: "", choosing: false, busy: false };
+let asked = 0;
 
 const host = (): HTMLElement => $("gitViewHost");
-const STATUS_TEXT: Record<string, [string, string]> = {
-  A: ["Nowy", "Added"], M: ["Zmieniony", "Modified"], D: ["Usunięty", "Deleted"], R: ["Zmieniona nazwa", "Renamed"], C: ["Skopiowany", "Copied"], T: ["Zmieniony typ", "Type changed"], "?": ["Nowy, jeszcze nieśledzony", "New, not tracked yet"],
-};
-const statusText = (code: string): string => { const pair = STATUS_TEXT[code]; return pair ? langText(pair[0], pair[1]) : code; };
+const visible = (): boolean => !$("gitView").hidden;
+const chosenFiles = (): GitFileState[] => (state.work?.files ?? []).filter(file => !state.left.has(file.path));
 
-const stagedFiles = (): GitFileState[] => (state.work?.files ?? []).filter(file => file.index && !file.conflicted);
-const changedFiles = (): GitFileState[] => (state.work?.files ?? []).filter(file => file.worktree || file.conflicted);
+/** Something in the repository changed: every part of the interface that shows it reads it again. */
+const announceChange = (): void => { document.dispatchEvent(new CustomEvent("typenova:git-changed")); };
 
 /** Runs an action on the repository: the buttons are off meanwhile, and a failure is shown with what git said. */
 async function run(action: () => Promise<void>): Promise<void> {
   if (state.busy) return;
-  state.busy = true; render();
-  try { await action(); } catch (error) { void appAlert(String(error)); } finally { state.busy = false; }
+  state.busy = true;
+  render();
+  try { await action(); } catch (error) { void appAlert(String(error)); } finally { state.busy = false; render(); }
   announceChange();
 }
-/** Something in the repository changed: every part of the interface that shows it reads it again. */
-function announceChange(): void { document.dispatchEvent(new CustomEvent("typenova:git-changed")); }
 
 export async function loadGitPanel(): Promise<void> {
+  const mine = ++asked;
   const repo = await repositoryInUse().catch(() => null);
-  state.repo = repo;
-  state.work = null; state.overview = null;
+  let work: GitWorkState | null = null, overview: GitOverview | null = null, versions: GitCommit[] = [];
   if (repo) {
-    try { [state.work, state.overview] = await Promise.all([gitWorkState(repo), gitOverview(repo)]); } catch (error) { void appAlert(String(error)); }
+    try {
+      [work, overview] = await Promise.all([gitWorkState(repo), gitOverview(repo)]);
+      if (work.hasCommits) versions = await gitLog(repo, "HEAD", 0, VERSIONS_SHOWN);
+    } catch (error) { if (mine === asked) void appAlert(String(error)); }
   }
+  // Another document was shown while git answered: its own answer is on the way.
+  if (mine !== asked) return;
+  if (repo !== state.repo) Object.assign(state, { left: new Set(), description: "", choosing: false });
+  Object.assign(state, { repo, work, overview, versions });
   render();
 }
 
-function fileRow(file: GitFileState, staged: boolean): HTMLElement {
-  const code = file.conflicted ? "!" : staged ? file.index : file.worktree;
-  const row = el("li", `git-file git-file-${code === "?" ? "a" : code.toLowerCase()}`);
-  const badge = el("span", "git-file-status", code);
-  badge.title = file.conflicted ? langText("Konflikt", "Conflict") : statusText(code);
-  const slash = file.path.lastIndexOf("/");
-  const name = el("button", "git-file-name");
-  name.type = "button";
-  name.append(el("span", "git-file-base", file.path.slice(slash + 1)), el("span", "git-file-dir", slash > 0 ? file.path.slice(0, slash) : ""));
-  name.dataset.tooltip = file.oldPath ? `${file.oldPath} → ${file.path}` : file.path;
-  if (code !== "D") name.addEventListener("click", () => { if (state.repo) void showFileTab(`${state.repo.replace(/[\\/]+$/, "")}/${file.path}`); }); else name.disabled = true;
-  const action = button("git-file-action", staged ? "minus" : "plus", staged ? langText("Cofnij z zatwierdzenia (unstage)", "Unstage") : langText("Dodaj do zatwierdzenia (stage)", "Stage"), () => {
-    if (state.repo) void run(async () => { await (staged ? gitUnstage(state.repo!, [file.path]) : gitStage(state.repo!, [file.path])); });
+// ---- Saving a version
+
+/** What the version would be called when it is not described. */
+function proposedDescription(): string {
+  return defaultCommitMessage(chosenFiles().map(file => {
+    const code = file.index || file.worktree;
+    return { status: code === "?" || code === "C" ? "A" : ["A", "D", "R"].includes(code) ? code : "M", path: file.path };
+  }));
+}
+
+/** Makes the index hold exactly the chosen files: the others are only taken out of it, their text on disk stays. */
+async function stageChosen(repo: string, work: GitWorkState): Promise<void> {
+  const out = work.files.filter(file => state.left.has(file.path) && file.index).flatMap(file => (file.oldPath ? [file.oldPath, file.path] : [file.path]));
+  if (out.length) await gitUnstage(repo, out);
+  const add = chosenFiles().filter(file => file.worktree).map(file => file.path);
+  if (add.length) await gitStage(repo, add);
+}
+
+async function send(repo: string, saved: string): Promise<void> {
+  const result = await gitPush(repo);
+  if (result.pushed) { showToast(saved ? langText(`Zapisano wersję i wysłano do ${result.target}.`, `Version saved and sent to ${result.target}.`) : langText(`Wysłano do ${result.target}.`, `Sent to ${result.target}.`)); return; }
+  const kept = saved ? langText("Wersja jest zapisana na tym komputerze, ale nie udało się jej wysłać:", "The version is saved on this computer, but it could not be sent:") : langText("Nie udało się wysłać:", "Could not send:");
+  void appAlert(`${kept}\n\n${result.error ?? ""}`);
+}
+
+async function saveVersion(): Promise<void> {
+  const { repo, work } = state;
+  if (!repo || !work) return;
+  await run(async () => {
+    if (!chosenFiles().length) { await send(repo, ""); return; }
+    const message = state.description.trim() || proposedDescription();
+    // What was typed in the document in use is part of the version: it is written to its file first.
+    if (documentState.dirty && documentState.currentPath && insideRepo(repo, documentState.currentPath)) await saveDocument();
+    await stageChosen(repo, work);
+    const saved = await gitCommitStaged(repo, message);
+    state.description = "";
+    state.left.clear();
+    if (work.upstream || work.remote) await send(repo, saved.commit);
+    else showToast(langText("Zapisano wersję na tym komputerze.", "Version saved on this computer."));
   });
-  action.disabled = state.busy;
-  row.append(badge, name, action);
+}
+
+function saveButton(work: GitWorkState): HTMLButtonElement {
+  const canSend = !!(work.upstream || work.remote), chosen = chosenFiles().length;
+  const waiting = canSend && work.hasCommits && (!work.upstream || work.ahead > 0);
+  const label = state.busy ? langText("Chwileczkę…", "One moment…")
+    : !work.files.length && waiting ? (work.upstream ? langText("Wyślij zapisane wersje", "Send the saved versions") : langText("Wyślij tę gałąź", "Send this branch"))
+    : canSend ? langText("Zapisz wersję i wyślij", "Save a version and send it") : langText("Zapisz wersję", "Save a version");
+  const control = el("button", "primary git-save", label);
+  control.type = "button";
+  control.disabled = state.busy || !!work.blocked || !(chosen || (!work.files.length && waiting));
+  control.dataset.tooltip = canSend
+    ? langText(`Zapisuje zaznaczone pliki jako wersję i wysyła ją do ${work.upstream ?? work.remote} (commit i push)`, `Saves the ticked files as a version and sends it to ${work.upstream ?? work.remote} (commit and push)`)
+    : langText("Zapisuje zaznaczone pliki jako wersję na tym komputerze (commit). Repozytorium nie ma adresu do wysyłania.", "Saves the ticked files as a version on this computer (commit). The repository has no address to send to.");
+  control.addEventListener("click", () => void saveVersion());
+  return control;
+}
+
+function descriptionField(): HTMLElement {
+  const field = el("textarea", "git-description");
+  field.rows = 2;
+  field.value = state.description;
+  field.disabled = state.busy;
+  field.placeholder = langText("Co się zmieniło?", "What changed?");
+  field.setAttribute("aria-label", field.placeholder);
+  const proposed = proposedDescription();
+  if (proposed) field.dataset.tooltip = langText(`Bez opisu wersja nazwie się: ${proposed}`, `Without a description the version is called: ${proposed}`);
+  field.addEventListener("input", () => { state.description = field.value; });
+  field.addEventListener("keydown", event => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void saveVersion(); } });
+  return field;
+}
+
+// ---- The changed files
+
+/** What happened to a file, in a word or as the number of lines. */
+function changeNote(file: GitFileState): string {
+  const code = file.worktree === "?" ? "A" : file.index || file.worktree;
+  if (file.conflicted) return langText("konflikt", "conflict");
+  if (code === "A" || code === "C") return langText("nowy", "new");
+  if (code === "D" || file.worktree === "D") return langText("usunięty", "deleted");
+  if (file.added !== null && file.deleted !== null && file.added + file.deleted > 0) return `+${file.added} −${file.deleted}`;
+  return code === "R" ? langText("nowa nazwa", "renamed") : langText("zmieniony", "changed");
+}
+
+function fileRow(repo: string, file: GitFileState): HTMLElement {
+  const row = el("li", "git-file"), slash = file.path.lastIndexOf("/"), name = file.path.slice(slash + 1);
+  const tick = el("input");
+  tick.type = "checkbox";
+  tick.checked = !state.left.has(file.path);
+  tick.disabled = state.busy || file.conflicted;
+  tick.setAttribute("aria-label", langText(`Dołącz ${file.path} do wersji`, `Include ${file.path} in the version`));
+  tick.dataset.tooltip = langText("Zaznaczone pliki trafią do wersji", "Ticked files go into the version");
+  tick.addEventListener("change", () => { if (tick.checked) state.left.delete(file.path); else state.left.add(file.path); render(); });
+  const open = el("button", "side-row git-file-name");
+  open.type = "button";
+  const label = el("span", "git-file-base");
+  writeFileName(label, name);
+  open.append(label, el("small", "git-file-note", changeNote(file)));
+  open.dataset.tooltip = file.oldPath ? `${file.oldPath} → ${file.path}` : file.path;
+  open.disabled = file.worktree === "D" || file.index === "D";
+  open.addEventListener("click", () => void showFileTab(`${repo.replace(/[\\/]+$/, "")}/${file.path}`));
+  row.append(tick, open);
   return row;
 }
 
-function section(title: string, files: GitFileState[], staged: boolean): HTMLElement {
-  const box = el("div", "git-section");
-  const head = el("div", "git-section-head");
-  head.append(el("span", "git-section-title", `${title} (${files.length})`));
-  if (files.length) {
-    const label = staged ? langText("Cofnij wszystko", "Unstage all") : langText("Dodaj wszystko", "Stage all");
-    const all = button("git-section-action", staged ? "minus" : "plus", label, () => {
-      if (state.repo) void run(async () => { const paths = files.map(file => file.path); await (staged ? gitUnstage(state.repo!, paths) : gitStage(state.repo!, paths)); });
-    }, true);
-    all.disabled = state.busy;
-    head.append(all);
-  }
-  box.append(head);
+function filesPart(repo: string, work: GitWorkState): HTMLElement {
+  const part = el("section", "side-part");
+  const head = el("div", "side-label", langText("Zmienione pliki", "Changed files"));
+  part.append(head);
+  if (!work.files.length) { part.append(el("p", "muted", langText("Nic się nie zmieniło od ostatniej wersji.", "Nothing changed since the last version."))); return part; }
+  const all = el("input");
+  all.type = "checkbox";
+  all.checked = state.left.size === 0;
+  all.indeterminate = !all.checked && chosenFiles().length > 0;
+  all.disabled = state.busy;
+  const label = langText("Zaznacz lub odznacz wszystkie pliki", "Tick or untick all files");
+  all.setAttribute("aria-label", label);
+  all.dataset.tooltip = label;
+  all.addEventListener("change", () => { state.left = new Set(all.checked ? [] : work.files.map(file => file.path)); render(); });
+  if (work.files.length > 1) head.prepend(all);
   const list = el("ul", "git-file-list");
-  for (const file of files) list.append(fileRow(file, staged));
-  if (!files.length) list.append(el("li", "git-file-empty", staged ? langText("Nic nie jest dodane do zatwierdzenia.", "Nothing is staged.") : langText("Brak zmian.", "No changes.")));
-  box.append(list);
-  return box;
+  list.append(...work.files.map(file => fileRow(repo, file)));
+  part.append(list);
+  if (work.total > work.files.length) part.append(el("p", "muted", langText(`… i ${work.total - work.files.length} więcej`, `… and ${work.total - work.files.length} more`)));
+  return part;
 }
 
-async function switchBranch(target: string, mode: "local" | "new" | "track"): Promise<void> {
-  const repo = state.repo;
-  if (!repo) return;
-  const unsaved = unsavedDocumentsInside(repo);
-  if (unsaved.length) {
-    void appAlert(langText(`Zapisz albo zamknij najpierw niezapisane dokumenty tego repozytorium: ${unsaved.join(", ")}. Przełączenie gałęzi zmienia pliki na dysku.`, `Save or close the unsaved documents of this repository first: ${unsaved.join(", ")}. Switching branches changes the files on disk.`));
-    return;
+// ---- Earlier versions
+
+function versionsPart(): HTMLElement {
+  const part = el("section", "side-part");
+  part.append(el("div", "side-label", langText("Wcześniejsze wersje", "Earlier versions")));
+  const language = document.documentElement.lang || "en", now = Date.now();
+  for (const version of state.versions) {
+    const row = el("button", "side-row git-version");
+    row.type = "button";
+    row.append(el("span", "", version.subject), el("small", "", relativeTime(version.date, now, language)));
+    row.dataset.tooltip = `${version.subject}\n${version.author}, ${new Date(version.date).toLocaleString(language)}`;
+    row.addEventListener("click", () => void openGitHistory(version.hash));
+    part.append(row);
   }
-  await run(async () => {
-    const now = await gitSwitch(repo, target, mode);
-    state.chooserOpen = false; state.filter = "";
-    const reload = await reloadOpenDocumentsInside(repo);
-    await refreshProjectTree();
-    const extra = [reload.reloaded ? langText(`Otwarte dokumenty wczytano ponownie: ${reload.reloaded}.`, `Open documents read again: ${reload.reloaded}.`) : "", reload.missing.length ? langText(`Nie ma ich na tej gałęzi: ${reload.missing.join(", ")}.`, `Not on this branch: ${reload.missing.join(", ")}.`) : ""].filter(Boolean).join(" ");
-    showToast(`${langText(`Gałąź: ${now}.`, `Branch: ${now}.`)} ${extra}`.trim());
-  });
-}
-
-async function newBranch(): Promise<void> {
-  const name = await askForName({
-    title: langText("Nowa gałąź", "New branch"), label: langText("Nazwa gałęzi (powstaje z bieżącego commita)", "Branch name (created from the current commit)"), confirmLabel: langText("Utwórz i przełącz", "Create and switch"),
-    validate: value => (!value ? langText("Podaj nazwę.", "Enter a name.") : /[\s~^:?*[\\]|\.\.|^-|\/$|\.lock$/.test(value) ? langText("Ta nazwa nie jest dozwolona w Git.", "Git does not allow this name.") : null),
-  });
-  if (name) await switchBranch(name, "new");
-}
-
-function chooser(): HTMLElement {
-  const box = el("div", "git-chooser");
-  const filter = el("input", "git-chooser-filter"); filter.type = "search"; filter.value = state.filter;
-  filter.placeholder = langText("Szukaj gałęzi…", "Find a branch…"); filter.setAttribute("aria-label", filter.placeholder);
-  const list = el("ul", "git-chooser-list");
-  const branches = state.overview?.branches ?? [];
-  const local = new Set(branches.filter(branch => !branch.remote).map(branch => branch.name));
-  const wanted = state.filter.trim().toLocaleLowerCase();
-  const items = branches.filter(branch => !(branch.remote && (branch.name.endsWith("/HEAD") || local.has(branch.name.slice(branch.name.indexOf("/") + 1))))).filter(branch => !wanted || branch.name.toLocaleLowerCase().includes(wanted));
-  for (const branch of items) {
-    const item = el("li", "git-chooser-item");
-    const choose = el("button", "git-chooser-choice"); choose.type = "button"; choose.disabled = branch.current || state.busy;
-    if (branch.current) choose.insertAdjacentHTML("afterbegin", ICONS.check); else choose.insertAdjacentHTML("afterbegin", branch.remote ? ICONS.arrowDown : ICONS.currentBranch);
-    choose.append(el("span", "git-chooser-name", branch.name));
-    if (branch.remote) choose.append(el("span", "git-chooser-note", langText("zdalna", "remote")));
-    choose.addEventListener("click", () => { void switchBranch(branch.name, branch.remote ? "track" : "local"); });
-    item.append(choose); list.append(item);
-  }
-  if (!items.length) list.append(el("li", "git-file-empty", langText("Nie ma takiej gałęzi.", "No such branch.")));
-  filter.addEventListener("input", () => { state.filter = filter.value; render(); (host().querySelector(".git-chooser-filter") as HTMLInputElement | null)?.focus(); });
-  const create = button("git-section-action", "plus", langText("Nowa gałąź…", "New branch…"), () => { void newBranch(); }, true);
-  create.disabled = state.busy;
-  box.append(filter, list, create);
-  return box;
-}
-
-function branchBar(work: GitWorkState): HTMLElement {
-  const bar = el("div", "git-branch-bar");
-  const toggle = el("button", "git-branch-button"); toggle.type = "button";
-  toggle.setAttribute("aria-expanded", String(state.chooserOpen));
-  toggle.insertAdjacentHTML("afterbegin", ICONS.currentBranch);
-  toggle.append(el("span", "git-branch-name", work.branch ?? langText("odłączony HEAD", "detached HEAD")), (() => { const caret = el("span", "git-branch-caret"); caret.innerHTML = state.chooserOpen ? ICONS.chevronUp : ICONS.chevronDown; return caret; })());
-  const label = langText("Przełącz gałąź albo utwórz nową", "Switch branch or create one");
-  toggle.dataset.tooltip = label; toggle.setAttribute("aria-label", `${label}: ${work.branch ?? ""}`);
-  toggle.addEventListener("click", () => { state.chooserOpen = !state.chooserOpen; render(); });
-  bar.append(toggle);
-  if (work.upstream) bar.append(el("span", "git-sync-counts", `${work.upstream} · ↑${work.ahead} ↓${work.behind}`));
-  return bar;
-}
-
-function commitBox(work: GitWorkState): HTMLElement {
-  const box = el("div", "git-commit");
-  const previous = host().querySelector<HTMLTextAreaElement>(".git-commit-message");
-  const message = el("textarea", "git-commit-message"); message.rows = 3;
-  message.placeholder = langText("Opis zmiany (commit)", "Commit message"); message.setAttribute("aria-label", message.placeholder);
-  const staged = stagedFiles();
-  if (!state.edited) message.value = defaultCommitMessage(staged.map(file => ({ status: ["A", "D", "R"].includes(file.index) ? file.index : file.index === "C" ? "A" : "M", path: file.path })));
-  else message.value = previous?.value ?? "";
-  const commit = button("ai-flat-button primary-flat", "check", langText("Zatwierdź", "Commit"), () => {
-    if (state.repo) void run(async () => { const result = await gitCommitStaged(state.repo!, message.value); state.edited = false; showToast(langText(`Zatwierdzono ${result.commit}.`, `Committed ${result.commit}.`)); });
-  }, true);
-  const readyToCommit = (): boolean => !work.blocked && staged.length > 0 && message.value.trim().length > 0 && !state.busy;
-  commit.disabled = !readyToCommit();
-  message.addEventListener("input", () => { state.edited = true; commit.disabled = !readyToCommit(); });
-  const firstPush = !work.upstream && !!work.remote && work.hasCommits;
-  const push = button("ai-flat-button", "arrowUp", work.upstream ? langText(`Wypchnij${work.ahead ? ` (${work.ahead})` : ""}`, `Push${work.ahead ? ` (${work.ahead})` : ""}`) : langText("Opublikuj gałąź", "Publish branch"), () => {
-    if (state.repo) void run(async () => {
-      const result = await gitPush(state.repo!);
-      if (result.pushed) showToast(langText(`Wypchnięto do ${result.target}.`, `Pushed to ${result.target}.`)); else void appAlert(`${langText("Nie wypchnięto:", "Not pushed:")}\n\n${result.error ?? ""}`);
-    });
-  }, true);
-  push.disabled = state.busy || !(work.upstream ? work.ahead > 0 : firstPush);
-  const row = el("div", "git-commit-actions"); row.append(commit, push);
-  box.append(message, row);
-  return box;
+  return part;
 }
 
 function blockedText(reason: string): string {
-  return reason === "detached HEAD" ? langText("HEAD jest odłączony: nie ma gałęzi, więc commit jest wyłączony. Przełącz się na gałąź.", "HEAD is detached: there is no branch, so committing is off. Switch to a branch.")
-    : langText(`W repozytorium trwa operacja (${reason}) albo są konflikty. Dokończ ją, żeby zatwierdzać.`, `An operation is in progress in the repository (${reason}) or there are conflicts. Finish it to commit.`);
+  return reason === "detached HEAD"
+    ? langText("Oglądasz starszą wersję, więc nie można zapisać nowej. Przejdź na gałąź (menu tego widoku).", "You are looking at an older version, so a new one cannot be saved. Switch to a branch (the menu of this view).")
+    : langText(`W repozytorium trwa operacja (${reason}) albo są konflikty. Dokończ ją, a potem zapisz wersję.`, `An operation is in progress in the repository (${reason}) or there are conflicts. Finish it, then save a version.`);
+}
+
+function notices(repo: string, work: GitWorkState): HTMLElement[] {
+  const texts: string[] = [];
+  if (work.blocked) texts.push(blockedText(work.blocked));
+  if (work.behind) texts.push(langText(`Inni wysłali nowe wersje (${work.behind}). Pobierz je, zanim wyślesz swoją.`, `Others have sent new versions (${work.behind}). Get them before you send yours.`));
+  // The document in use is saved together with the version; the others are not touched.
+  const unsaved = unsavedDocumentsInside(repo).filter(name => name !== documentState.tabs.find(tab => tab.id === documentState.activeTabId)?.label);
+  if (unsaved.length) texts.push(langText(`Niezapisane dokumenty nie trafią do wersji: ${unsaved.join(", ")}.`, `Unsaved documents are not part of the version: ${unsaved.join(", ")}.`));
+  return texts.map(text => el("p", "git-notice", text));
+}
+
+/** The view is drawn again after each change: the field that was typed in, or the box that was ticked, keeps the focus. */
+function focusedAgain(root: HTMLElement): () => void {
+  const fields = (): HTMLElement[] => Array.from(root.querySelectorAll<HTMLElement>("textarea, input, button"));
+  const at = fields().indexOf(document.activeElement as HTMLElement);
+  return () => { if (at >= 0) fields()[at]?.focus({ preventScroll: true }); };
 }
 
 function render(): void {
-  const root = host();
-  if (!state.repo || !state.work) {
-    root.replaceChildren(el("p", "git-empty", state.repo ? langText("Nie można odczytać repozytorium.", "The repository could not be read.") : langText("Dokument ani otwarte foldery nie należą do repozytorium Git.", "The document and the open folders are not in a Git repository.")));
+  const root = host(), { repo, work } = state, focusAgain = focusedAgain(root);
+  if (!repo || !work) {
+    const text = repo ? langText("Nie można odczytać repozytorium.", "The repository could not be read.") : langText("Ten folder nie zapisuje jeszcze wersji. Utwórz w nim repozytorium, a zobaczysz tu zmiany.", "This folder does not keep versions yet. Create a repository in it to see the changes here.");
+    const create = button("primary", null, langText("Utwórz repozytorium…", "Create a repository…"), () => $("gitInitButton").click(), true);
+    root.replaceChildren(el("p", "muted", text), ...(repo ? [] : [create]));
     return;
   }
-  const work = state.work;
-  const parts: HTMLElement[] = [el("div", "git-repo-name", basename(state.repo)), branchBar(work)];
-  if (state.chooserOpen) parts.push(chooser());
-  if (work.blocked) parts.push(el("p", "git-warning", blockedText(work.blocked)));
-  parts.push(commitBox(work), section(langText("Do zatwierdzenia", "Staged changes"), stagedFiles(), true), section(langText("Zmiany", "Changes"), changedFiles(), false));
-  if (work.total > work.files.length) parts.push(el("p", "git-empty", langText(`… i ${work.total - work.files.length} więcej zmian`, `… and ${work.total - work.files.length} more changes`)));
+  const parts: HTMLElement[] = [];
+  if (state.choosing) parts.push(branchChooser({ repo, branches: state.overview?.branches ?? [], busy: state.busy, run, onClose: () => { state.choosing = false; render(); } }));
+  parts.push(...notices(repo, work), descriptionField(), saveButton(work), filesPart(repo, work));
+  if (state.versions.length) parts.push(versionsPart());
   root.replaceChildren(...parts);
+  focusAgain();
 }
 
-/** Opens the left panel (if it is collapsed) and switches it to the Git view. */
-export function showGitPanel(): void {
-  if (!outlineState.outlineVisible) showSidebar();
-  setSidebarTab("git");
-  void loadGitPanel();
+/** Opens the view of the changes, with the caret in the description when a version is to be saved. */
+export function showGitPanel(describe = false): void {
+  openSidebarTab("git");
+  void loadGitPanel().then(() => { if (describe) host().querySelector<HTMLElement>(".git-description")?.focus(); });
 }
 
-const visible = (): boolean => !$("gitView").hidden;
+export function showBranchChooser(): void {
+  openSidebarTab("git");
+  state.choosing = true;
+  void loadGitPanel().then(() => { state.choosing = true; render(); host().querySelector<HTMLElement>(".git-chooser-filter")?.focus(); });
+}
 
 export function installGitPanel(): void {
-  const label = (id: string, text: string) => { const control = $(id); control.dataset.tooltip = text; control.setAttribute("aria-label", text); };
-  const labels = () => { label("gitViewBack", langText("Wróć do plików", "Back to files")); label("gitViewRefresh", langText("Odśwież", "Refresh")); label("openGitPanel", langText("Git: zmiany, stage, commit i gałęzie", "Git: changes, stage, commit and branches")); if (visible()) render(); };
-  labels();
-  document.addEventListener("typenova:language-changed", labels);
-  $("gitViewBack").addEventListener("click", () => setSidebarTab("files"));
   $("gitViewRefresh").addEventListener("click", () => void loadGitPanel());
-  for (const id of ["openGitPanel", "menuGitPanel"]) $(id).addEventListener("click", showGitPanel);
+  $("gitBranchButton").addEventListener("click", () => showBranchChooser());
+  $("gitHistoryButton").addEventListener("click", () => void openGitHistory());
+  $("sidebarChangesTab").addEventListener("click", () => void loadGitPanel());
   let timer = 0;
-  const later = () => { window.clearTimeout(timer); timer = window.setTimeout(() => { if (visible()) void loadGitPanel(); }, 300); };
-  document.addEventListener("typenova:git-changed", later);
-  document.addEventListener("typenova:file-saved", later);
+  const later = (): void => { window.clearTimeout(timer); timer = window.setTimeout(() => { if (visible() && !state.busy) void loadGitPanel(); }, 300); };
+  for (const event of ["typenova:git-changed", "typenova:file-saved", "typenova:document-shown"]) document.addEventListener(event, later);
+  document.addEventListener("typenova:language-changed", () => { if (visible()) render(); });
   window.addEventListener("focus", later);
+  later();
 }

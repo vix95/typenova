@@ -1,0 +1,12 @@
+/* Printing: only the document, black on white, whatever is on the screen. */
+@media print{.topbar,.formatbar,.outline-pane,.editor-pane,.splitter,.statusbar{display:none!important}.layout{display:block!important}.preview-pane{display:block!important;width:100%!important;border:0!important}.markdown-body{color:#111!important;background:#fff!important;max-width:none!important}.markdown-body a{color:#0645ad!important}body{background:#fff!important}}
+@media print{
+  body>#app{display:none!important}
+  body>#printArea{display:block!important;max-width:900px;margin:0 auto;padding:0 24px;color:#111;background:#fff;font:16px/1.7 system-ui;overflow:visible}
+  #printArea img{max-width:100%;height:auto}
+  #printArea pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f3f7!important;color:#111!important;border:1px solid #bbb;break-inside:avoid}
+  #printArea table{display:table;width:100%;border-collapse:collapse;break-inside:avoid}
+  #printArea th,#printArea td{border:1px solid #bbb;padding:6px 8px}
+  #printArea a{color:#0645ad!important}
+}
+@media print { .scroll-arrows { display: none !important; } }

@@ -22,7 +22,7 @@ test("the backlinks of a note list the notes that link to it, with their lines, 
     await waitForTreeFile(app, "target.md");
     await clickTree(app, "target.md");
     await app.waitFor(`document.querySelector('.cm-content')?.innerText.startsWith('# Target')`, { what: "target.md" });
-    await app.click("#sidebarOutlineTab");
+    await app.click("#sidebarDocumentTab");
     await app.waitFor(`!document.getElementById('backlinks').hidden && document.querySelectorAll('#backlinks .backlink-hit').length > 0`, { timeout: 30000, what: "the backlinks of target.md" });
     assert.equal(await files(app), "a:2,b:1", "a.md links twice (by title and by file#section), b.md once; c.md only mentions the word");
     assert.equal(await app.text("#backlinksCount"), "3");

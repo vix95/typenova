@@ -1,4 +1,5 @@
 /** Flat Canvas 2D graph renderer with viewport culling and level of detail. */
+import { LOOK_ATTRIBUTES } from "../layout/look";
 import { projectSectionGraphModel, buildSectionGraphModel, preferredSectionRelationKind } from "../graph/section-model";
 import { readPreferenceJson, isRecord } from "../settings/storage";
 import { orderGraphLodNodes, getGraphLodBudget } from "../graph/lod-policy";
@@ -6,6 +7,8 @@ import { segmentMayIntersectBounds } from "../graph/spatial-query";
 import { screenToGraphPoint, graphNodeHitDistanceSquared, zoomGraphAtPoint } from "../graph/interaction-geometry";
 import { startForceLayoutWorker } from "../graph/layout-client";
 import { $ } from "../app/dom";
+import { documentState } from "../documents/document-state";
+import { normalizedFsPath } from "../filesystem/project-tree-operations";
 import { closeGraphPreview } from "./filter-panel";
 import { graphPositionsStorageKey } from "./graph-controls";
 import { graphUi, type GraphSection } from "./graph-state";
@@ -134,10 +137,10 @@ function initInteractionState(scene: CanvasScene): void {
   scene.priorityNodeScratch = [];
   scene.renderEdgeScratch = [];
   scene.edgeSpatialQueryBounds = { left: 0, right: 0, top: 0, bottom: 0 };
-  scene.theme = { border: "#718096", accent: "#69a9ff", text: "#e6edf3", editorBg: "#151922", font: "system-ui, sans-serif", focus: "#7bb8ff" };
-  scene.refreshTheme = () => { const styles = getComputedStyle(document.documentElement); scene.theme.border = styles.getPropertyValue("--ui-border").trim() || scene.theme.border; scene.theme.accent = styles.getPropertyValue("--ui-accent").trim() || scene.theme.accent; scene.theme.text = styles.getPropertyValue("--ui-text").trim() || scene.theme.text; scene.theme.editorBg = styles.getPropertyValue("--ui-editor-bg").trim() || scene.theme.editorBg; scene.theme.font = styles.getPropertyValue("--tn-font-ui").trim() || "system-ui, sans-serif"; scene.theme.focus = styles.getPropertyValue("--ui-focus-ring").trim() || scene.theme.accent; };
+  scene.theme = { border: "#718096", accent: "#69a9ff", text: "#e6edf3", editorBg: "#151922", font: "system-ui, sans-serif", focus: "#7bb8ff", soft: "#8b9894", mark: "#ffd93d" };
+  scene.refreshTheme = () => { const styles = getComputedStyle(document.documentElement); scene.theme.border = styles.getPropertyValue("--ui-border").trim() || scene.theme.border; scene.theme.accent = styles.getPropertyValue("--ui-accent").trim() || scene.theme.accent; scene.theme.text = styles.getPropertyValue("--ui-text").trim() || scene.theme.text; scene.theme.soft = styles.getPropertyValue("--soft").trim() || scene.theme.soft; scene.theme.mark = styles.getPropertyValue("--mark").trim() || scene.theme.mark; scene.theme.editorBg = styles.getPropertyValue("--page").trim() || scene.theme.editorBg; scene.theme.font = styles.getPropertyValue("--tn-font-ui").trim() || "system-ui, sans-serif"; scene.theme.focus = styles.getPropertyValue("--ui-focus-ring").trim() || scene.theme.accent; };
   scene.refreshTheme();
-  scene.recolor = () => { const mode = graphColorMode(), light = themeIsLight(); for (const node of scene.nodes) node.color = sectionColor(node.s, mode, light, scene.theme.accent); };
+  scene.recolor = () => { const open = normalizedFsPath(documentState.currentPath ?? ""); scene.hereId = (open && scene.nodes.find(node => normalizedFsPath(node.s.path) === open)?.s.id) || null; const mode = graphColorMode(), light = themeIsLight(); for (const node of scene.nodes) node.color = sectionColor(node.s, mode, light, scene.theme.soft); };
   scene.recolor();
 }
 
@@ -157,6 +160,9 @@ function setupFlatMinimap(scene: CanvasScene): void {
     const rightWorld = leftWorld + scene.viewportWidth / zoom, bottomWorld = topWorld + scene.viewportHeight / zoom;
     const rawLeft = model.offsetX + (leftWorld - model.minX) * model.scale, rawTop = model.offsetY + (topWorld - model.minY) * model.scale;
     const rawRight = model.offsetX + (rightWorld - model.minX) * model.scale, rawBottom = model.offsetY + (bottomWorld - model.minY) * model.scale;
+    // The whole map is in view: the small picture of it would say nothing.
+    const all = rawLeft <= 4 && rawTop <= 4 && rawRight >= model.plotWidth - 4 && rawBottom >= model.plotHeight - 4;
+    scene.flatGraphMinimap.classList.toggle("is-idle", all);
     const left = Math.max(0, Math.min(model.plotWidth - 3, rawLeft)), top = Math.max(0, Math.min(model.plotHeight - 3, rawTop));
     const right = Math.max(left + 3, Math.min(model.plotWidth, rawRight)), bottom = Math.max(top + 3, Math.min(model.plotHeight, rawBottom));
     scene.flatGraphMinimapViewport.style.left = `${left}px`; scene.flatGraphMinimapViewport.style.top = `${top}px`;
@@ -233,7 +239,7 @@ function drawEdges(scene: CanvasScene, renderEdges: Edge[], focus: Node | null, 
     scene.edgeDrawGroups[groupIndex].push(edge);
   }
   // Structure is quiet, links stand out; around the focus both are clear, the rest nearly disappears.
-  const edgeStyles: [string, number, number][] = [[scene.theme.border, .5, 1], [scene.theme.accent, .7, 1.35], [scene.theme.text, .55, 1.3], [scene.theme.accent, .95, 1.8], [scene.theme.border, .1, .8], [scene.theme.accent, .14, .9]];
+  const edgeStyles: [string, number, number][] = [[scene.theme.soft, .3, 1], [scene.theme.soft, .9, 1.2], [scene.theme.text, .55, 1.3], [scene.theme.text, .95, 1.6], [scene.theme.soft, .08, .8], [scene.theme.soft, .16, .9]];
   for (let i = 0; i < scene.edgeDrawGroups.length; i++) {
     const group = scene.edgeDrawGroups[i];
     if (!group.length) continue;
@@ -250,7 +256,6 @@ function drawEdges(scene: CanvasScene, renderEdges: Edge[], focus: Node | null, 
 
 /** Reused between frames: the dots of one colour and one brightness, drawn as one path. */
 const nodeBatches = new Map<string, Node[]>();
-const glowBatches = new Map<string, Node[]>();
 
 function fillBatch(ctx: CanvasRenderingContext2D, nodes: Node[], grow: number): void {
   ctx.beginPath();
@@ -258,27 +263,25 @@ function fillBatch(ctx: CanvasRenderingContext2D, nodes: Node[], grow: number): 
   ctx.fill();
 }
 
-/** The dots, batched by colour (a handful of fills instead of one per section); a soft glow around H1 and H2; the hovered, selected and focused ones on top. */
+/** The dots, batched by colour (a handful of fills instead of one per section); the hovered, selected and focused ones on top. */
 function drawNodes(scene: CanvasScene, renderNodes: Node[], focus: Node | null, relatedNodes: Set<Node>, hasEmphasis: boolean, worldLeft: number, worldRight: number, worldTop: number, worldBottom: number): void {
   const ctx = scene.ctx;
   for (const list of nodeBatches.values()) list.length = 0;
-  for (const list of glowBatches.values()) list.length = 0;
-  const special: Node[] = [];
+  const special: Node[] = [], hollow = graphColorMode() === "uniform";
   for (const node of renderNodes) {
     if (node.x + node.radius < worldLeft || node.x - node.radius > worldRight || node.y + node.radius < worldTop || node.y - node.radius > worldBottom) continue;
     const isSelected = node.s.id === graphUi.selectedGraphSection?.id || node === scene.focusedNode;
-    if (isSelected || node === scene.hoveredNode || node === scene.relatedNode || node === scene.keyboardNode) { special.push(node); continue; }
+    if (isSelected || node.s.id === scene.hereId || node === scene.hoveredNode || node === scene.relatedNode || node === scene.keyboardNode) { special.push(node); continue; }
     const dim = hasEmphasis && node !== focus && !relatedNodes.has(node);
     const key = `${dim ? "d" : "n"}${node.color}`;
     let list = nodeBatches.get(key); if (!list) { list = []; nodeBatches.set(key, list); } list.push(node);
-    if (!dim && node.s.level <= 2 && !scene.fastViewportInteraction) { let glow = glowBatches.get(node.color); if (!glow) { glow = []; glowBatches.set(node.color, glow); } glow.push(node); }
   }
-  for (const [color, list] of glowBatches) { if (!list.length) continue; ctx.globalAlpha = .16; ctx.fillStyle = color; fillBatch(ctx, list, 1.9); }
-  for (const [key, list] of nodeBatches) { if (!list.length) continue; ctx.globalAlpha = key[0] === "d" ? .18 : 1; ctx.fillStyle = key.slice(1); fillBatch(ctx, list, 1); }
+  for (const [key, list] of nodeBatches) { if (!list.length) continue; ctx.globalAlpha = key[0] === "d" ? .25 : 1; ctx.fillStyle = hollow ? scene.theme.editorBg : key.slice(1); fillBatch(ctx, list, 1); if (hollow) { ctx.strokeStyle = key.slice(1); ctx.lineWidth = 1.5 / graphUi.graphZoom; ctx.stroke(); } }
   for (const node of special) {
     const isSelected = node.s.id === graphUi.selectedGraphSection?.id || node === scene.focusedNode;
-    ctx.globalAlpha = isSelected ? .28 : .2; ctx.fillStyle = node.color; fillBatch(ctx, [node], 2.1);
-    ctx.globalAlpha = 1; ctx.fillStyle = isSelected ? scene.theme.accent : node.color; fillBatch(ctx, [node], isSelected ? 1.15 : 1.08);
+    // The document that is open is marked until another place is chosen.
+    const isHere = node.s.id === scene.hereId && !graphUi.selectedGraphSection;
+    ctx.globalAlpha = 1; ctx.fillStyle = isSelected || isHere ? scene.theme.mark : hollow ? scene.theme.editorBg : node.color; fillBatch(ctx, [node], isSelected ? 1.15 : 1.08);
     ctx.strokeStyle = scene.theme.text; ctx.lineWidth = (isSelected ? 1.6 : 1.1) / graphUi.graphZoom; ctx.beginPath(); ctx.arc(node.x, node.y, node.radius * (isSelected ? 1.15 : 1.08), 0, Math.PI * 2); ctx.stroke();
     if (node === scene.keyboardNode && scene.canvas === document.activeElement) { ctx.strokeStyle = scene.theme.focus; ctx.lineWidth = 2 / graphUi.graphZoom; ctx.beginPath(); ctx.arc(node.x, node.y, node.radius + 5, 0, Math.PI * 2); ctx.stroke(); }
   }
@@ -335,7 +338,7 @@ function defineSceneOperations(scene: CanvasScene): void {
   };
   scene.positionTooltip = function (node: Node, excerpt = false) { scene.tooltipAnchor.style.left = `${Math.round(graphUi.graphPanX + node.x * graphUi.graphZoom)}px`; scene.tooltipAnchor.style.top = `${Math.round(graphUi.graphPanY + node.y * graphUi.graphZoom)}px`; scene.tooltipAnchor.dataset.tooltip = `${node.s.title} · ${node.s.file} · ${langText("linia", "line")} ${node.s.line}${excerpt ? ` — ${graphSectionTooltipExcerpt(node.s, 100)}` : ""}`; if (excerpt) scene.tooltipAnchor.dataset.tooltipKind = "section-preview"; else delete scene.tooltipAnchor.dataset.tooltipKind; };
   scene.hideNodeTooltip = function () { hideAppTooltip(); scene.tooltipAnchor.removeAttribute("data-tooltip"); delete scene.tooltipAnchor.dataset.tooltipKind; };
-  scene.announce = function (node: Node | null) { if (!node) { scene.canvas.setAttribute("aria-label", langText("Interaktywny graf sekcji", "Interactive section graph")); return; } scene.canvas.setAttribute("aria-label", langText(`Graf sekcji. Aktywny węzeł: ${node.s.title}, plik ${node.s.file}, linia ${node.s.line}. Użyj strzałek, aby przejść do innego węzła; Enter otwiera sekcję.`, `Section graph. Active node: ${node.s.title}, file ${node.s.file}, line ${node.s.line}. Use arrow keys to move to another node; Enter opens the section.`)); scene.live.textContent = langText(`${node.s.title}, ${node.s.file}, linia ${node.s.line}`, `${node.s.title}, ${node.s.file}, line ${node.s.line}`); };
+  scene.announce = function (node: Node | null) { if (!node) { scene.canvas.setAttribute("aria-label", langText("Mapa powiązań", "Map of links")); return; } scene.canvas.setAttribute("aria-label", langText(`Mapa powiązań. Wybrane: ${node.s.title}, plik ${node.s.file}, linia ${node.s.line}. Użyj strzałek, aby przejść dalej; Enter otwiera sekcję.`, `Map of links. Chosen: ${node.s.title}, file ${node.s.file}, line ${node.s.line}. Use arrow keys to move on; Enter opens the section.`)); scene.live.textContent = langText(`${node.s.title}, ${node.s.file}, linia ${node.s.line}`, `${node.s.title}, ${node.s.file}, line ${node.s.line}`); };
   scene.scheduleDraw = function () { if (scene.drawFrame) return; scene.drawFrame = requestAnimationFrame(() => { scene.drawFrame = 0; if (!scene.cancelled && scene.renderToken === graphUi.graphRenderToken) scene.drawNow(); }); };
   scene.recomputeLabels = function () {
     scene.labelTimer = undefined; scene.labelLayoutDirty = false; scene.labelsVisible.clear(); if (!graphUi.graphShowLabels) return; // Labels by importance: H1 always, the lower levels as the view comes closer (a small graph shows them all from the start).
@@ -462,7 +465,7 @@ function bindCanvasEvents(scene: CanvasScene): void {
 function startCanvasRender(scene: CanvasScene): void {
   // Redraw when the user changes theme; the same node/edge data is kept in memory.
   graphUi.graphCanvasThemeObserver = new MutationObserver(() => { scene.refreshTheme(); scene.recolor(); scene.flatGraphMinimapBaseDirty = true; scene.labelLayoutDirty = true; scene.scheduleDraw(); });
-  graphUi.graphCanvasThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+  graphUi.graphCanvasThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: [...LOOK_ATTRIBUTES, "class", "style"] });
   scene.initialFit = graphUi.graphAutoFitNextRender;
   if (scene.needsLayout) {
     graphUi.graphPanX = scene.viewportWidth / 2; graphUi.graphPanY = scene.viewportHeight / 2; graphUi.graphZoom = 1; scene.applyView();
@@ -486,7 +489,10 @@ function startCanvasRender(scene: CanvasScene): void {
     );
     graphUi.stopGraphLayout = () => { if (finished) return; finished = true; scene.layoutInProgress = false; scene.layoutCancelled = true; cancelWorker(); if (graphUi.graphAnimationFrame) cancelAnimationFrame(graphUi.graphAnimationFrame); graphUi.graphAnimationFrame = 0; graphUi.stopGraphLayout = null; };
   } else { scene.layoutInProgress = false; scene.nodeSpatialIndexDirty = true; scene.edgeSpatialIndexDirty = true; scene.rebuildSpatialIndex(); scene.rebuildEdgeSpatialIndex(); scene.drawNow(); if (scene.initialFit) { scene.fit(); graphUi.graphAutoFitNextRender = false; } else scene.applyView(); graphUi.graphAnimateNextRender = false; if (graphUi.graphMotion) scene.startAmbient(); }
-  graphUi.graphCanvasCleanup = () => { scene.cancelled = true; if (scene.drawFrame) cancelAnimationFrame(scene.drawFrame); scene.drawFrame = 0; if (scene.labelTimer !== undefined) clearTimeout(scene.labelTimer); scene.labelTimer = undefined; if (scene.viewportInteractionTimer !== undefined) clearTimeout(scene.viewportInteractionTimer); scene.viewportInteractionTimer = undefined; if (scene.flatGraphMinimapDrawTimer !== undefined) clearTimeout(scene.flatGraphMinimapDrawTimer); scene.flatGraphMinimapDrawTimer = undefined; scene.flatGraphMinimap.onpointerdown = null; scene.flatGraphMinimap.onpointermove = null; scene.flatGraphMinimap.onpointerup = null; scene.flatGraphMinimap.onpointercancel = null; scene.flatGraphMinimap.onlostpointercapture = null; scene.flatGraphMinimap.onkeydown = null; scene.flatGraphMinimap.hidden = true; scene.flatGraphMinimapModel = null; graphUi.graphFlatMinimapReady = false; scene.flatGraphMinimapPointerId = null; if (scene.rafMotion) cancelAnimationFrame(scene.rafMotion); scene.rafMotion = 0; if (graphUi.graphCanvasThemeObserver) { graphUi.graphCanvasThemeObserver.disconnect(); graphUi.graphCanvasThemeObserver = null; } if (graphUi.graphAmbientMotionStop === scene.stopAmbient) { graphUi.graphAmbientMotionStop = null; } if (graphUi.graphAnimationFrame) { cancelAnimationFrame(graphUi.graphAnimationFrame); graphUi.graphAnimationFrame = 0; } if (graphUi.stopGraphLayout) { graphUi.stopGraphLayout = null; } };
+  // The place changes its size when the filters or the preview open beside it: the picture is drawn again for the new size, not stretched.
+  const sized = new ResizeObserver(() => { if (scene.graph.clientWidth !== scene.viewportWidth || scene.graph.clientHeight !== scene.viewportHeight) scene.scheduleDraw(); });
+  sized.observe(scene.graph);
+  graphUi.graphCanvasCleanup = () => { scene.cancelled = true; sized.disconnect(); if (scene.drawFrame) cancelAnimationFrame(scene.drawFrame); scene.drawFrame = 0; if (scene.labelTimer !== undefined) clearTimeout(scene.labelTimer); scene.labelTimer = undefined; if (scene.viewportInteractionTimer !== undefined) clearTimeout(scene.viewportInteractionTimer); scene.viewportInteractionTimer = undefined; if (scene.flatGraphMinimapDrawTimer !== undefined) clearTimeout(scene.flatGraphMinimapDrawTimer); scene.flatGraphMinimapDrawTimer = undefined; scene.flatGraphMinimap.onpointerdown = null; scene.flatGraphMinimap.onpointermove = null; scene.flatGraphMinimap.onpointerup = null; scene.flatGraphMinimap.onpointercancel = null; scene.flatGraphMinimap.onlostpointercapture = null; scene.flatGraphMinimap.onkeydown = null; scene.flatGraphMinimap.hidden = true; scene.flatGraphMinimapModel = null; graphUi.graphFlatMinimapReady = false; scene.flatGraphMinimapPointerId = null; if (scene.rafMotion) cancelAnimationFrame(scene.rafMotion); scene.rafMotion = 0; if (graphUi.graphCanvasThemeObserver) { graphUi.graphCanvasThemeObserver.disconnect(); graphUi.graphCanvasThemeObserver = null; } if (graphUi.graphAmbientMotionStop === scene.stopAmbient) { graphUi.graphAmbientMotionStop = null; } if (graphUi.graphAnimationFrame) { cancelAnimationFrame(graphUi.graphAnimationFrame); graphUi.graphAnimationFrame = 0; } if (graphUi.stopGraphLayout) { graphUi.stopGraphLayout = null; } };
 }
 
 export function renderGraphCanvas() {
@@ -501,13 +507,13 @@ export function renderGraphCanvas() {
   scene.filter = (($("brainFilter") as HTMLInputElement).value || "").trim().toLocaleLowerCase();
   scene.visible = graphUi.graphSections.filter(s => (graphUi.graphSelectedFiles === null || graphUi.graphSelectedFiles.has(s.path)) && (!scene.filter || s.title.toLocaleLowerCase().includes(scene.filter) || s.file.toLocaleLowerCase().includes(scene.filter) || s.path.toLocaleLowerCase().includes(scene.filter)));
   scene.status = $("brainStatus") as HTMLElement;
-  if (graphUi.graphSections.length) scene.status.textContent = langText(`${graphUi.graphSections.length} sekcji · widoczne: ${scene.visible.length}`, `${graphUi.graphSections.length} sections · visible: ${scene.visible.length}`);
+  if (graphUi.graphSections.length) scene.status.textContent = langText(`${graphUi.graphSections.length} nagłówków, widoczne: ${scene.visible.length}`, `${graphUi.graphSections.length} headings, visible: ${scene.visible.length}`);
   scene.baseGraphStatusText = scene.status.textContent || "";
   if (!scene.visible.length) {
     graphUi.graphEmphasisHandler = null; graphUi.hoveredRelatedSectionId = null;
     const noneSelected = graphUi.graphSelectedFiles !== null && graphUi.graphSelectedFiles.size === 0;
     scene.graph.innerHTML = noneSelected
-      ? `<div class="brain-empty brain-empty-no-selection"><span class="brain-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.5 15.5 5 5"/></svg></span><strong>${langText("Wszystkie dokumenty są ukryte", "All documents are hidden")}</strong><span>${langText("Włącz dokument lub katalog w panelu Filtry, aby ponownie wyświetlić graf.", "Enable a document or folder in the Filters panel to show the graph again.")}</span></div>`
+      ? `<div class="brain-empty brain-empty-no-selection"><span class="brain-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.5 15.5 5 5"/></svg></span><strong>${langText("Wszystkie dokumenty są ukryte", "All documents are hidden")}</strong><span>${langText("Włącz plik albo folder w Filtrach, aby znów zobaczyć mapę.", "Turn on a file or a folder in Filters to see the map again.")}</span></div>`
       : `<div class="brain-empty"><span class="brain-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.5 15.5 5 5"/></svg></span><strong>${langText("Nie znaleziono sekcji", "No sections found")}</strong><span>${langText("Zmień filtr lub wybór plików, albo otwórz projekt zawierający nagłówki Markdown.", "Change the filter or file selection, or open a project containing Markdown headings.")}</span></div>`;
     scene.graph.querySelector<HTMLElement>(".brain-empty-no-selection")?.setAttribute("role", "status");
     return;
@@ -526,7 +532,7 @@ export function renderGraphCanvas() {
   scene.canvas.style.transformOrigin = "0 0";
   scene.canvas.tabIndex = 0;
   scene.canvas.setAttribute("role", "application");
-  scene.canvas.setAttribute("aria-label", langText("Interaktywny graf sekcji. Przeciągnij tło, aby przesunąć, przeciągnij węzeł, aby zmienić jego położenie, użyj kółka myszy do powiększania. Strzałki klawiatury przechodzą między węzłami, Enter otwiera sekcję.", "Interactive section graph. Drag the background to pan, drag a node to move it, and use the mouse wheel to zoom. Arrow keys navigate nodes; Enter opens a section."));
+  scene.canvas.setAttribute("aria-label", langText("Mapa powiązań. Przeciągnij tło, aby przesunąć, przeciągnij kółko, aby zmienić jego położenie, użyj kółka myszy do powiększania. Strzałki klawiatury przechodzą między kółkami, Enter otwiera sekcję.", "Map of links. Drag the background to pan, drag a circle to move it, and use the mouse wheel to zoom. Arrow keys move between the circles; Enter opens a section."));
   scene.canvas.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight Enter Space");
   scene.live = document.createElement("span");
   scene.live.className = "brain-canvas-live";
@@ -539,7 +545,7 @@ export function renderGraphCanvas() {
   scene.context = scene.canvas.getContext("2d", { alpha: true, desynchronized: true });
   if (!scene.context) {
     // Canvas is supported by all target WebView2 versions; retain a useful failure state rather than silently losing the graph.
-    scene.graph.innerHTML = `<div class="brain-empty"><strong>${langText("Nie można uruchomić renderera grafu", "Could not initialize the graph renderer")}</strong><span>${langText("Uruchom aplikację ponownie lub zaktualizuj WebView2.", "Restart the application or update WebView2.")}</span></div>`; return;
+    scene.graph.innerHTML = `<div class="brain-empty"><strong>${langText("Nie można narysować mapy", "The map could not be drawn")}</strong><span>${langText("Uruchom aplikację ponownie lub zaktualizuj WebView2.", "Restart the application or update WebView2.")}</span></div>`; return;
   }
   scene.ctx = scene.context as CanvasRenderingContext2D;
   buildCanvasModel(scene);

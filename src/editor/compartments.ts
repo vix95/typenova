@@ -7,4 +7,3 @@ export const lineNumbersCompartment = new Compartment();
 export const whitespaceCompartment = new Compartment();
 export const performanceCompartment = new Compartment();
 export const editorThemeCompartment = new Compartment();
-export const syntaxThemeCompartment = new Compartment();

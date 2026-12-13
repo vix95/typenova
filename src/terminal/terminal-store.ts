@@ -121,8 +121,8 @@ function makeTab(setup: TerminalSetup, root: string | null, startupAllowed: bool
       onStatus: (status, code) => { tab.status = status; tab.exitCode = code; notifyTerminals(); },
       onInput: () => { tab.typed = true; },
       onRestartRequest: () => void startTab(tab),
-      onCommand: (command, folder) => {
-        addToHistory({ command, folder, terminal: tab.setup.id, name: tab.setup.name, at: Date.now() });
+      onCommand: (command, folder, corrects) => {
+        addToHistory({ command, folder, terminal: tab.setup.id, name: tab.setup.name, at: Date.now(), ...(corrects === undefined ? {} : { corrects }) });
         if (tab.interrupted !== null) { tab.interrupted = null; notifyTerminals(); }
       },
       onChange: () => {

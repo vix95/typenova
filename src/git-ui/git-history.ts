@@ -1,5 +1,4 @@
 /** Git history dialog: branches and tags on the left, the commit list with its graph in the middle, the chosen commit on the right (read only). */
-import { $ } from "../app/dom";
 import { documentState } from "../documents/document-state";
 import { basename } from "../filesystem/path-utils";
 import { normalizedFsPath, parentPath } from "../filesystem/project-tree-operations";
@@ -12,11 +11,10 @@ import { createCommitList } from "./git-commit-list";
 import { createDetailPanel } from "./git-detail";
 import { installGitGutter } from "./git-gutter";
 import { installGitPanel } from "./git-panel";
-import { installBranchStatus } from "./branch-status";
+import { changesText, installBranchStatus } from "./branch-status";
 import { createGitOps } from "./git-ops-ui";
 import { cloneRepository, createRepository, installGitRepoActions, pullChanges } from "./git-repo-actions";
 import { createOperationBanner, createOpsToolbar } from "./git-toolbar";
-import { installGitSync } from "./git-sync-dialog";
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text = ""): HTMLElementTagNameMap[K] => {
   const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node;
@@ -33,10 +31,10 @@ async function findRepositories(): Promise<string[]> {
   return [...found.values()];
 }
 
-function describeHead(overview: GitOverview, repo: string): string {
+function describeHead(overview: GitOverview): string {
   const head = overview.detached ? langText("odłączony HEAD", "detached HEAD") : overview.head || langText("brak commitów", "no commits");
-  const dirty = overview.dirty ? ` · ${overview.dirty} ${langText("niezatwierdzonych zmian", "uncommitted changes")}` : "";
-  return `${basename(repo)} · ${head}${dirty}`;
+  const dirty = overview.dirty ? `, ${changesText(overview.dirty)}` : "";
+  return `${head}${dirty}`;
 }
 
 /** The buttons that make a repository, clone one and fetch the latest changes. After one was made or cloned the window opens again, for what the project holds now. */
@@ -54,7 +52,7 @@ function repositoryButtons(dialog: HTMLDialogElement, pull: (() => Promise<void>
 /** The window for a project that holds no repository yet: the way to make one or to clone one. */
 function openWithoutRepository(): void {
   const dialog = el("dialog", "git-dialog git-dialog-empty"); dialog.setAttribute("aria-labelledby", "gitTitle");
-  const title = el("div", "dialog-title", langText("Historia Git", "Git history")); title.id = "gitTitle";
+  const title = el("div", "dialog-title", langText("Cała historia i gałęzie", "Whole history and branches")); title.id = "gitTitle";
   const note = el("p", "git-empty-note", langText("W otwartych folderach projektu nie ma repozytorium Git. Utwórz je w wybranym folderze albo sklonuj z internetu.", "There is no Git repository in the open project folders. Create one in a folder you choose, or clone one from the web."));
   const toolbar = el("div", "git-toolbar"); toolbar.append(...repositoryButtons(dialog, null));
   const close = el("button", "", langText("Zamknij", "Close")); close.type = "button";
@@ -66,12 +64,12 @@ function openWithoutRepository(): void {
   dialog.showModal(); close.focus();
 }
 
-/** Opens the dialog for the repository behind the open project (a choice when there are several). */
-export async function openGitHistory(): Promise<void> {
+/** Opens the dialog for the repository behind the open project (a choice when there are several), at a commit when one is given; `wanted` is the repository to start with. */
+export async function openGitHistory(commit?: string, wanted?: string): Promise<void> {
   const repos = await findRepositories().catch(() => [] as string[]);
   if (!repos.length) { openWithoutRepository(); return; }
 
-  let repo = repos[0], rev = "", overview: GitOverview | null = null, stashes: readonly GitStash[] = [];
+  let repo = repos.find(path => wanted && normalizedFsPath(path) === normalizedFsPath(wanted)) ?? repos[0], rev = "", overview: GitOverview | null = null, stashes: readonly GitStash[] = [];
   const detail = createDetailPanel({ repo: () => repo, openCommit: hash => void list.jumpTo(hash).then(found => { if (!found) showToast(langText("Tego commita nie ma na bieżącej liście (inna gałąź).", "That commit is not in the current list (another branch).")); }) });
   const ops = createGitOps({ repo: () => repo, current: () => (overview && !overview.detached ? overview.head : null), reload: () => load(), host: () => dialog });
   const list = createCommitList(hash => void detail.show(hash), ops.commitMenu);
@@ -81,18 +79,20 @@ export async function openGitHistory(): Promise<void> {
   const remotes = () => new Set((overview?.branches ?? []).filter(branch => branch.remote).map(branch => branch.name));
 
   const dialog = el("dialog", "git-dialog"); dialog.setAttribute("aria-labelledby", "gitTitle");
-  const title = el("div", "dialog-title", langText("Historia Git", "Git history")); title.id = "gitTitle";
+  const title = el("div", "dialog-title", langText("Cała historia i gałęzie", "Whole history and branches")); title.id = "gitTitle";
   const repoSelect = el("select", "git-repo-select"); repoSelect.setAttribute("aria-label", langText("Repozytorium", "Repository"));
   repos.forEach(path => { const option = el("option", "", basename(path)); option.value = path; repoSelect.append(option); });
+  repoSelect.value = repo;
   repoSelect.hidden = repos.length < 2;
   const status = el("div", "git-status-line");
   const refresh = el("button", "git-small-btn", langText("Odśwież", "Refresh")); refresh.type = "button";
   const toolbar = el("div", "git-toolbar");
-  toolbar.append(repoSelect, status, ...repositoryButtons(dialog, null), refresh);
+  toolbar.append(title, repoSelect, status);
+  const tools = el("div", "git-tools"); tools.append(toolbar2.element, ...repositoryButtons(dialog, null), refresh);
   const columns = el("div", "git-columns"); columns.append(branches.element, list.element, detail.element);
   const close = el("button", "", langText("Zamknij", "Close")); close.type = "button";
   const actions = el("div", "dialog-actions"); actions.append(close);
-  const content = el("div", "dialog-content git-content"); content.append(title, toolbar, toolbar2.element, banner.element, columns, actions);
+  const content = el("div", "dialog-content git-content"); content.append(toolbar, tools, banner.element, columns, actions);
   dialog.append(content); document.body.append(dialog);
   dialog.querySelectorAll("select").forEach(themeSelect);
 
@@ -105,7 +105,7 @@ export async function openGitHistory(): Promise<void> {
     try {
       overview = await reading;
       stashes = await stashing;
-      status.textContent = describeHead(overview, repo);
+      status.textContent = describeHead(overview);
       branches.render(overview, rev, stashes);
       toolbar2.update(overview);
       banner.update(overview.operation);
@@ -118,12 +118,10 @@ export async function openGitHistory(): Promise<void> {
   dialog.addEventListener("close", () => { releaseCustomSelects(dialog); dialog.remove(); });
   dialog.showModal(); list.element.focus();
   await load();
+  if (commit) await list.jumpTo(commit);
 }
 
 export function initGitHistory(): void {
-  $("menuGitHistory").addEventListener("click", () => void openGitHistory());
-  $("sidebarGitTab").addEventListener("click", () => void openGitHistory());
-  installGitSync();
   installGitRepoActions();
   installGitPanel();
   installBranchStatus();

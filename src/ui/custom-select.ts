@@ -294,7 +294,7 @@ function enhanceSelect(select: HTMLSelectElement, parent: HTMLElement): void {
 
 function initializeTypeNovaSelects(): void {
   for (const select of Array.from(document.querySelectorAll<HTMLSelectElement>("select"))) {
-    if (!select.id || select.dataset.tnCustomSelect === "true") continue;
+    if (!select.id || select.dataset.tnCustomSelect === "true" || "choice" in select.dataset) continue;
     const parent = select.parentElement;
     if (!parent) continue;
     enhanceSelect(select, parent);

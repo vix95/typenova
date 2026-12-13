@@ -41,7 +41,7 @@ test("links are told apart: web, file, anchor", async () => {
   assert.deepEqual(classifyLink(""), { kind: "none" });
 });
 
-import { inlineMath, mathBlock } from "../.test-build/writer/writer-model.js";
+import { inlineMath, mathBlock, shownLinkName } from "../.test-build/writer/writer-model.js";
 
 test("a display formula paragraph gives its TeX, anything else gives null", () => {
   assert.equal(mathBlock("$$\n\\frac13\n$$"), "\\frac13");
@@ -58,4 +58,15 @@ test("inline formulas follow the rules of the preview", () => {
   assert.deepEqual(inlineMath("escaped \\$x\\$ here"), []);
   const [first, second] = inlineMath("$a$ then $$b$$");
   assert.deepEqual([first.latex, first.display, second.latex, second.display], ["a", false, "b", true]);
+});
+
+test("a link between notes is read by its other name, its section, or its file without the ending", () => {
+  const shown = inner => { const { from, to } = shownLinkName(inner); return inner.slice(from, to); };
+  assert.equal(shown("plan.md#Next steps"), "Next steps");
+  assert.equal(shown("plan.md|the plan"), "the plan");
+  assert.equal(shown("plan.md#Next steps|soon"), "soon");
+  assert.equal(shown("plan.md"), "plan");
+  assert.equal(shown("Next steps"), "Next steps");
+  assert.equal(shown("plan.md#"), "plan.md#");
+  assert.equal(shown(".md"), ".md");
 });

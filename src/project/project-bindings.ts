@@ -37,8 +37,8 @@ export function initProjectRestore(): void {
   if (isDetachedWindow) return;
   if (rememberedRoots.length) {
     setProjectRoots(rememberedRoots);
-    // Top-level folders of a multi-folder tree start expanded.
-    if (rememberedRoots.length > 1) for (const folder of rememberedRoots) projectTreeState.expandedFolders.add(folder);
+    // The project folders start open.
+    for (const folder of rememberedRoots) projectTreeState.expandedFolders.add(folder);
     void renderProjectTree();
   }
 }

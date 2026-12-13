@@ -4,13 +4,11 @@ import { normalizedFsPath } from "../filesystem/project-tree-operations";
 import { scheduleBacklinks } from "./backlinks-panel";
 import { collapsedFor, isCollapseStore, liveKeys, withCollapsed, type CollapseStore } from "./outline-collapse";
 import { EditorView } from "@codemirror/view";
-import { $ } from "../app/dom";
 import { outlineBottomSpacer, outlineContent, outlineRoot, outlineTopSpacer } from "../app/workspace-dom";
 import { documentState } from "../documents/document-state";
 import { view } from "../editor/editor-view";
 import { scrollSyncState, syncPreviewToEditor } from "../editor/scroll-sync";
 import { langText } from "../i18n/language";
-import { updateHeadingBreadcrumbs } from "./breadcrumbs";
 import { refreshSectionVisibility, isSectionHidden, sectionVisibility, setFocusedSection, setSectionHidden } from "../documents/section-visibility";
 
 export let outlineHeadings: { level: number; text: string; line: number; key: string }[] = [];
@@ -18,13 +16,12 @@ export let outlineParentIndexes: number[] = [];
 export const outlineState = {
   outlineVisible: true as boolean,
   outlineTabId: "" as string,
-  lastHeadingBreadcrumbSignature: "" as string,
 };
 let visibleOutlineHeadings: typeof outlineHeadings = [];
 let visibleOutlineIndex = new Map<string, number>();
 let headingIndexByKey = new Map<string, number>();
 let lastOutlineRange: [number, number] = [-1, -1];
-const OUTLINE_ROW_HEIGHT = 31;
+const OUTLINE_ROW_HEIGHT = 29;
 const COLLAPSE_STORAGE_KEY = "typenova.collapsedByDocument";
 let collapseStore: CollapseStore = readPreferenceJson(COLLAPSE_STORAGE_KEY, isCollapseStore, {});
 /** The folded sections of the document shown now; it is loaded from `collapseStore` when another document is shown. */
@@ -52,7 +49,7 @@ export function buildOutline(headings: { level: number; text: string; line: numb
     hierarchyStack.push(i);
   }
   outlineState.outlineTabId = documentState.activeTabId;
-  outlineState.lastHeadingBreadcrumbSignature = "";
+ 
   // Folded sections belong to the document: showing another one loads its own, and the others stay remembered.
   const owner = documentKey();
   if (owner !== collapseOwner) {
@@ -63,11 +60,11 @@ export function buildOutline(headings: { level: number; text: string; line: numb
   }
   collapsedHeadings = liveKeys(collapsedHeadings, new Set(outlineHeadings.map(h => h.key)));
   if (outlineHeadings.length) persistCollapsed();
-  $("headingCount").textContent = outlineHeadings.length.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "pl-PL");
   headingIndexByKey = new Map(outlineHeadings.map((h, i) => [h.key, i]));
-  lastOutlineActive = ""; recomputeVisibleOutline(); lastOutlineRange = [-1, -1]; renderOutlineWindow(true); updateActiveOutline(); updateHeadingBreadcrumbs();
+  lastOutlineActive = ""; recomputeVisibleOutline(); lastOutlineRange = [-1, -1]; renderOutlineWindow(true); updateActiveOutline();
   void refreshSectionVisibility();
   scheduleBacklinks();
+  document.dispatchEvent(new CustomEvent("typenova:outline-built"));
 }
 
 /** Re-renders the outline rows so hidden sections show as dimmed. */
@@ -121,7 +118,7 @@ export function renderOutlineWindow(force = false) {
       toggle.tabIndex = -1;
     }
     toggle.addEventListener("click", e => { e.stopPropagation(); if (collapsedHeadings.has(h.key)) collapsedHeadings.delete(h.key); else collapsedHeadings.add(h.key); persistCollapsed(); recomputeVisibleOutline(); lastOutlineRange = [-1, -1]; renderOutlineWindow(true); updateActiveOutline(); });
-    const button = document.createElement("button"); button.className = `outline-item level-${h.level}${h.key === lastOutlineActive ? " active" : ""}`; if (h.key === lastOutlineActive) button.setAttribute("aria-current", "true"); button.textContent = h.text; button.title = `${langText("Linia", "Line")} ${h.line}`;
+    const button = document.createElement("button"); button.className = `outline-item level-${h.level}${h.key === lastOutlineActive ? " active" : ""}`; if (h.key === lastOutlineActive) button.setAttribute("aria-current", "true"); const text = document.createElement("span"); text.textContent = h.text; button.append(text); button.title = `${langText("Linia", "Line")} ${h.line}`;
     button.addEventListener("click", () => { const line = Math.min(h.line, view.state.doc.lines), pos = view.state.doc.line(line).from; view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: "center" }) }); view.focus(); if (scrollSyncState.syncScroll) syncPreviewToEditor(); });
     row.addEventListener("contextmenu", event => showOutlineContextMenu(event, h.key));
     row.append(toggle, button); fragment.append(row); outlineButtons.set(h.key, button);
@@ -178,4 +175,5 @@ function showOutlineContextMenu(event: MouseEvent, key: string) {
 
 export function initOutline(): void {
   outlineRoot.addEventListener("scroll", scheduleOutlineWindow, { passive: true });
+  new ResizeObserver(scheduleOutlineWindow).observe(outlineRoot);
 }

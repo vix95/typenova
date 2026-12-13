@@ -5,6 +5,11 @@ dist/
 
 # Tauri / Rust build output
 src-tauri/target/
+src-tauri/target-e2e/
+
+# The language model of the search: fetched by scripts/fetch-model.mjs
+src-tauri/models/*
+!src-tauri/models/README.md
 target/
 
 # Environment files and credentials

@@ -1,0 +1,30 @@
+/* The search in the notes (src/search/search-view.ts): the list, and beside it the text around the chosen result. */
+.note-search { display: grid; grid-template: minmax(0, 1fr) auto / minmax(260px, 43%) minmax(0, 1fr); min-height: 0; }
+.note-search[hidden] { display: none; }
+.note-search-list, .note-search-reading { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.note-search-list { border-right: 1px solid var(--line); }
+.note-search-list > .muted { padding: 18px; }
+.note-result { padding: 11px 18px 12px; border-bottom: 1px solid var(--line); cursor: default; user-select: none; }
+.note-result:hover { background: color-mix(in srgb, var(--hover) 45%, transparent); }
+.note-result[aria-selected="true"] { background: var(--hover); }
+.note-result > b { margin-right: 10px; font-weight: 600; }
+.note-result > small { color: var(--soft); font-size: 12.5px; }
+.note-result > p { margin: 3px 0 0; color: var(--soft); line-height: 1.45; overflow-wrap: anywhere; }
+.note-result mark { border-radius: 2px; background: color-mix(in srgb, var(--mark) 50%, transparent); color: var(--ink); }
+.note-search-reading { position: relative; padding: 20px 28px 40px; }
+.note-search-reading:focus-visible { outline-offset: -2px; }
+.note-search-source { margin: 0 0 10px; color: var(--soft); font-size: 12.5px; }
+.note-search-page { max-width: 640px; margin: 0; padding: 0; font-size: 15px; }
+/* The passage itself stands out of the text around it by a line at its side. */
+.note-search-page > section { padding-left: 14px; border-left: 3px solid transparent; }
+.note-search-page > section.is-found { border-left-color: var(--mark); }
+.note-search-status { grid-column: 1 / -1; margin: 0; padding: 9px 18px; border-top: 1px solid var(--line); color: var(--soft); font-size: 12.5px; }
+
+.palette.note-search-dialog { width: min(1060px, calc(100vw - 48px)); }
+.note-search-dialog .note-search { flex: 1 1 auto; height: min(560px, calc(100dvh - 210px)); }
+
+@media (max-width: 760px) {
+  .note-search { grid-template: minmax(0, 1fr) minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .note-search-list { border-right: 0; border-bottom: 1px solid var(--line); }
+}
+:root[data-contrast="high"] .note-result[aria-selected="true"] { box-shadow: inset 4px 0 0 var(--ink); }

@@ -3,6 +3,11 @@
 const svg = (body: string): string => `<svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">${body}</svg>`;
 
 export const ICONS = {
+  more: '<svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3.5" r=".6"/><circle cx="8" cy="8" r=".6"/><circle cx="8" cy="12.5" r=".6"/></svg>',
+  link: svg('<path d="M6.8 9.2a2.5 2.5 0 0 0 3.6 0l2-2a2.5 2.5 0 0 0-3.6-3.6l-.8.8M9.2 6.8a2.5 2.5 0 0 0-3.6 0l-2 2a2.5 2.5 0 0 0 3.6 3.6l.8-.8"/>'),
+  code: svg('<path d="m5.5 4.5-3 3.5 3 3.5M10.5 4.5l3 3.5-3 3.5"/>'),
+  image: svg('<rect x="2.5" y="3" width="11" height="10"/><path d="m3 11.5 3.5-3.5 2.5 2.5 1.5-1.5 2.5 2.5"/>'),
+  diagram: svg('<circle cx="4" cy="4" r="1.7"/><circle cx="12" cy="6" r="1.7"/><circle cx="6" cy="12" r="1.7"/><path d="m5.6 4.4 4.8 1.2M4.4 5.7l1.2 4.6M7.2 10.8l3.6-3.6"/>'),
   expand: svg('<path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9"/>'),
   plus: svg('<path d="M8 3v10M3 8h10"/>'),
   minus: svg('<path d="M3 8h10"/>'),

@@ -1,0 +1,45 @@
+/* The page as it is read: the same type, measures and tables as in the Write mode (writer.css). */
+.preview-pane > #preview { width: 100%; min-height: 0; padding: 44px max(32px, 50% - 320px) 60px; overflow: auto; background: var(--page); font-family: var(--tn-font-reading); font-size: var(--preview-font-size); line-height: 1.58; }
+.preview-pane:fullscreen > #preview { height: 100%; }
+.markdown-body { color: var(--ink); line-height: 1.58; }
+.markdown-body .preview-block { padding: 0; }
+.markdown-body :is(p, ul, ol, pre, blockquote, table, dl, figure) { margin: 0 0 .75em; }
+.markdown-body :is(li, blockquote) > :is(p, ul, ol):last-child { margin-bottom: 0; }
+.markdown-body :is(h1, h2, h3, h4, h5, h6) { margin: .7em 0 .4em; border: 0; padding: 0; font-weight: 600; line-height: 1.25; letter-spacing: -.005em; }
+.markdown-body h1 { margin: 0 0 .42em; font-size: 2em; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
+.markdown-body h2 { font-size: 1.27em; }
+.markdown-body h3 { font-size: 1.12em; }
+.markdown-body :is(h4, h5, h6) { font-size: 1em; }
+.markdown-body h6 { color: var(--soft); }
+.markdown-body a { text-underline-offset: 3px; }
+.markdown-body :is(code, pre code) { font-family: var(--tn-font-mono); }
+.markdown-body :not(pre) > code { padding: .1em .35em; border: 0; border-radius: 4px; background: var(--code); color: inherit; }
+.markdown-body pre { border: 0; border-radius: 6px; background: var(--code); }
+.markdown-body table { display: table; width: 100%; border-collapse: collapse; font-size: .91em; }
+.markdown-body :is(th, td) { min-width: 4em; padding: 7px 12px 7px 0; border: 0; border-bottom: 1px solid var(--line); background: none; }
+.markdown-body th { font-weight: 600; }
+.markdown-body tr:nth-child(even) td { background: none; }
+.markdown-body blockquote { margin: 0 0 .75em; padding: 0 0 0 16px; border: 0; border-left: 3px solid var(--line); border-radius: 0; background: none; color: var(--soft); }
+.markdown-body .task-list-item { margin-left: -1.6em; list-style: none; }
+.markdown-body .task-list-item input { margin: 0 10px 0 0; }
+.mermaid-container { border: 0; padding: 0; background: none; }
+
+/* What can be done with a piece of code: quiet words at its right end. */
+:is(#preview, .cm-writer-code-widget, .cm-writer-code-tools, .brain-preview-body) .code-copy-button { min-height: 24px; padding: 0 7px; border: 0; border-radius: 5px; background: none; color: var(--soft); font: 12.5px/1 var(--tn-font-ui); }
+:is(#preview, .cm-writer-code-widget, .cm-writer-code-tools, .brain-preview-body) .code-copy-button:is(:hover, :focus-visible) { background: var(--hover); color: var(--ink); }
+.code-block-toolbar .code-language-pill { display: none !important; }
+#preview pre.has-code-copy { padding: 12px 14px; }
+#preview .code-block-toolbar { gap: 2px; padding: 0; transform: translateY(-2px); }
+.code-block-toolbar :is(.code-copy-icon, .code-run-button .ui-icon) { display: none !important; }
+:is(#preview, .cm-writer-code-widget) .code-copy-button { background: var(--code) !important; }
+
+/* The colours of code: the same few as in the source (src/editor/themes.ts). */
+.hljs { background: none; color: inherit; }
+.hljs :is(.hljs-comment, .hljs-quote, .hljs-meta) { color: var(--soft); font-style: italic; }
+.hljs :is(.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-name, .hljs-tag, .hljs-doctag) { color: var(--syn-keyword); }
+.hljs :is(.hljs-string, .hljs-regexp, .hljs-addition, .hljs-attribute, .hljs-template-tag) { color: var(--syn-string); }
+.hljs :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet, .hljs-variable, .hljs-template-variable) { color: var(--syn-number); }
+.hljs :is(.hljs-title, .hljs-section, .hljs-type, .hljs-attr, .hljs-selector-id, .hljs-selector-class, .hljs-link) { color: var(--syn-name); }
+.hljs .hljs-deletion { color: var(--ui-deleted); }
+.hljs .hljs-emphasis { font-style: italic; }
+.hljs .hljs-strong { font-weight: 700; }

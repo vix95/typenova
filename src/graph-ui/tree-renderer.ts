@@ -1,4 +1,5 @@
 /** Hierarchical Tree renderer. */
+import { LOOK_ATTRIBUTES } from "../layout/look";
 import { $ } from "../app/dom";
 import { documentState } from "../documents/document-state";
 import { graphUi, type GraphSection } from "./graph-state";
@@ -26,10 +27,10 @@ function stopGraphMotionForTreeView(): void {
 const TREE_EMPTY_FILE_ICON = '<svg viewBox="0 0 24 24" focusable="false"><path d="M5 4h9l5 5v11H5zM14 4v5h5"/></svg>';
 const TREE_EMPTY_SEARCH_ICON = '<svg viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.5 15.5 5 5"/></svg>';
 
-const treeNoProjectHtml = () => `<div class="brain-empty"><span class="brain-empty-icon" aria-hidden="true">${TREE_EMPTY_FILE_ICON}</span><strong>${langText("Nie wybrano projektu", "No project selected")}</strong><span>${langText("Wybierz folder projektu, aby zobaczyć hierarchię węzłów sekcji.", "Choose a project folder to view the section-node hierarchy.")}</span></div>`;
+const treeNoProjectHtml = () => `<div class="brain-empty"><span class="brain-empty-icon" aria-hidden="true">${TREE_EMPTY_FILE_ICON}</span><strong>${langText("Nie wybrano projektu", "No project selected")}</strong><span>${langText("Wybierz folder projektu, aby zobaczyć drzewo nagłówków.", "Choose a project folder to see the tree of headings.")}</span></div>`;
 
 const treeNoResultsHtml = (allDocumentsHidden: boolean) => allDocumentsHidden
-  ? `<div class="brain-empty brain-empty-no-selection" role="status"><span class="brain-empty-icon" aria-hidden="true">${TREE_EMPTY_FILE_ICON}</span><strong>${langText("Wszystkie dokumenty są ukryte", "All documents are hidden")}</strong><span>${langText("Włącz dokument lub katalog w panelu Filtry, aby ponownie wyświetlić węzły.", "Enable a document or folder in Filters to show section nodes again.")}</span></div>`
+  ? `<div class="brain-empty brain-empty-no-selection" role="status"><span class="brain-empty-icon" aria-hidden="true">${TREE_EMPTY_FILE_ICON}</span><strong>${langText("Wszystkie dokumenty są ukryte", "All documents are hidden")}</strong><span>${langText("Włącz plik albo folder w Filtrach, aby znów zobaczyć drzewo.", "Turn on a file or a folder in Filters to see the tree again.")}</span></div>`
   : `<div class="brain-empty"><span class="brain-empty-icon" aria-hidden="true">${TREE_EMPTY_SEARCH_ICON}</span><strong>${langText("Nie znaleziono sekcji", "No sections found")}</strong><span>${langText("Zmień filtr lub wybór dokumentów, albo otwórz projekt zawierający nagłówki Markdown.", "Change the filter or document selection, or open a project containing Markdown headings.")}</span></div>`;
 
 /**
@@ -253,7 +254,7 @@ let treeThemeObserver: MutationObserver | null = null;
 function watchTreeTheme(tree: HTMLElement): void {
   treeThemeObserver?.disconnect();
   treeThemeObserver = new MutationObserver(() => { if (tree.isConnected) applyTreeLevelColors(tree); else treeThemeObserver?.disconnect(); });
-  treeThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+  treeThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: [...LOOK_ATTRIBUTES, "class", "style"] });
 }
 
 function scheduleVisibleTreeNodes(): void {
@@ -295,11 +296,11 @@ export function renderGraphTree() {
   if (!allowedIds.size) {
     clearGraphTreeMinimap();
     tree.innerHTML = treeNoResultsHtml(selectedZero);
-    status.textContent = langText(`${graphUi.graphSections.length} sekcji · widoczne: 0`, `${graphUi.graphSections.length} sections · visible: 0`);
+    status.textContent = langText(`${graphUi.graphSections.length} nagłówków, widoczne: 0`, `${graphUi.graphSections.length} headings, visible: 0`);
     return;
   }
 
-  status.textContent = langText(`${graphUi.graphSections.length} sekcji · pasujące: ${count} · węzły z kontekstem: ${allowedIds.size}`, `${graphUi.graphSections.length} sections · matching: ${count} · nodes including context: ${allowedIds.size}`);
+  status.textContent = langText(`${graphUi.graphSections.length} nagłówków, pasujące: ${count}`, `${graphUi.graphSections.length} headings, matching: ${count}`);
 
   const { positionedNodes, nextTop } = layoutGraphTree(allowedIds, sectionById);
   const maxRight = positionedNodes.reduce((max, node) => Math.max(max, node.x + NODE_WIDTH), 0);

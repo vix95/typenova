@@ -6,7 +6,7 @@ import { exists, readDir, mkdir, copyFile, remove, rename } from "@tauri-apps/pl
 import { createProjectTreeController } from "../filesystem/project-tree-controller";
 import { remapPathPrefix, normalizedFsPath } from "../filesystem/project-tree-operations";
 import { basename } from "../filesystem/path-utils";
-import { activeSidebarTab } from "../app/sidebar";
+import { graphShown } from "../app/sidebar";
 import { documentState } from "../documents/document-state";
 import { markProjectTreeSelection } from "../documents/file-actions";
 import { activeTab, renderTabs } from "../documents/tabs";
@@ -30,7 +30,7 @@ export const projectTreeController = createProjectTreeController({
   getOutsideProjectMessage: () => langText("Operacja musi pozostać w otwartych folderach projektu.", "The operation must stay within the open project folders."),
   getProjectRootMutationMessage: () => langText("Folderu projektu nie można stąd przenieść, zmienić mu nazwy ani usunąć. Możesz użyć „Usuń folder z drzewa”.", "A project folder cannot be moved, renamed or deleted from here. You can use “Remove folder from tree”."),
   getDescendantMoveMessage: () => langText("Nie można przenieść folderu do niego samego ani do jego podfolderu.", "A folder cannot be moved into itself or one of its descendants."),
-  onPathMoved: (oldPath, newPath) => remapOpenProjectPaths(oldPath, newPath),
+  onPathMoved: (oldPath, newPath) => { remapOpenProjectPaths(oldPath, newPath); document.dispatchEvent(new CustomEvent("typenova:path-moved", { detail: { from: oldPath, to: newPath } })); },
 });
 function remapOpenProjectPaths(oldPath: string, newPath: string) {
   const mapPath = (path: string) => remapPathPrefix(path, oldPath, newPath);
@@ -63,7 +63,7 @@ export async function performTreeRename(path: string, newName: string, isDirecto
   await updateProjectTree();
   markTreeClipboardState();
   markProjectTreeSelection(documentState.currentPath);
-  if (activeSidebarTab === "brain") void buildGraph();
+  if (graphShown()) void buildGraph();
   showToast(`${langText("Zmieniono nazwę", "Renamed")}: ${basename(destination)}`);
   announceReferenceUpdate();
   return destination;
@@ -78,7 +78,7 @@ export async function performTreeMoveOrCopy(source: string, destinationFolder: s
   await updateProjectTree();
   markTreeClipboardState();
   markProjectTreeSelection(documentState.currentPath);
-  if (activeSidebarTab === "brain") void buildGraph();
+  if (graphShown()) void buildGraph();
   showToast(result.status === "moved"
     ? `${langText("Przeniesiono", "Moved")}: ${basename(result.destination)}`
     : `${langText("Utworzono kopię", "Created copy")}: ${basename(result.destination)}`);

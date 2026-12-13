@@ -6,7 +6,7 @@ import { BinaryFileError, loadTextFile } from "../filesystem/text-io";
 import type { TextFormat } from "../filesystem/text-codec";
 import { readPreferenceJson, isStringArray } from "../settings/storage";
 import { $ } from "../app/dom";
-import { previousSidebarTab, setSidebarTab } from "../app/sidebar";
+import { showGraph } from "../app/sidebar";
 import { updateDirtyUi } from "./dirty-state";
 import { documentState, type DocumentTab } from "./document-state";
 import { focusedGroup } from "./groups-state";
@@ -15,7 +15,6 @@ import { previewTabInUse } from "./preview-tab";
 import { updateStats } from "./document-stats";
 import { createEditorState, keepTab, removeTabWithoutPrompt, switchToTab } from "./tabs";
 import { view } from "../editor/editor-view";
-import { graphPreviewOwnsPreview } from "../graph-ui/preview-host";
 import { langText } from "../i18n/language";
 import { schedulePreview, syncPreviewForActiveDocument } from "../preview/preview-scheduler";
 import { isFilesystemScopeError } from "../project/project-tree-ops";
@@ -39,7 +38,7 @@ function addFileTab(tab: DocumentTab, replacePreview: boolean): void {
 
 /** Shows a file in a tab: the one that has it already (its unsaved text is kept), else a new one. With `preview` the new tab is only for looking at the file (see `preview-tab.ts`); without it an existing preview tab of the file becomes an ordinary one. */
 export function openTextInTab(path: string, text: string, format?: TextFormat, { preview = false, replacePreview = preview }: { preview?: boolean; replacePreview?: boolean } = {}): void {
-  if (graphPreviewOwnsPreview && document.body.classList.contains("graph-mode")) setSidebarTab(previousSidebarTab);
+  showGraph(false);
   const existing = tabForPath(path);
   if (existing) switchToTab(existing.id);
   else addFileTab({ id: `tab-${documentState.tabSequence++}`, path, label: basename(path), state: createEditorState(text), savedText: text, dirty: false, format, preview }, replacePreview);

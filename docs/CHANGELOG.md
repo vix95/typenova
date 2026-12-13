@@ -2,6 +2,62 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.183] - 2026-12-13
+
+### Added
+
+- **The start page** (Files, "Start"; also when no document is open): the notes used most, the five tasks to take up now, the last three versions of every project kept in Git, sticky notes and a motto.
+- **Search in all notes by meaning** (Ctrl+Shift+F, and on the start page). A question in your own words finds the passage that says the same in other words, in every open project. A click shows the text around it, a double click opens the note at that place. A language model that is installed with the program does this on the computer; nothing is sent anywhere, and it works without the internet.
+- **Tasks**: projects with stages (Idea, Todo, In progress, Done, or your own), and cards that are dragged between them or moved with Alt and the arrows. A task has a priority (P1, P2, P3), a deadline, tags and a description; "P1" and "#tag" can be written straight into its name.
+- **Closed tasks** get their closing date by themselves, stay on the board for three days and then go to the archive, where they can be found and brought back.
+- **Sticky notes** lie in a stack; a click spreads them over the window to read, write and throw away.
+- **Mottos**: your own list, of which the start page shows one at random.
+
+### Changed
+
+- The installer is larger, because it holds the language model (about 300 MB before compression).
+
+### Fixed
+
+- Ticked boxes in the dialogs looked empty.
+- A slow shell could leave the beginning of a command in the history of the terminal.
+
+## [0.5.182] - 2026-12-13
+
+A new interface: one bar, three views, one search, and the document in the middle of it.
+
+### Added
+
+- **Three ways to work with a document, one always on**: Write (the finished look, edited in place), Source and Split, at the top of the window.
+- **Formatting next to the text**: a small bar appears over a selection (bold, italic, strikethrough, link, code, highlight, heading, list, ask AI), and "/" in an empty line inserts a table, a table from a CSV file, an image, a code block or a diagram. The permanent bar with the buttons can be turned on in the settings.
+- **The margin of the document**: a narrow strip at the right edge with the headings, the bookmarks and the changed places. A click shows them as a list with names.
+- **One search** (Ctrl+K) through the headings, the files, the text in the files and every command of the program.
+- **The settings have seven sections and a search.**
+- **The look**: light, dark or as in the system, one of three marker colours, and high contrast.
+- **The changed lines are marked in the Write mode too.**
+
+### Changed
+
+- **The window has one bar.** The tabs, the modes, the search and the assistant are in the title bar. A dot on the tab means unsaved changes.
+- **The side panel has three views**: Files, Document (table of contents, bookmarks, highlights, and the notes that link here) and Changes. The map of links opens from Files.
+- **The changes speak plainly**: a description, the changed files with ticks, and one button that saves a version and sends it. The earlier versions are below; branches and the whole history are one click away.
+- **The map of links** uses one colour and marks the document in use. Colours by level or by file are in its menu.
+- **The terminal, the assistant, the dialogs and the help** have the same plain look, and the less common commands moved into menus.
+- **Every project folder is a row of the tree**, also when there is only one.
+
+### Removed
+
+- The minimap, the path of the section, the list of open documents and the Save button. Their work is done by the margin, the table of contents, the tabs and Ctrl+S.
+- The earlier themes; the new look replaces them.
+
+### Fixed
+
+- A file opened from the command line or the file explorer was not marked in the tree and could be found twice.
+- After split editors were joined again the text could keep half of the width.
+- The map was stretched after the filters were opened.
+- The preview in the split mode did not start at the top of a document.
+- Some tooltips were shown in the other language, or only repeated the words of the button.
+
 ## [0.5.181] - 2026-12-13
 
 ### Added
@@ -211,7 +267,7 @@ All notable changes to TypeNova are recorded here, newest first. Every entry cor
 
 ### Added
 
-- **The Git window manages the repository, as Fork and GitHub Desktop do.** A row of buttons with icons: **Fetch** (all branches and changes from every remote, removing the branches that are gone), **Pull**, **Push** (with the number of commits to pull and to push) and **Stash**. The right-click menu of a branch has check out (also a double click), new branch from here, merge into the current branch, rebase the current branch onto it, rename and delete (a remote branch can be deleted on the server); a tag can start a branch, be merged or be deleted; a commit can be checked out, start a branch or a tag, be cherry-picked, reverted, or be the target of a soft, mixed or hard reset. Stashes are listed under the branches and can be applied, popped or dropped. What destroys work (a hard reset, a forced delete of an unmerged branch, deleting on the server) asks first.
+- **The Git window manages the repository.** A row of buttons with icons: **Fetch** (all branches and changes from every remote, removing the branches that are gone), **Pull**, **Push** (with the number of commits to pull and to push) and **Stash**. The right-click menu of a branch has check out (also a double click), new branch from here, merge into the current branch, rebase the current branch onto it, rename and delete (a remote branch can be deleted on the server); a tag can start a branch, be merged or be deleted; a commit can be checked out, start a branch or a tag, be cherry-picked, reverted, or be the target of a soft, mixed or hard reset. Stashes are listed under the branches and can be applied, popped or dropped. What destroys work (a hard reset, a forced delete of an unmerged branch, deleting on the server) asks first.
 - **An operation that stops on a conflict is not lost.** A merge, rebase, cherry-pick or revert that stops shows a strip in the window ("A merge is in progress…") with Continue and Abort; the conflicts are resolved in the changes panel.
 
 ### Fixed
@@ -239,7 +295,7 @@ All notable changes to TypeNova are recorded here, newest first. Every entry cor
 ### Added
 
 - **SQLite databases open in TypeNova.** A `.sqlite`, `.sqlite3`, `.db`, `.db3`, `.s3db` or `.sdb` file in the project tree opens in a window with its tables and views on the left (with their row counts) and the rows of the chosen one on the right, a hundred at a time. A line above the rows takes any query that only reads (`SELECT`…); the file is opened read only and anything that writes is refused. `.sql` files open in the editor with SQL highlighting.
-- **Git: the window of the history can make and clone repositories.** "Create a repository…" makes one in a folder chosen in the file explorer (branch `main`), "Clone…" asks for the address (https, ssh), the folder and its name, as Fork does, and "Pull" fetches the latest changes; the repository is added to the project tree. The window opens also when the project has no repository yet. The same actions are in a new "Git" menu of the application menu (which also holds the history, the changes panel and commit and push).
+- **Git: the window of the history can make and clone repositories.** "Create a repository…" makes one in a folder chosen in the file explorer (branch `main`), "Clone…" asks for the address (https, ssh), the folder and its name, and "Pull" fetches the latest changes; the repository is added to the project tree. The window opens also when the project has no repository yet. The same actions are in a new "Git" menu of the application menu (which also holds the history, the changes panel and commit and push).
 - **A button that pulls the latest changes**, next to "Commit and push" (`git pull --ff-only`: never a merge commit, and git's own message when the branches have diverged).
 - **"Copy full path"** in the right-click menu of the project tree, for a file and for a folder.
 - **The Writer mode draws code blocks and diagrams like the preview.** A fenced block shows the highlight.js colours, the language and the copy button; a `mermaid` block is drawn as its diagram, and a `chart` block as its chart. The Markdown of a block is shown when the caret is in it.

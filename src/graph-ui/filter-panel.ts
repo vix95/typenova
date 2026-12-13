@@ -17,8 +17,8 @@ export function syncGraphFilesButton() {
   const chosen = graphUi.graphAvailableFiles.filter(f => isSelected(f.path)).length;
   const panel = $("brainFilterPanel") as HTMLElement;
   button.textContent = `${langText("Filtry", "Filters")} · ${chosen}/${total}`;
-  button.setAttribute("aria-label", langText(`Filtry grafu: ${chosen} z ${total} dokumentów widocznych`, `Graph filters: ${chosen} of ${total} documents visible`));
-  button.dataset.tooltip = langText("Otwórz filtry dokumentów i katalogów grafu", "Open graph document and folder filters");
+  button.setAttribute("aria-label", langText(`Filtry mapy: widoczne ${chosen} z ${total} dokumentów`, `Map filters: ${chosen} of ${total} documents visible`));
+  button.dataset.tooltip = langText("Wybierz pliki i foldery na mapie", "Choose the files and folders on the map");
   button.removeAttribute("title");
   button.setAttribute("aria-expanded", String(!panel.hidden));
   button.classList.toggle("is-active", !panel.hidden);
@@ -97,9 +97,9 @@ export function renderGraphFilterTree() {
     }
     const nodeKey = node.path || "__project_root__"; const collapsed = graphFilterCollapsedFolders.has(nodeKey);
     const row = document.createElement("div"); row.className = "brain-filter-row brain-filter-folder-row";
-    const expand = document.createElement("button"); expand.type = "button"; expand.className = "brain-filter-expand"; expand.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m6 3 5 5-5 5"/></svg>'; expand.setAttribute("aria-expanded", String(!collapsed)); const expandLabel = langText(`${collapsed ? "Rozwiń" : "Zwiń"} katalog ${node.name}`, `${collapsed ? "Expand" : "Collapse"} folder ${node.name}`); expand.setAttribute("aria-label", expandLabel); expand.dataset.tooltip = expandLabel;
+    const expand = document.createElement("button"); expand.type = "button"; expand.className = "brain-filter-expand"; expand.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m6 3 5 5-5 5"/></svg>'; expand.setAttribute("aria-expanded", String(!collapsed)); const expandLabel = langText(`${collapsed ? "Rozwiń" : "Zwiń"} folder ${node.name}`, `${collapsed ? "Expand" : "Collapse"} folder ${node.name}`); expand.setAttribute("aria-label", expandLabel); expand.dataset.tooltip = expandLabel;
     const label = document.createElement("label"); label.className = "brain-filter-check-row";
-    const input = document.createElement("input"); input.type = "checkbox"; input.dataset.graphFolder = node.path; input.dataset.graphFiles = JSON.stringify(node.filePaths); input.setAttribute("aria-label", langText(`Pokaż wszystkie dokumenty w katalogu ${node.name}`, `Show all documents in folder ${node.name}`));
+    const input = document.createElement("input"); input.type = "checkbox"; input.dataset.graphFolder = node.path; input.dataset.graphFiles = JSON.stringify(node.filePaths); input.setAttribute("aria-label", langText(`Pokaż wszystkie dokumenty w folderze ${node.name}`, `Show all documents in folder ${node.name}`));
     const icon = document.createElement("span"); icon.className = "brain-filter-folder-icon"; icon.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M1.75 4.25A1.25 1.25 0 0 1 3 3h3l1.5 1.5h5A1.25 1.25 0 0 1 13.75 5.75v5.75A1.25 1.25 0 0 1 12.5 12.75h-9.5a1.25 1.25 0 0 1-1.25-1.25z"/><path d="M1.9 6h11.9"/></svg>'; icon.setAttribute("aria-hidden", "true");
     const name = document.createElement("span"); name.className = "brain-filter-name"; name.textContent = node.name; name.title = node.path || node.name;
     const count = document.createElement("small"); count.className = "brain-filter-count";
@@ -107,7 +107,7 @@ export function renderGraphFilterTree() {
     const children = document.createElement("div"); children.className = "brain-filter-children"; children.hidden = collapsed; children.setAttribute("role", "group");
     for (const child of node.children) renderNode(child, children, false);
     wrap.append(children); parent.append(wrap);
-    expand.addEventListener("click", () => { children.hidden = !children.hidden; const expanded = !children.hidden; if (expanded) graphFilterCollapsedFolders.delete(nodeKey); else graphFilterCollapsedFolders.add(nodeKey); expand.setAttribute("aria-expanded", String(expanded)); const label = langText(`${expanded ? "Zwiń" : "Rozwiń"} katalog ${node.name}`, `${expanded ? "Collapse" : "Expand"} folder ${node.name}`); expand.setAttribute("aria-label", label); expand.dataset.tooltip = label; });
+    expand.addEventListener("click", () => { children.hidden = !children.hidden; const expanded = !children.hidden; if (expanded) graphFilterCollapsedFolders.delete(nodeKey); else graphFilterCollapsedFolders.add(nodeKey); expand.setAttribute("aria-expanded", String(expanded)); const label = langText(`${expanded ? "Zwiń" : "Rozwiń"} folder ${node.name}`, `${expanded ? "Collapse" : "Expand"} folder ${node.name}`); expand.setAttribute("aria-label", label); expand.dataset.tooltip = label; });
     input.addEventListener("change", () => {
       const selected = new Set(graphUi.graphSelectedFiles === null ? graphUi.graphAvailableFiles.map(f => f.path) : graphUi.graphSelectedFiles);
       for (const path of node.filePaths) { if (input.checked) selected.add(path); else selected.delete(path); }

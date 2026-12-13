@@ -1,146 +1,163 @@
-/** Ctrl+K command palette: command catalogue, filtering and keyboard navigation. */
-import { formatActiveDocument } from "../editor/format-command";
-import { openGitHistory } from "../git-ui/git-history";
-import { showGitPanel } from "../git-ui/git-panel";
-import { openGitSync } from "../git-ui/git-sync-dialog";
-import { openSearchPanel } from "@codemirror/search";
-import { undo, redo } from "@codemirror/commands";
-import { $ } from "./dom";
-import { openDocument } from "../documents/file-actions";
-import { saveDocument, saveDocumentAs } from "../documents/save-document";
-import { showVersionHistory } from "../documents/recovery";
-import { wrapSelection } from "../editor/editing-commands";
-import { view } from "../editor/editor-view";
-import { langText } from "../i18n/language";
-import { applyTheme, setWrapping } from "../layout/appearance";
-import { toggleFocus } from "../layout/focus-mode";
-import { exportHtml, printDocument } from "../preview/export-print";
-import { toggleShowHiddenSections } from "../documents/section-visibility";
-import { editBookmarkAtCaret } from "../editor/bookmark-dialogs";
-import { showBookmarksPanel } from "./bookmark-sidebar";
-import { toggleShowWhitespace } from "./whitespace-toggle";
-import { goToMisspelling, openSpellSuggestionsAtCaret, toggleSpellChecking } from "../spelling/spell-commands";
-import { openSpellWordsDialog } from "../spelling/spell-options";
-import { showHighlightsPanel } from "./highlight-sidebar";
-import { editHighlightAtSelection } from "../editor/highlight-dialogs";
-import { copyHighlightsAsMarkdown, getHighlights, goToNeighbourHighlight, toggleHighlight } from "../editor/highlights";
+/** The search (Ctrl+K): one field for the headings of the document, the files, the text in them, every command, and a question to the assistant. */
 import { aiEnabled } from "../ai/ai-enabled";
-import { openAiEdit } from "../ai/edit-dialog";
-import { toggleAiPane } from "../ai/chat-panel";
-import { focusNeighborGroup, toggleSplit } from "../documents/groups";
-import { goToNeighbourBookmark, toggleBookmark } from "../editor/bookmarks";
-import { insertChartFromFile, openActiveFileInDataViewer } from "../data/data-open";
-import { toggleSideMode, closeActiveTerminal, newTerminal, openTerminalSettings, renameActiveTerminal, restartActiveTerminal, showTerminalHistory, splitActiveTerminal, toggleTerminalFullscreen, toggleTerminalPanel } from "../terminal/terminal-panel";
+import { setAiPaneOpen } from "../ai/chat-panel";
+import { displayPath } from "../ai/project-reader";
+import { showFileTab } from "../documents/file-navigation";
+import { openGraphSection } from "../graph-ui/selection";
+import { langText } from "../i18n/language";
+import { navigateToHeadingLine, outlineHeadings } from "../outline/outline";
+import { ICONS } from "../ui/icons";
+import { commands, type Command } from "./commands";
+import { $ } from "./dom";
+import { searchFiles, type FileResult } from "./file-search";
+import { best, wordsOf } from "./search-model";
+import { showGraph } from "./sidebar";
 
-type CommandItem = { labelPl: string; labelEn: string; shortcut?: string; run: () => void; ai?: true };
-const commandItems: CommandItem[] = [
-  { labelPl: "Plik: nowy dokument", labelEn: "File: new document", shortcut: "Ctrl+N", run: () => ($("menuNew") as HTMLButtonElement).click() },
-  { labelPl: "Plik: otwórz dokument", labelEn: "File: open document", shortcut: "Ctrl+O", run: () => void openDocument() },
-  { labelPl: "Plik: zapisz", labelEn: "File: save", shortcut: "Ctrl+S", run: () => void saveDocument() },
-  { labelPl: "Plik: zapisz jako", labelEn: "File: save as", shortcut: "Ctrl+Shift+S", run: () => void saveDocumentAs() },
-  { labelPl: "Eksportuj HTML", labelEn: "Export HTML", run: exportHtml },
-  { labelPl: "Historia wersji", labelEn: "Version history", run: () => void showVersionHistory() },
-  { labelPl: "Formatuj dokument (JSON, YAML, XML, tabele)", labelEn: "Format document (JSON, YAML, XML, tables)", shortcut: "Shift+Alt+F", run: () => formatActiveDocument() },
-  { labelPl: "Importuj dokument Word/HTML jako Markdown…", labelEn: "Import Word/HTML document as Markdown…", run: () => void import("../documents/import-document").then(module => module.importDocument()) },
-  { labelPl: "Git: zatwierdź i wypchnij zmiany repozytorium", labelEn: "Git: commit and push the changes of the repository", run: () => void openGitSync() },
-  { labelPl: "Git: zmiany, stage, commit i gałęzie", labelEn: "Git: changes, stage, commit and branches", run: () => showGitPanel() },
-  { labelPl: "Historia Git: commity i gałęzie", labelEn: "Git history: commits and branches", run: () => void openGitHistory() },
-  { labelPl: "Linki: zamień [[Tytuł]] na [[plik#Tytuł]] w projekcie", labelEn: "Links: write [[Title]] as [[file#Title]] across the project", run: () => void import("../documents/link-rename-apply").then(module => module.qualifyProjectLinks()) },
-  { labelPl: "Terminal: pokaż lub ukryj panel", labelEn: "Terminal: show or hide the panel", shortcut: "Ctrl+`", run: () => toggleTerminalPanel() },
-  { labelPl: "Wstaw wykres z pliku danych do notatki…", labelEn: "Insert a chart from a data file into the note…", run: () => { void insertChartFromFile(); } },
-  { labelPl: "Podgląd danych: otwórz bieżący plik CSV/TXT", labelEn: "Data view: open the current CSV/TXT file", run: () => openActiveFileInDataViewer() },
-  { labelPl: "Terminal po lewej, podgląd po prawej (50/50): włącz / wyłącz", labelEn: "Terminal on the left, preview on the right (50/50): toggle", run: () => toggleSideMode() },
-  { labelPl: "Terminal: nowy terminal", labelEn: "Terminal: new terminal", shortcut: "Ctrl+Shift+`", run: () => newTerminal() },
-  { labelPl: "Terminal: podziel w prawo (nowy terminal obok)", labelEn: "Terminal: split right (a new terminal beside)", shortcut: "Ctrl+Shift+5", run: () => splitActiveTerminal("columns") },
-  { labelPl: "Terminal: podziel w dół (nowy terminal poniżej)", labelEn: "Terminal: split down (a new terminal below)", shortcut: "Ctrl+Shift+6", run: () => splitActiveTerminal("rows") },
-  { labelPl: "Terminal: tryb pełnoekranowy", labelEn: "Terminal: full screen", shortcut: "F11", run: () => toggleTerminalFullscreen() },
-  { labelPl: "Terminal: historia poleceń", labelEn: "Terminal: command history", run: () => showTerminalHistory() },
-  { labelPl: "Terminal: zmień nazwę aktywnego terminala", labelEn: "Terminal: rename the active terminal", run: () => renameActiveTerminal() },
-  { labelPl: "Terminal: uruchom ponownie aktywny terminal", labelEn: "Terminal: restart the active terminal", run: () => restartActiveTerminal() },
-  { labelPl: "Terminal: zamknij aktywny terminal", labelEn: "Terminal: close the active terminal", run: () => closeActiveTerminal() },
-  { labelPl: "Terminal: ustawienia i własne powłoki", labelEn: "Terminal: settings and your own shells", run: () => openTerminalSettings() },
-  { labelPl: "Zakładki: dodaj lub usuń zakładkę", labelEn: "Bookmarks: toggle bookmark", shortcut: "Ctrl+F2", run: () => void toggleBookmark() },
-  { labelPl: "Zakładki: nazwa i notatka", labelEn: "Bookmarks: name and note", run: () => editBookmarkAtCaret() },
-  { labelPl: "Zakładki: następna zakładka", labelEn: "Bookmarks: next bookmark", shortcut: "F2", run: () => goToNeighbourBookmark(1) },
-  { labelPl: "Zakładki: poprzednia zakładka", labelEn: "Bookmarks: previous bookmark", shortcut: "Shift+F2", run: () => goToNeighbourBookmark(-1) },
-  { labelPl: "Zakładki: pokaż panel zakładek", labelEn: "Bookmarks: show the bookmarks panel", run: () => showBookmarksPanel() },
-  { labelPl: "Edytor: podziel w prawo / scal grupy", labelEn: "Editor: split to the right / merge the groups", shortcut: "Ctrl+\\", run: () => toggleSplit() },
-  { labelPl: "Edytor: przejdź do następnej grupy", labelEn: "Editor: go to the next group", run: () => focusNeighborGroup(1) },
-  { labelPl: "Edytor: przejdź do poprzedniej grupy", labelEn: "Editor: go to the previous group", run: () => focusNeighborGroup(-1) },
-  { labelPl: "Asystent AI: zapytaj o zaznaczenie lub wygeneruj tekst", labelEn: "AI assistant: ask about the selection or generate text", shortcut: "Ctrl+Shift+A", run: () => openAiEdit(), ai: true },
-  { labelPl: "Asystent AI: pokaż / ukryj czat", labelEn: "AI assistant: show / hide the chat", shortcut: "Ctrl+Shift+M", run: () => toggleAiPane(), ai: true },
-  { labelPl: "Wyróżnienia: wyróżnij zaznaczenie lub usuń wyróżnienie", labelEn: "Highlights: highlight the selection or remove the highlight", shortcut: "Ctrl+Shift+H", run: () => void toggleHighlight() },
-  { labelPl: "Wyróżnienia: kolor, grupa i notatka", labelEn: "Highlights: colour, group and note", run: () => editHighlightAtSelection() },
-  { labelPl: "Wyróżnienia: następne wyróżnienie", labelEn: "Highlights: next highlight", shortcut: "F4", run: () => goToNeighbourHighlight(1) },
-  { labelPl: "Wyróżnienia: poprzednie wyróżnienie", labelEn: "Highlights: previous highlight", shortcut: "Shift+F4", run: () => goToNeighbourHighlight(-1) },
-  { labelPl: "Wyróżnienia: pokaż panel wyróżnień", labelEn: "Highlights: show the highlights panel", run: () => showHighlightsPanel() },
-  { labelPl: "Wyróżnienia: skopiuj wszystkie jako Markdown", labelEn: "Highlights: copy all as Markdown", run: () => void copyHighlightsAsMarkdown(getHighlights(), "file") },
-  { labelPl: "Pisownia: włącz / wyłącz sprawdzanie", labelEn: "Spelling: turn spell checking on / off", run: () => toggleSpellChecking() },
-  { labelPl: "Pisownia: podpowiedzi dla słowa przy kursorze", labelEn: "Spelling: suggestions for the word at the caret", shortcut: "Ctrl+.", run: () => openSpellSuggestionsAtCaret() },
-  { labelPl: "Pisownia: następny błąd", labelEn: "Spelling: next mistake", shortcut: "F8", run: () => goToMisspelling(1) },
-  { labelPl: "Pisownia: poprzedni błąd", labelEn: "Spelling: previous mistake", shortcut: "Shift+F8", run: () => goToMisspelling(-1) },
-  { labelPl: "Pisownia: słownik osobisty", labelEn: "Spelling: personal dictionary", run: () => openSpellWordsDialog() },
-  { labelPl: "Pokaż / ukryj znaki białe (spacje, tabulatory, końce wierszy)", labelEn: "Show / hide white space (spaces, tabs, line ends)", run: () => toggleShowWhitespace() },
-  { labelPl: "Pokaż / ukryj ukryte sekcje", labelEn: "Show / hide hidden sections", run: () => toggleShowHiddenSections() },
-  { labelPl: "Drukuj / eksportuj PDF", labelEn: "Print / export PDF", run: () => void printDocument() },
-  { labelPl: "Szukaj w dokumencie", labelEn: "Find in document", shortcut: "Ctrl+F", run: () => openSearchPanel(view) },
-  { labelPl: "Cofnij", labelEn: "Undo", shortcut: "Ctrl+Z", run: () => undo(view) },
-  { labelPl: "Ponów", labelEn: "Redo", shortcut: "Ctrl+Y", run: () => redo(view) },
-  { labelPl: "Zaznacz wszystko", labelEn: "Select all", shortcut: "Ctrl+A", run: () => { view.dispatch({ selection: { anchor: 0, head: view.state.doc.length } }); view.focus(); } },
-  { labelPl: "Pogrubienie", labelEn: "Bold", shortcut: "Ctrl+B", run: () => wrapSelection("**", "**") },
-  { labelPl: "Kursywa", labelEn: "Italic", shortcut: "Ctrl+I", run: () => wrapSelection("*", "*") },
-  { labelPl: "Przekreślenie", labelEn: "Strikethrough", shortcut: "Ctrl+Shift+X", run: () => wrapSelection("~~", "~~") },
-  { labelPl: "Paleta poleceń", labelEn: "Command palette", shortcut: "Ctrl+Shift+P", run: openCommandPalette },
-  { labelPl: "Motyw: Midnight", labelEn: "Theme: Midnight", run: () => applyTheme("midnight") },
-  { labelPl: "Motyw: Paper", labelEn: "Theme: Paper", run: () => applyTheme("light") },
-  { labelPl: "Motyw: Terminal", labelEn: "Theme: Terminal", run: () => applyTheme("retro") },
-  { labelPl: "Motyw: wysoki kontrast", labelEn: "Theme: high contrast", run: () => applyTheme("contrast") },
-  { labelPl: "Przełącz zawijanie tekstu", labelEn: "Toggle word wrap", run: () => setWrapping(localStorage.getItem("typenova.wrap") !== "true") },
-  { labelPl: "Przełącz tryb skupienia", labelEn: "Toggle focus mode", run: toggleFocus },
-  { labelPl: "Pokaż / ukryj spis treści", labelEn: "Show / hide table of contents", run: () => ($("toggleOutline") as HTMLButtonElement).click() },
-  { labelPl: "Pokaż / ukryj podgląd", labelEn: "Show / hide preview", run: () => ($("togglePreview") as HTMLButtonElement).click() },
-  { labelPl: "Wstaw snippet", labelEn: "Insert snippet", run: () => ($("snippetDialog") as HTMLDialogElement).showModal() },
-  { labelPl: "Pomoc i ściągawka", labelEn: "Help and shortcuts", shortcut: "F1", run: () => ($("helpDialog") as HTMLDialogElement).showModal() }
-];
-export function openCommandPalette() {
-  const dialog = $("commandDialog") as HTMLDialogElement;
-  if (!dialog.open) dialog.showModal();
-  const query = $("commandQuery") as HTMLInputElement;
-  query.value = "";
-  renderCommandResults("");
-  query.focus();
+const MAX_HEADINGS = 5, MAX_COMMANDS = 8, FILES_DELAY_MS = 90;
+
+interface Result { label: string; note?: string; shortcut?: string; icon?: string; run: () => void }
+interface Group { title: string; results: Result[] }
+
+const dialog = (): HTMLDialogElement => $<HTMLDialogElement>("commandDialog");
+const field = (): HTMLInputElement => $<HTMLInputElement>("commandQuery");
+
+let chosen = 0;
+let asked = 0;
+let timer = 0;
+let files: { query: string; names: FileResult[]; texts: FileResult[] } = { query: "", names: [], texts: [] };
+
+const nameOf = (command: Command): string => langText(command.pl, command.en);
+
+function headingResults(words: readonly string[]): Result[] {
+  return best(outlineHeadings, words, heading => heading.text, MAX_HEADINGS).map(heading => ({ label: heading.text, note: langText("nagłówek", "heading"), run: () => { showGraph(false); navigateToHeadingLine(heading.line); } }));
 }
-export function renderCommandResults(query: string) {
-  const root = $("commandResults") as HTMLElement;
-  root.replaceChildren();
-  const en = document.documentElement.lang === "en";
-  const normalized = query.trim().toLocaleLowerCase(en ? "en" : "pl");
-  const items = commandItems.filter(item => (!item.ai || aiEnabled()) &&
-    `${item.labelPl} ${item.labelEn} ${item.shortcut || ""}`.toLocaleLowerCase(en ? "en" : "pl").includes(normalized)
-  );
-  for (const item of items) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "command-result";
-    const label = document.createElement("span");
-    label.className = "command-result-label";
-    label.textContent = en ? item.labelEn : item.labelPl;
-    button.append(label);
-    if (item.shortcut) {
-      const shortcut = document.createElement("kbd");
-      shortcut.textContent = item.shortcut;
-      button.append(shortcut);
-    }
-    button.addEventListener("click", () => {
-      ($("commandDialog") as HTMLDialogElement).close();
-      item.run();
-    });
-    root.append(button);
+
+function fileResults(): Result[] {
+  const folderOf = (path: string): string => displayPath(path).split("/").slice(0, -1).join("/");
+  return [
+    ...files.names.map((file): Result => ({ label: file.name, note: folderOf(file.path), icon: ICONS.note, run: () => { showGraph(false); void showFileTab(file.path); } })),
+    ...files.texts.map((file): Result => ({ label: file.name, note: langText(`„${file.excerpt}”`, `“${file.excerpt}”`), icon: ICONS.note, run: () => void openGraphSection({ path: file.path, line: file.line }) })),
+  ];
+}
+
+function commandResults(words: readonly string[]): Result[] {
+  const offered = commands.filter(command => !command.ai || aiEnabled());
+  // The other language works too: the name that is remembered may come from there.
+  const found = words.length ? best(offered, words, command => `${nameOf(command)} ${langText(command.en, command.pl)} ${command.shortcut ?? ""}`, MAX_COMMANDS) : offered;
+  return found.map(command => ({ label: nameOf(command), shortcut: command.shortcut, run: command.run }));
+}
+
+function askAssistant(question: string): void {
+  setAiPaneOpen(true);
+  const input = $<HTMLTextAreaElement>("aiInput");
+  input.value = question;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.focus();
+}
+
+function groupsFor(query: string): Group[] {
+  const words = wordsOf(query), question = query.trim();
+  const groups: Group[] = [{ title: langText("W tym dokumencie", "In this document"), results: words.length ? headingResults(words) : [] }];
+  if (words.length) groups.push({ title: langText("W plikach", "In the files"), results: fileResults() });
+  groups.push({ title: langText("Polecenia", "Commands"), results: commandResults(words) });
+  if (question && aiEnabled()) groups.push({ title: langText("Nie ma tego, czego szukasz?", "Not what you are looking for?"), results: [{ label: langText(`Zapytaj AI: „${question}”`, `Ask AI: “${question}”`), icon: ICONS.sparkle, run: () => askAssistant(question) }] });
+  return groups.filter(group => group.results.length);
+}
+
+function resultRow(result: Result, index: number): HTMLElement {
+  const row = document.createElement("button"), label = document.createElement("span");
+  row.type = "button";
+  row.id = `commandResult${index}`;
+  row.className = "side-row command-result";
+  row.setAttribute("role", "option");
+  // The focus stays in the field; the rows are walked with the arrows and pressed with Enter or the mouse.
+  row.tabIndex = -1;
+  if (result.icon) row.insertAdjacentHTML("afterbegin", result.icon);
+  label.className = "command-result-label";
+  label.textContent = result.label;
+  row.append(label);
+  if (result.note) { const note = document.createElement("small"); note.textContent = result.note; row.append(note); }
+  if (result.shortcut) { const keys = document.createElement("kbd"); keys.textContent = result.shortcut; row.append(keys); }
+  row.addEventListener("click", () => { dialog().close(); result.run(); });
+  row.addEventListener("pointermove", () => choose(index, false));
+  return row;
+}
+
+const rows = (): HTMLElement[] => Array.from($("commandResults").querySelectorAll<HTMLElement>(".command-result"));
+
+function choose(index: number, scroll = true): void {
+  const all = rows();
+  chosen = all.length ? (index + all.length) % all.length : 0;
+  all.forEach((row, at) => row.setAttribute("aria-selected", String(at === chosen)));
+  if (all.length) field().setAttribute("aria-activedescendant", all[chosen].id); else field().removeAttribute("aria-activedescendant");
+  if (scroll) all[chosen]?.scrollIntoView({ block: "nearest" });
+}
+
+function draw(query: string): void {
+  const root = $("commandResults"), nodes: HTMLElement[] = [];
+  let index = 0;
+  for (const group of groupsFor(query)) {
+    const box = document.createElement("div"), title = document.createElement("div");
+    box.setAttribute("role", "group");
+    title.className = "side-label";
+    title.textContent = group.title;
+    title.id = `commandGroup${nodes.length}`;
+    box.setAttribute("aria-labelledby", title.id);
+    box.append(title, ...group.results.map(result => resultRow(result, index++)));
+    nodes.push(box);
   }
-  if (!items.length) {
+  if (!nodes.length) {
     const empty = document.createElement("p");
-    empty.className = "command-empty";
-    empty.textContent = langText("Brak pasujących poleceń.", "No matching commands.");
-    root.append(empty);
+    empty.className = "muted command-empty";
+    empty.textContent = langText("Nic takiego nie ma.", "There is nothing like that.");
+    nodes.push(empty);
   }
+  root.replaceChildren(...nodes);
+}
+
+/** Looks for the query at once in the headings and the commands, and a moment later in the files (what was found for the last query stays until then, so the list does not jump). */
+export function renderCommandResults(query: string): void {
+  const mine = ++asked, stopped = (): boolean => mine !== asked || !dialog().open;
+  window.clearTimeout(timer);
+  if (!query.trim()) files = { query: "", names: [], texts: [] };
+  draw(query);
+  choose(0);
+  if (!query.trim() || query === files.query) return;
+  timer = window.setTimeout(() => {
+    void searchFiles(query, stopped).catch(() => ({ names: [], texts: [] })).then(found => {
+      if (stopped()) return;
+      files = { query, ...found };
+      const at = chosen;
+      draw(query);
+      choose(at);
+    });
+  }, FILES_DELAY_MS);
+}
+
+export function openCommandPalette(): void {
+  if (!dialog().open) dialog().showModal();
+  field().value = "";
+  renderCommandResults("");
+  field().focus();
+}
+
+function label(): void {
+  const button = $("commandButton"), text = langText("Szukaj nagłówków, plików i poleceń (Ctrl+K)", "Search headings, files and commands (Ctrl+K)");
+  button.dataset.tooltip = text;
+  button.setAttribute("aria-label", text);
+  field().placeholder = langText("Szukaj w dokumencie, plikach i poleceniach", "Search the document, files and commands");
+  field().setAttribute("aria-label", field().placeholder);
+  if (dialog().open) renderCommandResults(field().value);
+}
+
+export function initSearch(): void {
+  label();
+  document.addEventListener("typenova:language-changed", label);
+  $("commandButton").addEventListener("click", openCommandPalette);
+  field().addEventListener("input", () => renderCommandResults(field().value));
+  field().addEventListener("keydown", event => {
+    const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 }[event.key];
+    if (step) { event.preventDefault(); choose(chosen + step); }
+    else if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); rows()[chosen]?.click(); }
+  });
 }

@@ -1,20 +1,30 @@
-/* Ordered imports preserve the established cascade while keeping major UI areas navigable. */
-@import "./styles/foundation.css";
-@import "./styles/theme-project.css";
-@import "./styles/graph-workspace.css";
+/* The order of the layers: bare elements, then the rules of the content and the graph, then (outside of any layer, so they win) the window and its parts. */
+@layer reset, base, strong;
+@import "./styles/fonts.css";
+@import "./styles/tokens.css";
+@import "./styles/controls.css";
+@import "./styles/content.css";
+@import "./styles/graph.css";
+@import "./styles/editor.css";
+@import "./styles/document.css";
+@import "./styles/frame.css";
+@import "./styles/map.css";
+@import "./styles/sidebar.css";
+@import "./styles/start.css";
+@import "./styles/tasks.css";
+@import "./styles/search.css";
+@import "./styles/dialogs.css";
 @import "./styles/bookmarks.css";
 @import "./styles/whitespace.css";
 @import "./styles/ai.css";
 @import "./styles/git.css";
 @import "./styles/writer.css";
-@import "./styles/editor-split.css";
 @import "./styles/highlights.css";
 @import "./styles/spelling.css";
 @import "./styles/terminal.css";
 @import "./styles/data-view.css";
 @import "./styles/whats-new.css";
-@import "./styles/empty-workspace.css";
 @import "./styles/table-viewer.css";
 @import "./styles/note-blocks.css";
 @import "./styles/updates.css";
-@import "./styles/shell.css";
+@import "./styles/print.css";

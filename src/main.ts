@@ -1,7 +1,6 @@
 /** Application composition root: wires the feature modules together and runs the boot sequence. */
 import "./style.css";
 import "katex/dist/katex.min.css";
-import "highlight.js/styles/github-dark.css";
 import { initWorkspaceDom } from "./app/workspace-dom";
 import { initEditorView, view } from "./editor/editor-view";
 import { initTabInteractions } from "./documents/tab-interactions";
@@ -22,11 +21,20 @@ import { initExportPrint } from "./preview/export-print";
 import { initProjectBindings, initProjectRestore } from "./project/project-bindings";
 import { initProjectTreeSync } from "./project/project-tree-sync";
 import { initExternalDrop } from "./app/external-drop";
-import { initEditMenuBindings, initSaveFindBindings, initFileMenuBindings } from "./app/menu-bindings";
+import { initMenuBindings, initStatusDetails } from "./app/menu-bindings";
+import { initSearch } from "./app/command-palette";
+import { initSettingsWindow } from "./app/settings-nav";
+import { initViewMode } from "./app/view-mode";
+import { initWindowControls } from "./app/window-controls";
+import { initWriterMode } from "./writer/writer-mode";
+import { initPreviewCommands } from "./preview/preview-commands";
+import { initPopMenus } from "./ui/pop-menu";
+import { initChoices } from "./ui/choice";
+import { initSelectionBubble } from "./editor/selection-bubble";
+import { initSlashMenu } from "./editor/slash-menu";
 import { initProjectTreeFocus } from "./project/project-tree-focus";
 import { initGraphState } from "./graph-ui/graph-state";
 import { initFilterPanel } from "./graph-ui/filter-panel";
-import { initGraphWorkspaceLayout } from "./graph-ui/workspace-layout";
 import { initGraphControls } from "./graph-ui/graph-controls";
 import { initPreviewResizer } from "./graph-ui/preview-resizer";
 import { initGraphInteractions } from "./graph-ui/graph-interactions";
@@ -42,27 +50,23 @@ import { initToolbarLayout } from "./layout/toolbar-layout";
 import { initSettingsBindings } from "./app/settings-bindings";
 import { initImageInsert } from "./editor/image-insert";
 import { initImagePaste } from "./editor/image-paste";
-import { initHeadingBreadcrumbs } from "./outline/breadcrumbs";
 import { initPaneResize } from "./layout/pane-resize";
 import { initScrollSync } from "./editor/scroll-sync";
 import { initGlobalBindings, initDismissBindings, initNativeContextMenuGuard, initBrowserShortcutGuard } from "./app/global-bindings";
 import { initExternalLinks } from "./app/external-links";
-import { initTranslatableText, initLanguage, langText } from "./i18n/language";
+import { initTranslatableText, initLanguage } from "./i18n/language";
 import { initTooltips } from "./ui/tooltip";
 import { initEditorContextMenu } from "./editor/context-menu";
 import { initDialogLabels } from "./ui/dialogs";
 import { initCustomSelects } from "./ui/custom-select";
-import { initializeEditorMinimap } from "./editor/minimap";
+import { initDocumentMargin } from "./editor/document-margin";
 import { setupImageHoverPreview } from "./editor/image-hover";
 import { documentState } from "./documents/document-state";
-import { updateHeadingBreadcrumbs } from "./outline/breadcrumbs";
 import { updateStats } from "./documents/document-stats";
-import { applyTheme } from "./layout/appearance";
+import { initLook } from "./layout/appearance";
 import { applyWidths } from "./layout/layout";
-import { syncPreviewForActiveDocument, markStartupReady } from "./preview/preview-scheduler";
-import { $ } from "./app/dom";
+import { syncPreviewForActiveDocument, guardStartup } from "./preview/preview-scheduler";
 import { restoreOpenSessionAtStartup, offerRecovery } from "./documents/recovery";
-import { initBookmarkMenu } from "./app/bookmark-menu";
 import { initBookmarkSidebar } from "./app/bookmark-sidebar";
 import { initHighlightMenu } from "./app/highlight-menu";
 import { initHighlightSidebar } from "./app/highlight-sidebar";
@@ -73,12 +77,12 @@ import { initSpellSettings } from "./spelling/spell-options";
 import { initBookmarks } from "./editor/bookmarks";
 import { initHighlights } from "./editor/highlights";
 import { initTerminals } from "./terminal/terminal-panel";
+import { initStartPage } from "./start/start-page";
 // Boot sequence. The order below is the original top-level execution order of the pre-0.5.113 monolithic main.ts; event-listener registration order is behaviour.
 // DOM scaffolding
 initWorkspaceDom();
 // Editor
 initEditorView();
-initializeEditorMinimap();
 setupImageHoverPreview();
 document.documentElement.lang = "pl";
 documentState.savedText = view.state.doc.toString();
@@ -86,20 +90,12 @@ documentState.tabs = [{ id: `tab-${documentState.tabSequence++}`, path: null, la
 documentState.activeTabId = documentState.tabs[0].id;
 documentState.performanceMode = view.state.doc.length >= 1_000_000;
 renderTabs();
-updateHeadingBreadcrumbs();
 void configureLanguageForTab(documentState.tabs[0]);
 updateStats();
-applyTheme(localStorage.getItem("typenova.theme") || "midnight");
+initLook();
 applyWidths();
 syncPreviewForActiveDocument();
-// Keep the startup screen visible until the first preview frame or a guarded fallback.
-// Fail open after 8 seconds so a stalled worker can never leave the whole app covered.
-window.setTimeout(() => {
-  if (document.body.classList.contains("booting")) {
-    $("renderState").textContent = langText("Podgląd nadal się uruchamia…", "Preview is still starting…");
-    markStartupReady();
-  }
-}, 8000);
+guardStartup();
 // Bookmarks and highlights are loaded before any tab (or the restored session) is shown
 initBookmarks();
 initHighlights();
@@ -117,17 +113,18 @@ initPagePreview();
 initTreePreview();
 initDataPreview();
 initViewPositionPersistence();
+initPreviewCommands();
 initOutline();
+initDocumentMargin();
 initSectionVisibility();
 initAppVersion();
 initExportPrint();
-
 // Project tree and menu bindings
 initProjectBindings();
 initProjectTreeSync();
 initExternalDrop();
-initEditMenuBindings();
-initBookmarkMenu();
+initMenuBindings();
+initStatusDetails();
 initBookmarkSidebar();
 initHighlightMenu();
 initHighlightSidebar();
@@ -136,16 +133,13 @@ initAiSettingsBindings();
 initChatPanel();
 initSpellSettings();
 initProjectRestore();
-initSaveFindBindings();
 initProjectTreeFocus();
 // Section graph
 initGraphState();
 initFilterPanel();
-initGraphWorkspaceLayout();
 initGraphControls();
 initPreviewResizer();
 initGraphInteractions();
-
 // Sidebar, toolbar and settings
 initSidebarBindings();
 initToolbarBindings();
@@ -156,20 +150,25 @@ initFormatStatus();
 initFormatCommand();
 initLaunchPaths();
 initToolbarLayout();
-initFileMenuBindings();
+initWindowControls();
+initSettingsWindow();
 initSettingsBindings();
 initImageInsert();
 initImagePaste();
-initHeadingBreadcrumbs();
-
 // Panes and scrolling
 initPaneResize();
 initScrollSync();
-
 // Global listeners
+initPopMenus();
+initSearch();
+initSelectionBubble();
+initSlashMenu();
 initGlobalBindings();
 initTerminals();
-
+initStartPage();
+// The way the document is shown comes after the terminals, which may take the place of the editor
+initViewMode();
+initWriterMode();
 // Session restore and unload handling
 void (async () => {
   await restoreOpenSessionAtStartup();
@@ -182,7 +181,6 @@ window.addEventListener("beforeunload", () => {
   if (active && documentState.startupSessionReady) rememberViewPosition(active);
   persistOpenSession();
 });
-
 // External links, language, tooltips, context menus and dialogs
 initExternalLinks();
 initDismissBindings();
@@ -193,6 +191,6 @@ initNativeContextMenuGuard();
 initBrowserShortcutGuard();
 initEditorContextMenu();
 initDialogLabels();
-
-// Custom selects wrap the final DOM, so they run last
+// Custom selects and choices wrap the final DOM, so they run last
+initChoices();
 initCustomSelects();

@@ -1,21 +1,17 @@
-/* "What's new": a large modal window (src/app/whats-new.ts). The header and the cross reuse the classes of the settings window. */
-#whatsNewDialog { width: min(720px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); overflow: hidden; padding: 0; border-radius: 16px; }
-#whatsNewDialog::backdrop { background: color-mix(in srgb, var(--ui-bg) 76%, transparent); backdrop-filter: blur(7px); }
-#whatsNewDialog .whats-new-content { display: flex; flex-direction: column; width: auto; max-height: calc(100dvh - 32px); min-height: 0; overflow: hidden; padding: 0; gap: 0; color: var(--ui-text); }
-#whatsNewDialog .dialog-title { color: var(--ui-text) !important; font-size: 21px; font-weight: 750; line-height: 1.25; letter-spacing: -.025em; }
-.whats-new-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 8px 24px; }
-.whats-new-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.whats-new-item { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 8px 20px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--ui-border); }
-.whats-new-item:last-child { border-bottom: 0; }
-.whats-new-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
-.whats-new-version { padding: 2px 10px; border: 1px solid var(--ui-border); border-radius: 999px; background: var(--ui-panel2); color: var(--ui-text); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.whats-new-item:first-child .whats-new-version { border-color: var(--ui-accent); background: color-mix(in srgb, var(--ui-accent) 16%, transparent); color: var(--ui-accent); }
-.whats-new-date { color: var(--ui-muted); font-size: 12.5px; white-space: nowrap; }
-.whats-new-latest { padding: 1px 7px; border-radius: 999px; background: var(--ui-accent); color: var(--ui-accent-contrast); font-size: 10.5px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
-#whatsNewDialog .whats-new-text { margin: 0; color: var(--ui-text); font-size: 14px; line-height: 1.55; }
-#whatsNewDialog .whats-new-actions { display: flex; justify-content: flex-end; margin: 0; padding: 16px 24px 20px; border-top: 1px solid var(--ui-border); flex: 0 0 auto; }
+/* "What's new" (src/app/whats-new.ts): the last versions, each with its day and a few words. The version in use carries the marker. */
+#whatsNewDialog { width: min(640px, calc(100vw - 32px)); overflow: hidden; }
+#whatsNewDialog .whats-new-content { gap: 0; width: auto; max-height: calc(100dvh - 34px); padding: 0; }
+.whats-new-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 24px 12px; }
+.whats-new-subtitle { padding-top: 4px; color: var(--soft); }
+.whats-new-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 24px; }
+.whats-new-list { margin: 0; padding: 0; list-style: none; }
+.whats-new-item { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 4px 20px; align-items: baseline; padding: 14px 0; border-top: 1px solid var(--line); }
+.whats-new-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.whats-new-version { font-weight: 700; }
+.whats-new-item:first-child .whats-new-version { padding: 1px 6px; margin-left: -6px; border-radius: 2px; background: var(--mark); color: var(--markink); }
+.whats-new-date { color: var(--soft); font-size: 12.5px; white-space: nowrap; }
+.whats-new-actions { display: flex; flex: none; justify-content: flex-end; padding: 14px 24px 20px; border-top: 1px solid var(--line); }
+.whats-new-actions .primary { min-height: 34px; padding: 0 18px; border-radius: 7px; }
 @media (max-width: 560px) {
-  .whats-new-scroll { padding: 4px 18px; }
-  .whats-new-item { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 14px 0; }
-  #whatsNewDialog .whats-new-actions { padding: 13px 18px 17px; }
+  .whats-new-item { grid-template-columns: minmax(0, 1fr); }
 }

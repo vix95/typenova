@@ -95,11 +95,11 @@ test("a project folder gets an alias that is shown in italics, kept in its confi
     await app.waitFor(`document.querySelector('${first} .tree-entry-label').textContent === 'one'`, { what: "the name without the alias" });
     await waitUntil(() => !fs.existsSync(configOf(roots[0])), { what: "the empty config file removed" });
 
-    // A single folder has no row: its alias is shown in the heading, and set from the menu of the heading.
+    // A single folder is a row like the others, with its alias and its menu.
     await app.evaluate(`document.querySelector('${second} .tree-root-remove').click()`);
-    await app.waitFor(`document.getElementById('projectName').textContent === 'one'`, { what: "the heading of the single folder" });
-    await giveAlias(app, ".project-tree-head", "alone");
-    await app.waitFor(`document.getElementById('projectName').textContent === 'one (alone)' && getComputedStyle(document.querySelector('#projectName em')).fontStyle === 'italic'`, { what: "the alias in the heading" });
+    await waitNames(app, "one");
+    await giveAlias(app, first, "alone");
+    await waitNames(app, "one (alone)");
     assert.equal(aliasIn(roots[0]), "alone");
     await shot(app, "single");
   } finally { await app.stop(); }

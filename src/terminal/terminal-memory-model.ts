@@ -48,9 +48,14 @@ export function parseHistory(raw: string): CommandEntry[] {
 const sameFolder = (a: string | null, b: string | null): boolean => (a ?? "").replace(/\\/g, "/").toLocaleLowerCase() === (b ?? "").replace(/\\/g, "/").toLocaleLowerCase();
 
 /** The history (newest first) with `added` (oldest first) put on top. */
-export function withCommands(history: readonly CommandEntry[], added: readonly CommandEntry[]): CommandEntry[] {
+export function withCommands(history: readonly CommandEntry[], added: readonly (CommandEntry & { corrects?: string })[]): CommandEntry[] {
   let next = [...history];
-  for (const entry of added) next = [entry, ...next.filter(item => item.command !== entry.command || item.terminal !== entry.terminal || !sameFolder(item.folder, entry.folder))];
+  for (const { corrects, ...entry } of added) {
+    // The newest entry of this terminal was read from the screen before the line was whole: the shell has told the real one now.
+    const guess = corrects === undefined ? -1 : next.findIndex(item => item.terminal === entry.terminal);
+    if (guess >= 0 && next[guess].command === corrects) next.splice(guess, 1);
+    next = [entry, ...next.filter(item => item.command !== entry.command || item.terminal !== entry.terminal || !sameFolder(item.folder, entry.folder))];
+  }
   return next.slice(0, MAX_HISTORY);
 }
 

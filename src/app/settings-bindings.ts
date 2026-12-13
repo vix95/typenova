@@ -1,4 +1,4 @@
-/** Settings dialog controls (theme, auto-save, wrapping, line numbers, minimap, fonts, welcome) and help dialogs. */
+/** Settings dialog controls (theme, auto-save, wrapping, line numbers, margin, fonts, welcome) and help dialogs. */
 import { installWhatsNew } from "./whats-new";
 import { installEmptyWorkspace } from "../documents/empty-workspace";
 import { installUpdater } from "../updates/updater";
@@ -15,11 +15,12 @@ import { refreshProjectTree } from "../project/project-tree-sync";
 import { applyBookmarkFilesSetting } from "../editor/bookmarks";
 import { applyHighlightFilesSetting } from "../editor/highlights";
 import { insertAtCursor } from "../editor/editing-commands";
-import { minimapState, scheduleMinimapDraw, updateMinimapLayout } from "../editor/minimap";
+import { marginShown, setMarginShown } from "../editor/document-margin";
 import { scrollSyncIdleTimer, scrollSyncState, syncPreviewToEditor } from "../editor/scroll-sync";
 import { langText } from "../i18n/language";
-import { applyFontSize, applyTheme, lineNumbersEnabled, setLineNumbers, setWrapping } from "../layout/appearance";
-import { applyWidths, layoutState, preferences, saveWidths } from "../layout/layout";
+import { applyFontSize, applyLook, lineNumbersEnabled, setLineNumbers, setWrapping } from "../layout/appearance";
+import type { LookMode, Marker } from "../layout/look";
+import { resetWidths } from "../layout/layout";
 import { applyOutlineCollapse, collapsedHeadings, outlineHeadings, persistCollapsed } from "../outline/outline";
 
 const lineNumbersToggle = $("lineNumbersToggle") as HTMLInputElement;
@@ -28,8 +29,15 @@ const showWelcomeWhenNoSessionToggle = $("showWelcomeWhenNoSessionToggle") as HT
 const editorFontSizeSelect = $("editorFontSizeSelect") as HTMLSelectElement;
 const previewFontSizeSelect = $("previewFontSizeSelect") as HTMLSelectElement;
 
+function bindLook(): void {
+  const mode = $<HTMLSelectElement>("lookModeSelect"), marker = $<HTMLSelectElement>("markerSelect"), contrast = $<HTMLInputElement>("contrastToggle");
+  mode.addEventListener("change", () => applyLook({ mode: mode.value as LookMode }));
+  marker.addEventListener("change", () => applyLook({ marker: marker.value as Marker }));
+  contrast.addEventListener("change", () => applyLook({ contrast: contrast.checked }));
+}
+
 export function initSettingsBindings(): void {
-  $("themeSelect").addEventListener("change", (e: Event) => applyTheme((e.target as HTMLSelectElement).value));
+  bindLook();
   $<HTMLInputElement>("autoSaveToggle").checked = localStorage.getItem("typenova.autoSave") === "true";
   $("autoSaveToggle").addEventListener("change", (e: Event) => { const enabled = (e.target as HTMLInputElement).checked; localStorage.setItem("typenova.autoSave", String(enabled)); if (enabled) { scheduleAutoSave(); $("statusText").textContent = documentState.currentPath ? langText("Automatyczny zapis włączony", "Auto-save enabled") : langText("Zapisz dokument raz, aby aktywować automatyczny zapis", "Save the document once to enable auto-save"); } else { cancelAutoSave(); $("statusText").textContent = langText("Automatyczny zapis wyłączony", "Auto-save disabled"); } });
   renderRecentFiles();
@@ -41,13 +49,8 @@ export function initSettingsBindings(): void {
   $("wrapToggle").addEventListener("change", (e: Event) => setWrapping((e.target as HTMLInputElement).checked));
   lineNumbersToggle.checked = lineNumbersEnabled;
   lineNumbersToggle.addEventListener("change", (e: Event) => setLineNumbers((e.target as HTMLInputElement).checked));
-  minimapToggle.checked = minimapState.minimapEnabled;
-  minimapToggle.addEventListener("change", (e: Event) => {
-    minimapState.minimapEnabled = (e.target as HTMLInputElement).checked;
-    localStorage.setItem("typenova.minimap", String(minimapState.minimapEnabled));
-    updateMinimapLayout();
-    scheduleMinimapDraw();
-  });
+  minimapToggle.checked = marginShown();
+  minimapToggle.addEventListener("change", () => setMarginShown(minimapToggle.checked));
   showWelcomeWhenNoSessionToggle.checked = localStorage.getItem("typenova.showWelcomeWhenNoSession") === "true";
   showWelcomeWhenNoSessionToggle.addEventListener("change", (event: Event) => {
     const enabled = (event.target as HTMLInputElement).checked;
@@ -85,15 +88,15 @@ export function initSettingsBindings(): void {
       ? langText("Pliki TypeNova są ukryte w drzewie projektu.", "TypeNova's files are hidden in the project tree.")
       : langText("Pliki TypeNova są widoczne w drzewie projektu.", "TypeNova's files are shown in the project tree.");
   });
-  applyFontSize("editor", localStorage.getItem("typenova.editorFontSize") || "small", false);
-  applyFontSize("preview", localStorage.getItem("typenova.previewFontSize") || "small", false);
+  applyFontSize("editor", localStorage.getItem("typenova.editorFontSize") || "medium", false);
+  applyFontSize("preview", localStorage.getItem("typenova.previewFontSize") || "medium", false);
   editorFontSizeSelect.addEventListener("change", (event: Event) => applyFontSize("editor", (event.target as HTMLSelectElement).value));
   previewFontSizeSelect.addEventListener("change", (event: Event) => applyFontSize("preview", (event.target as HTMLSelectElement).value));
   $<HTMLInputElement>("syncToggle").checked = scrollSyncState.syncScroll;
   $("syncToggle").addEventListener("change", (e: Event) => { scrollSyncState.syncScroll = (e.target as HTMLInputElement).checked; localStorage.setItem("typenova.syncScroll", String(scrollSyncState.syncScroll)); if (!scrollSyncState.syncScroll) { window.clearTimeout(scrollSyncIdleTimer); scrollSyncState.scrollSyncOwner = null; scrollSyncState.expectedPreviewScrollTop = null; scrollSyncState.expectedEditorScrollTop = null; } else requestAnimationFrame(() => syncPreviewToEditor()); });
   $("collapseAll").addEventListener("click", () => { outlineHeadings.forEach((h, i) => { if (i + 1 < outlineHeadings.length && outlineHeadings[i + 1].level > h.level) collapsedHeadings.add(h.key); }); persistCollapsed(); applyOutlineCollapse(); });
   $("expandAll").addEventListener("click", () => { collapsedHeadings.clear(); persistCollapsed(); applyOutlineCollapse(); });
-  $("resetLayout").addEventListener("click", () => { layoutState.savedWidthRatios = null; const w = ($("layout") as HTMLElement).getBoundingClientRect().width; const usable = Math.max(1, w - 10); Object.assign(preferences, { outline: Math.round(usable * .20), editor: Math.round(usable * .49), preview: Math.round(usable * .31) }); applyWidths(); saveWidths(); });
+  $("resetLayout").addEventListener("click", resetWidths);
   $("helpOpen").addEventListener("click", () => ($("helpDialog") as HTMLDialogElement).showModal());
   $("helpClose").addEventListener("click", () => ($("helpDialog") as HTMLDialogElement).close());
   $("shortcutsOpen").addEventListener("click", () => ($("shortcutsDialog") as HTMLDialogElement).showModal());

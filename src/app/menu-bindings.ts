@@ -1,48 +1,68 @@
-/** Top-menu bindings for file, edit, project and save/find commands. */
-import { undo, redo } from "@codemirror/commands";
-import { openSearchPanel } from "@codemirror/search";
+/** The menu under the name of the program, the windows it opens, and the parts of the status bar that have no module of their own. */
 import { $ } from "./dom";
+import { openSettings } from "./settings-nav";
 import { openDocument } from "../documents/file-actions";
-import { saveDocument, saveDocumentAs } from "../documents/save-document";
+import { showVersionHistory } from "../documents/recovery";
+import { saveDocumentAs } from "../documents/save-document";
 import { createNewTab } from "../documents/tabs";
-import { prefixLine, wrapSelection } from "../editor/editing-commands";
-import { view } from "../editor/editor-view";
 import { langText } from "../i18n/language";
 import { toggleFocus } from "../layout/focus-mode";
-import { exportHtml } from "../preview/export-print";
+import { exportHtml, printDocument } from "../preview/export-print";
+import { readPreferenceFlag, writePreferenceFlag } from "../settings/preferences";
+import { installPopMenu } from "../ui/pop-menu";
 
+const DETAILS_KEY = "typenova.statusDetails";
 
+const on = (id: string, run: () => void): void => $(id).addEventListener("click", run);
+const dialog = (id: string): HTMLDialogElement => $<HTMLDialogElement>(id);
 
-export function initEditMenuBindings(): void {
-  $("menuUndo").addEventListener("click", () => undo(view));
-  $("menuRedo").addEventListener("click", () => redo(view));
-  $("menuFind").addEventListener("click", () => openSearchPanel(view));
-  $("menuSelectAll").addEventListener("click", () => { view.dispatch({ selection: { anchor: 0, head: view.state.doc.length } }); view.focus(); });
-  $("menuViewPreview").addEventListener("click", () => ($("togglePreview") as HTMLButtonElement).click());
-  $("menuViewOutline").addEventListener("click", () => ($("toggleOutline") as HTMLButtonElement).click());
-  $("menuViewFocus").addEventListener("click", () => toggleFocus());
-  $("menuBold").addEventListener("click", () => wrapSelection("**", "**"));
-  $("menuItalic").addEventListener("click", () => wrapSelection("*", "*"));
-  $("menuStrike").addEventListener("click", () => wrapSelection("~~", "~~"));
-  $("menuHeading1").addEventListener("click", () => prefixLine("# "));
-  $("menuHeading2").addEventListener("click", () => prefixLine("## "));
-  $("menuHeading3").addEventListener("click", () => prefixLine("### "));
-  $("menuSnippet").addEventListener("click", () => ($("snippetDialog") as HTMLDialogElement).showModal());
-  $("menuImageSnippet").addEventListener("click", () => ($("insertImageSnippet") as HTMLButtonElement).click());
-  $("menuInsertImage").addEventListener("click", () => ($("insertImage") as HTMLButtonElement).click());
-  $("menuMermaid").addEventListener("click", () => ($("insertMermaid") as HTMLButtonElement).click());
-  $("menuExport").addEventListener("click", () => void exportHtml());
-  $("newTabButton").addEventListener("click", () => ($("menuNew") as HTMLButtonElement).click());
+/** A window with a list of commands closes before the one that was chosen runs. */
+function commandList(id: string): void {
+  dialog(id).addEventListener("click", event => { if (event.target instanceof Element && event.target.closest(".dialog-rows button")) dialog(id).close(); }, true);
 }
 
-export function initSaveFindBindings(): void {
-  $("saveButton").addEventListener("click", () => void saveDocument());
-  $("findButton").addEventListener("click", () => openSearchPanel(view));
+function labels(): void {
+  const menu = langText("Menu programu", "Program menu");
+  $("appMenuButton").dataset.tooltip = menu;
+  $("appMenuButton").setAttribute("aria-label", `TypeNova: ${menu}`);
+  $("appMenu").setAttribute("aria-label", menu);
+  const tab = langText("Nowy dokument (Ctrl+N)", "New document (Ctrl+N)");
+  $("newTabButton").dataset.tooltip = tab;
+  $("newTabButton").setAttribute("aria-label", tab);
 }
 
-export function initFileMenuBindings(): void {
-  $("menuNew").addEventListener("click", () => { createNewTab("# " + langText("Nowy dokument", "New document") + "\n\n", langText("Nowy dokument.md", "Untitled.md")); });
-  $("menuOpen").addEventListener("click", () => void openDocument());
-  $("menuSave").addEventListener("click", () => void saveDocument());
-  $("menuSaveAs").addEventListener("click", () => void saveDocumentAs());
+export function initMenuBindings(): void {
+  installPopMenu($("appMenuButton"), $("appMenu"));
+  on("menuNew", () => createNewTab("# " + langText("Nowy dokument", "New document") + "\n\n", langText("Nowy dokument.md", "Untitled.md")));
+  on("newTabButton", () => $("menuNew").click());
+  on("menuOpen", () => void openDocument());
+  on("menuSaveAs", () => void saveDocumentAs());
+  on("menuExport", () => dialog("exportDialog").showModal());
+  on("menuHistory", () => void showVersionHistory());
+  on("menuFocus", toggleFocus);
+  on("menuSettingsOpen", () => openSettings());
+  on("menuHelp", () => dialog("helpHubDialog").showModal());
+  on("menuExportHtml", () => void exportHtml());
+  on("menuPrint", () => void printDocument());
+  for (const name of ["history", "export", "helpHub"]) on(`${name}Close`, () => dialog(`${name}Dialog`).close());
+  commandList("exportDialog");
+  commandList("helpHubDialog");
+  labels();
+  document.addEventListener("typenova:language-changed", labels);
+}
+
+/** The status bar shows the place and the number of words; the rest (encoding, line ends, kind of file, spelling) comes with a click on them, and stays until the next one. */
+export function initStatusDetails(): void {
+  let shown = readPreferenceFlag(DETAILS_KEY, false);
+  const sync = (): void => {
+    $("statusDetails").hidden = !shown;
+    const label = shown ? langText("Ukryj szczegóły dokumentu", "Hide the details of the document") : langText("Pokaż kodowanie, końce wierszy, język i pisownię", "Show the encoding, line ends, language and spelling");
+    for (const id of ["cursorStatus", "wordCount"]) {
+      $(id).setAttribute("aria-expanded", String(shown));
+      $(id).dataset.tooltip = label;
+    }
+  };
+  for (const id of ["cursorStatus", "wordCount"]) on(id, () => { shown = !shown; writePreferenceFlag(DETAILS_KEY, shown); sync(); });
+  document.addEventListener("typenova:language-changed", sync);
+  sync();
 }

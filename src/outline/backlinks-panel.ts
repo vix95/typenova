@@ -63,9 +63,9 @@ function labelHeading(): void {
   const button = $("backlinksToggle");
   button.setAttribute("aria-expanded", String(open));
   $("backlinksBody").hidden = !open;
-  $("backlinksTitle").textContent = langText("Linki zwrotne", "Backlinks");
-  const label = open ? langText("Zwiń linki zwrotne", "Collapse the backlinks") : langText("Rozwiń linki zwrotne", "Expand the backlinks");
-  button.dataset.tooltip = label; button.setAttribute("aria-label", `${langText("Linki zwrotne", "Backlinks")}: ${label}`);
+  $("backlinksTitle").textContent = langText("Linkują tutaj", "Links to this note");
+  const label = open ? langText("Zwiń listę", "Collapse the list") : langText("Rozwiń listę", "Expand the list");
+  button.dataset.tooltip = label; button.setAttribute("aria-label", `${langText("Linkują tutaj", "Links to this note")}: ${label}`);
 }
 
 /** What the answer depends on: the note and its section titles (the files that link to it are looked at again only when these change). */

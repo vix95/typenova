@@ -175,7 +175,7 @@ export async function buildGraph() {
   setGraphIndexProgress(96, langText(`Rozmieszczanie ${sections.length} nagłówków…`, `Laying out ${sections.length} headings…`)); await yieldGraphIndexToUI(); if (!graphWorkspaceController.isCurrent(token)) return;
   renderGraph();
   if (!graphWorkspaceController.isCurrent(token)) return;
-  const summary = langText(`${sections.length} sekcji · ${files.length} plików Markdown`, `${sections.length} sections · ${files.length} Markdown files`);
+  const summary = langText(`${sections.length} nagłówków w ${files.length} plikach`, `${sections.length} headings in ${files.length} files`);
   status.textContent = summary; setGraphIndexProgress(100, summary);
   graphIndexProgressHideTimer = window.setTimeout(() => { if (graphWorkspaceController.isCurrent(token)) setGraphIndexProgress(null); }, 650);
 }

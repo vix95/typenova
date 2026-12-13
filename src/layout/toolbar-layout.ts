@@ -1,7 +1,4 @@
 /** Responsive overflow handling of the formatting toolbar. */
-import { installWriterMode } from "../writer/writer-mode";
-import { installWindowControls } from "../app/window-controls";
-import { installProjectActionsOverflow } from "./project-actions-overflow";
 // Adaptively move toolbar commands into the three-dot menu instead of letting them overlap.
 const formattingToolbar = document.querySelector<HTMLElement>(".formatbar");
 const formattingOverflow = formattingToolbar?.querySelector<HTMLDetailsElement>("details.toolbar-overflow") || null;
@@ -11,7 +8,7 @@ const toolbarSlots = new Map<HTMLElement, Comment>();
 let toolbarLayoutQueued = false;
 function layoutToolbarActions() {
   toolbarLayoutQueued = false;
-  if (!formattingToolbar || !formattingOverflow || !formattingOverflowMenu) return;
+  if (!formattingToolbar || formattingToolbar.hidden || !formattingOverflow || !formattingOverflowMenu) return;
   for (const button of movableToolbarButtons) { const slot = toolbarSlots.get(button); if (slot?.parentNode && button.parentElement !== formattingToolbar) slot.parentNode.insertBefore(button, slot); button.removeAttribute("data-overflow-label"); }
   formattingOverflow.hidden = false;
   let overflowed = formattingToolbar.scrollWidth > formattingToolbar.clientWidth + 2;
@@ -38,11 +35,6 @@ function layoutToolbarActions() {
 export function scheduleToolbarLayout() { if (toolbarLayoutQueued) return; toolbarLayoutQueued = true; requestAnimationFrame(layoutToolbarActions); }
 
 export function initToolbarLayout(): void {
-  // The Project heading of the sidebar has the same problem: its icons move into a menu when the sidebar is narrow.
-  installProjectActionsOverflow();
-  installWindowControls();
-  // The Writer button sits among the top-bar actions; its mode is part of the editor's state.
-  installWriterMode();
   if (formattingToolbar && formattingOverflow && formattingOverflowMenu) {
     for (const node of Array.from(formattingToolbar.children)) {
       if (!(node instanceof HTMLElement) || !node.matches('button[data-wrap],button[data-prefix],#insertImage,#insertTable,#insertRule,#insertMath,#insertMermaid,#toggleWhitespace,#toggleHighlight')) continue;

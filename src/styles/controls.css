@@ -1,0 +1,142 @@
+/* What every part of the window is built of. The bare elements come first, in a layer of their own, so that any rule with a class wins over them. */
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--desk); color: var(--ink); font: 13.5px/1.4 var(--tn-font-ui); }
+  button, input, select, textarea { color: inherit; font: inherit; }
+  button { padding: 0 10px; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+  button:hover { background: var(--hover); }
+  button:disabled, button[aria-disabled="true"] { cursor: default; opacity: .45; }
+  input, select, textarea { border: 1px solid var(--line); border-radius: 7px; background: var(--page); }
+  input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"]), select { min-height: 34px; padding: 0 10px; }
+  textarea { padding: 8px 10px; line-height: 1.5; }
+  input[type="radio"] { accent-color: var(--ink); }
+  input[type="checkbox"] { position: relative; display: inline-block; flex: none; width: 16px; height: 16px; margin: 0; appearance: none; border: 1.5px solid var(--soft); border-radius: 4px; background: none; vertical-align: -2.5px; cursor: pointer; }
+  input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { border-color: var(--ink); background: var(--ink); }
+  input[type="checkbox"]:checked::after { content: ""; position: absolute; top: 1px; left: 4px; width: 5px; height: 8.5px; border: solid var(--onink); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
+  input[type="checkbox"]:indeterminate::after { content: ""; position: absolute; top: 5.5px; left: 2.5px; width: 8px; height: 1.8px; background: var(--onink); }
+  ::placeholder { color: var(--soft); opacity: 1; }
+  kbd { color: var(--soft); font: 12px/1.4 var(--tn-font-mono); white-space: nowrap; }
+  hr { margin: 5px 0; border: 0; border-top: 1px solid var(--line); }
+  a { color: var(--link); text-underline-offset: 3px; }
+  svg { flex: none; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+}
+
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.muted { margin: 0; color: var(--soft); }
+/* The text is where the keyboard is most of the time: the caret shows it, not a frame. */
+.cm-content:focus-visible, .cm-editor.cm-focused { outline: none; }
+
+.icon, .button-icon, .ui-icon { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.icon-button { display: grid; flex: 0 0 32px; place-items: center; width: 32px; height: 30px; padding: 0; color: var(--soft); }
+.icon-button:is(:hover, [aria-pressed="true"], [aria-expanded="true"]) { color: var(--ink); }
+.icon-button[aria-pressed="true"] { background: var(--hover); }
+
+/* The one button of a window or a panel that does what the place is for. */
+.primary, .primary-flat { background: var(--ink); color: var(--onink); font-weight: 500; }
+.primary:hover, .primary-flat:hover { background: color-mix(in srgb, var(--ink) 86%, var(--page)); color: var(--onink); }
+.plain-button, .open-folder-button { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px; min-height: 32px; padding: 0 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--page); font-weight: 500; }
+.plain-button:hover, .open-folder-button:hover { background: var(--hover); }
+/* Words that can be pressed, beside a heading or in a bar, where a frame would be too much. */
+.quiet-button { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 26px; padding: 0 2px; border-radius: 4px; color: var(--soft); }
+.quiet-button:hover { background: none; color: var(--ink); }
+.quiet-button > .ui-icon { width: 13px; height: 13px; }
+
+/* A row of a panel, a menu or a list: an icon, a name, and something small at the right end. */
+.side-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 29px; padding: 0 8px; border-radius: 6px; text-align: left; white-space: nowrap; }
+.side-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.side-row :is(.ui-icon, .icon) { color: var(--soft); }
+.side-label { padding: 16px 8px 5px; color: var(--soft); font-size: 12.5px; }
+.side-count { margin-left: auto; padding-left: 10px; color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* The marker: "you are here". */
+.side-row[aria-current] > span:first-of-type, .tree-entry.active .tree-entry-label, .outline-item.active > span, .mode-switch button[aria-pressed="true"] > span, .choice [aria-checked="true"] > .choice-text, .side-foot .side-row[aria-pressed="true"] > span {
+  margin: 0 -6px; padding: 1px 6px; border-radius: 2px; background: var(--mark); color: var(--markink);
+}
+
+/* Menus. */
+.pop-menu { position: fixed; z-index: 9000; min-width: 200px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); padding: 6px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; background: var(--pop); box-shadow: var(--ui-shadow-popover); color: var(--ink); }
+.app-menu { width: 262px; }
+.pop-menu > button:not(.side-row) { display: flex; align-items: center; gap: 18px; width: 100%; min-height: 29px; padding: 0 8px; text-align: left; white-space: nowrap; }
+.pop-menu > button.danger { color: var(--ui-deleted); }
+.pop-menu > button > .ui-icon { flex: none; width: 14px; height: 14px; margin-right: -8px; }
+.pop-menu > button > kbd { margin-left: auto; }
+.pop-menu > button:focus-visible { outline-offset: -2px; background: var(--hover); }
+.pop-menu [role="menuitemcheckbox"]:is([aria-pressed="true"], [aria-checked="true"]) { font-weight: 600; }
+.pop-menu [role="menuitemcheckbox"]:is([aria-pressed="true"], [aria-checked="true"])::after { content: ""; width: 5px; height: 9px; margin: -3px 4px 0 auto; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.selection-bubble { display: flex; align-items: center; gap: 1px; min-width: 0; padding: 4px; overflow: hidden; }
+.selection-bubble > button:not(.side-row) { display: grid; place-items: center; width: auto; min-width: 32px; height: 30px; padding: 0 9px; }
+.selection-bubble > button[aria-pressed="true"] { background: var(--ui-active); font-weight: 600; }
+.selection-bubble > hr { width: 1px; height: 18px; margin: 0 4px; border: 0; background: var(--line); }
+.slash-menu { width: 240px; }
+.slash-menu > .side-row:hover { background: none; }
+.slash-menu > .side-row[aria-selected="true"] { background: var(--hover); }
+
+.context-menu { position: fixed; z-index: 30000; min-width: 214px; max-height: 85vh; padding: 6px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; background: var(--pop); box-shadow: var(--ui-shadow-popover); }
+.context-menu button { display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 100%; min-height: 29px; padding: 0 8px; text-align: left; white-space: nowrap; }
+.context-menu button:disabled:hover { background: none; }
+.context-menu button.danger-action { color: var(--ui-danger); }
+.context-menu button kbd { margin-left: auto; }
+
+/* A switch is a checkbox that says whether it is on by its shape as well. */
+.switch { flex: none; width: 36px; height: 20px; margin: 0; appearance: none; border: 1.5px solid var(--soft); border-radius: 10px; background: none; cursor: pointer; }
+.switch::before { content: ""; display: block; width: 11px; height: 11px; margin: 3px; border-radius: 50%; background: var(--soft); transition: transform .12s ease; }
+input.switch::after { display: none; }
+.switch:checked { border-color: var(--ink); background: var(--ink); }
+.switch:checked::before { background: var(--onink); transform: translateX(16px); }
+
+/* One of a few words (src/ui/choice.ts). */
+.choice { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.choice button { padding: 4px 0; color: var(--soft); }
+.choice button:hover { color: var(--ink); }
+.choice [aria-checked="true"] > .choice-text { font-weight: 600; }
+.choice-text { display: block; }
+
+/* The list that replaces the one of the system (src/ui/custom-select.ts). */
+.tn-select { position: relative; display: block; width: 100%; min-width: 0; }
+.tn-select > select.tn-native-select { display: none; }
+.tn-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-width: 0; min-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--page); text-align: left; }
+.tn-select-trigger:hover:not(:disabled), .tn-select-trigger[aria-expanded="true"] { border-color: var(--soft); background: var(--page); }
+.tn-select-value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tn-select-chevron, .tn-select-option-check { width: 16px; height: 16px; fill: none; stroke: var(--soft); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tn-select-menu { position: fixed; z-index: 2147483000; display: flex; flex-direction: column; gap: 1px; min-width: 120px; max-width: calc(100vw - 16px); max-height: 280px; padding: 5px; overflow: hidden auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 9px; background: var(--pop); box-shadow: var(--ui-shadow-popover); outline: none; }
+.tn-select-option { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 29px; padding: 3px 8px; text-align: left; }
+.tn-select-option:focus-visible { outline: none; background: var(--hover); }
+.tn-select-option[aria-selected="true"] { font-weight: 600; }
+.tn-select-option-label { flex: 1 1 auto; min-width: 0; }
+.tn-select-option-check { opacity: 0; stroke: currentColor; }
+.tn-select-option[aria-selected="true"] .tn-select-option-check { opacity: 1; }
+
+/* Tooltips and short messages. */
+.typenova-tooltip { position: fixed; z-index: 100000; display: inline-flex; align-items: center; justify-content: center; gap: 10px; max-width: min(380px, calc(100vw - 24px)); padding: 5px 9px; border-radius: 6px; background: var(--ink); color: var(--onink); font: 500 12.5px/1.4 var(--tn-font-ui); overflow-wrap: anywhere; white-space: pre-line; pointer-events: none; opacity: 0; transition: opacity .1s ease; }
+.typenova-tooltip.visible { opacity: 1; }
+.typenova-tooltip-label { min-width: 0; }
+.typenova-tooltip-shortcut { flex: none; opacity: .75; font: 12px/1.4 var(--tn-font-mono); white-space: nowrap; }
+.typenova-tooltip.has-thumbnail { flex-direction: column; align-items: stretch; }
+.typenova-tooltip-thumb { display: block; max-width: 240px; max-height: 180px; margin: 2px auto; border-radius: 4px; background: var(--page); object-fit: contain; }
+.typenova-tooltip.section-preview { align-items: flex-start; justify-content: flex-start; max-width: min(430px, calc(100vw - 24px)); padding: 10px 12px; border: 1px solid var(--line); background: var(--pop); color: var(--ink); line-height: 1.5; }
+.app-toast { position: fixed; z-index: 100001; inset: auto 18px 42px auto; display: block; max-width: min(560px, 85vw); margin: 0; padding: 11px 15px; overflow: visible; border: 0; border-radius: 8px; background: var(--ink); color: var(--onink); opacity: 0; pointer-events: none; transition: opacity .15s ease; }
+.app-toast.visible { opacity: 1; }
+.app-toast.has-action { display: flex; align-items: center; gap: 14px; pointer-events: auto; }
+.app-toast-action { flex: none; min-height: 28px; padding: 0 10px; border: 1px solid currentColor; background: none; font-weight: 600; }
+.app-toast-action:hover { background: var(--onink); color: var(--ink); }
+.app-toast-action:focus-visible { outline-color: var(--onink); }
+
+.scroll-arrows { opacity: 0; transition: opacity .12s ease; }
+:is(.preview-pane, .editor):hover > .scroll-arrows, .scroll-arrows:focus-within { opacity: 1; }
+
+/* Scroll bars are quiet: a thin handle, without a track or arrows. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 5px; background: color-mix(in srgb, var(--soft) 45%, transparent) padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  .side-row[aria-current] > span:first-of-type, .tree-entry.active .tree-entry-label, .outline-item.active > span, .mode-switch button[aria-pressed="true"] > span, .choice [aria-checked="true"] > .choice-text { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .switch:checked::before { background: CanvasText; }
+  .typenova-tooltip, .app-toast, .primary, .primary-flat { border: 1px solid CanvasText; }
+}

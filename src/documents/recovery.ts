@@ -17,7 +17,6 @@ import { performanceCompartment } from "../editor/compartments";
 import { performanceExtensions } from "../editor/editor-extensions";
 import { view } from "../editor/editor-view";
 import { langText } from "../i18n/language";
-import { updateHeadingBreadcrumbs } from "../outline/breadcrumbs";
 import { leftWithoutDocument } from "./empty-workspace";
 import { clearPreviewCache, schedulePreview, syncPreviewForActiveDocument } from "../preview/preview-scheduler";
 import { appConfirm } from "../ui/dialogs";
@@ -57,6 +56,8 @@ function activateRestoredTab(tab: DocumentTab): void {
   documentState.savedText = tab.savedText;
   documentState.dirty = false;
   loadTabIntoView(view, tab);
+  // What the preview worker answers about the text that was here before is out of date from now on.
+  documentState.docRevision++;
   refreshDocumentMarks();
   documentState.performanceMode = tab.state.doc.length >= 1_000_000;
   view.dispatch({ effects: [performanceCompartment.reconfigure(performanceExtensions(tab.state.doc.length))] });
@@ -67,13 +68,14 @@ function refreshAfterSessionRestore(active: DocumentTab): void {
   documentState.startupSessionReady = true;
   renderTabs();
   clearPreviewCache();
-  updateHeadingBreadcrumbs();
   updateDirtyUi();
   updateStats();
   updateQuickStats();
   syncPreviewForActiveDocument();
   void configureLanguageForTab(active);
   schedulePreview();
+  // The tree marks the file, the margin and the status bar read the document, as after any other change of the document in use.
+  document.dispatchEvent(new CustomEvent("typenova:document-shown"));
 }
 
 /**
@@ -228,7 +230,6 @@ export async function offerRecovery() {
       documentState.performanceMode = view.state.doc.length >= 1_000_000;
       view.dispatch({ effects: [performanceCompartment.reconfigure(performanceExtensions(view.state.doc.length))] });
       clearPreviewCache();
-      updateHeadingBreadcrumbs();
       updateStats();
       updateQuickStats();
       updateDirtyUi();

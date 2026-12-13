@@ -66,7 +66,7 @@ async function handleBatch(batch: ChangeBatch): Promise<void> {
   if (!batch.paths.size && !batch.gitState) return;
   await reloadOpenDocuments(batch);
   if (batch.structure) await refreshProjectTree();
-  void recheckIndex();
+  void recheckIndex().then(() => document.dispatchEvent(new CustomEvent("typenova:files-changed")));
   // The Git view, the margin markers and the repository dictionaries read the repository again.
   document.dispatchEvent(new CustomEvent("typenova:git-changed"));
 }

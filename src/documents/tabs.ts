@@ -7,14 +7,15 @@ import { LanguageDescription } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
 import { highlightFilename } from "../filesystem/language-map";
 import { EditorState } from "@codemirror/state";
-import { editorThemeFor, syntaxThemeFor } from "../editor/themes";
+import { editorTheme } from "../editor/themes";
 import { lineNumbers, EditorView } from "@codemirror/view";
 import { $ } from "../app/dom";
-import { previousSidebarTab, setSidebarTab } from "../app/sidebar";
-import { iconForPath, updateDirtyUi } from "./dirty-state";
+import { showGraph } from "../app/sidebar";
+import { updateDirtyUi } from "./dirty-state";
+import { writeFileName } from "../ui/quiet-name";
 import { OPEN_SESSION_STORAGE_KEY, documentState, type DocumentTab } from "./document-state";
 import { updateQuickStats, updateStats } from "./document-stats";
-import { editorThemeCompartment, languageCompartment, lineNumbersCompartment, performanceCompartment, syntaxThemeCompartment, wrapping } from "../editor/compartments";
+import { editorThemeCompartment, languageCompartment, lineNumbersCompartment, performanceCompartment, wrapping } from "../editor/compartments";
 import { LARGE_SOURCE_THRESHOLD, editorExtensions, markdownSupportForSize, performanceExtensions } from "../editor/editor-extensions";
 import { flushHeadingRename } from "../editor/heading-rename";
 import { warmProject } from "./project-index";
@@ -25,11 +26,11 @@ import { previewNote, settlePreview } from "./preview-tab";
 import { applyEmptyWorkspace, settlePlaceholder } from "./empty-workspace";
 import { detachTabsFromGroups, focusGroup, mergeGroups, noteTabShown, orderTabs, persistGroups, reconcileGroups, reorderInGroup, splitWithTab } from "./groups";
 import { refreshGroupsUi } from "./groups-dom";
-import { scheduleMinimapDraw, updateMinimapLayout } from "../editor/minimap";
-import { graphPreviewOwnsPreview } from "../graph-ui/preview-host";
+import { updateMargin } from "../editor/document-margin";
+import { writesIn } from "../app/view-mode";
+import { writerCompartment, writerExtensions } from "../writer/writer-extension";
 import { langText } from "../i18n/language";
 import { lineNumbersEnabled } from "../layout/appearance";
-import { updateHeadingBreadcrumbs } from "../outline/breadcrumbs";
 import { outlineState } from "../outline/outline";
 import { clearPreviewCache, schedulePreview, syncPreviewForActiveDocument } from "../preview/preview-scheduler";
 import { appConfirm } from "../ui/dialogs";
@@ -86,18 +87,15 @@ function createTabElement(tab: DocumentTab, active: boolean): HTMLElement {
   activate.setAttribute("aria-selected", String(active));
   activate.dataset.tabId = tab.id;
   activate.title = `${tab.path || tab.label}${tab.preview ? `\n(${previewNote()})` : ""}`;
-  const mark = document.createElement("span");
-  mark.className = "tab-mark";
-  mark.textContent = iconForPath(tab.path || tab.label);
   const label = document.createElement("span");
   label.className = "editor-tab-label";
-  label.textContent = tab.label;
+  writeFileName(label, tab.label);
   const dirtyMark = document.createElement("span");
   dirtyMark.className = "tab-dirty-mark";
   dirtyMark.hidden = !tab.dirty;
   dirtyMark.setAttribute("aria-hidden", "true");
   activate.setAttribute("aria-label", `${tab.label}${tab.dirty ? ` — ${langText("niezapisane zmiany", "unsaved changes")}` : ""}${tab.preview ? ` (${previewNote()})` : ""}`);
-  activate.append(mark, label, dirtyMark);
+  activate.append(label, dirtyMark);
   const close = document.createElement("button");
   close.type = "button";
   close.className = "tab-close-button";
@@ -213,6 +211,8 @@ export function addTabInBackground(label: string): DocumentTab {
 }
 /** Puts a tab's state into an editor and remembers that the editor now holds that tab. */
 export function loadTabIntoView(target: EditorView, tab: DocumentTab): void {
+  // The way the document is shown depends on its kind, which may have changed since it was on screen (the mode, a new name).
+  tab.state = tab.state.update({ effects: writerCompartment.reconfigure(writerExtensions(writesIn(tab.path || tab.label))) }).state;
   target.setState(tab.state);
   noteTabInView(target, tab.id);
 }
@@ -231,7 +231,7 @@ export function repairEditorTabMismatch(): string | null {
 }
 
 export function switchToTab(id: string) {
-  if (graphPreviewOwnsPreview && document.body.classList.contains("graph-mode")) setSidebarTab(previousSidebarTab);
+  showGraph(false);
   const target = documentState.tabs.find(tab => tab.id === id);
   if (!target) return;
   // The text in the editor goes to the document it belongs to before anything else is shown.
@@ -248,17 +248,15 @@ export function showTab(target: DocumentTab, loadState: boolean): void {
   documentState.activeTabId = target.id;
   noteTabShown(target.id);
   if (isMarkdownPath(target.path || target.label)) warmProject();
-  outlineState.outlineTabId = ""; outlineState.lastHeadingBreadcrumbSignature = "";
+  outlineState.outlineTabId = "";
   documentState.currentPath = target.path;
   documentState.untitledLabel = target.label;
   documentState.savedText = target.savedText;
   documentState.dirty = target.dirty;
-  updateHeadingBreadcrumbs();
   if (loadState) loadTabIntoView(view, target);
   refreshDocumentMarks();
   if (loadState) restoreViewPosition(target.viewPosition); else queuePreviewAnchorRestore(target.viewPosition?.preview ?? null);
-  scheduleMinimapDraw();
-  updateMinimapLayout();
+  updateMargin();
   documentState.performanceMode = view.state.doc.length >= 1_000_000;
   view.dispatch({ effects: [performanceCompartment.reconfigure(performanceExtensions(view.state.doc.length))] });
   clearPreviewCache();
@@ -309,8 +307,7 @@ export function createEditorState(doc: string) {
   let state = EditorState.create({ doc, extensions: editorExtensions });
   state = state.update({
     effects: [
-      editorThemeCompartment.reconfigure(editorThemeFor(localStorage.getItem("typenova.theme") || "midnight")),
-      syntaxThemeCompartment.reconfigure(syntaxThemeFor(localStorage.getItem("typenova.theme") || "midnight")),
+      editorThemeCompartment.reconfigure(editorTheme()),
       performanceCompartment.reconfigure(performanceExtensions(doc.length)),
       lineNumbersCompartment.reconfigure(lineNumbersEnabled ? lineNumbers() : []),
       wrapping.reconfigure(localStorage.getItem("typenova.wrap") === "true" ? EditorView.lineWrapping : []),
@@ -320,7 +317,7 @@ export function createEditorState(doc: string) {
   return state;
 }
 export function createNewTab(initialText = "", label = "Untitled.md") {
-  if (graphPreviewOwnsPreview && document.body.classList.contains("graph-mode")) setSidebarTab(previousSidebarTab);
+  showGraph(false);
   const newState = createEditorState(initialText);
   const tab: DocumentTab = { id: `tab-${documentState.tabSequence++}`, path: null, label, state: newState, savedText: initialText, dirty: false };
   const previous = activeTab();
@@ -331,16 +328,14 @@ export function createNewTab(initialText = "", label = "Untitled.md") {
   const previousId = documentState.activeTabId;
   documentState.activeTabId = tab.id;
   noteTabShown(tab.id);
-  outlineState.outlineTabId = ""; outlineState.lastHeadingBreadcrumbSignature = "";
+  outlineState.outlineTabId = "";
   documentState.currentPath = null;
   documentState.untitledLabel = label;
   documentState.savedText = initialText;
   documentState.dirty = false;
-  updateHeadingBreadcrumbs();
   loadTabIntoView(view, tab);
   restoreViewPosition(null);
-  scheduleMinimapDraw();
-  updateMinimapLayout();
+  updateMargin();
   documentState.performanceMode = newState.doc.length >= 1_000_000;
   view.dispatch({ effects: [performanceCompartment.reconfigure(performanceExtensions(newState.doc.length))] });
   clearPreviewCache();

@@ -33,8 +33,9 @@ function prepareTooltipCandidates(root: ParentNode) {
   buttons.push(...Array.from(root.querySelectorAll<HTMLButtonElement>("button")));
   for (const button of buttons) {
     if (button.id === "typenovaTooltip" || button.dataset.tooltipDisabled === "true" || button.dataset.tooltip || button.hasAttribute("title")) continue;
-    const label = (button.getAttribute("aria-label") || button.textContent || "").replace(/\s+/g, " ").trim();
-    if (label) button.dataset.tooltip = translatedTooltip(label);
+    // A tooltip names what is not written out: a button that shows the same words does not get one.
+    const label = (button.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim(), shown = (button.textContent || "").replace(/\s+/g, " ").trim();
+    if (label && label !== shown) button.dataset.tooltip = translatedTooltip(label);
   }
 }
 function splitTooltipText(raw: string) {
@@ -58,9 +59,10 @@ export function hideAppTooltip() {
   tooltipTarget = null;
   tooltipPreviousDescribedBy = null;
 }
-export function showAppTooltip(target: HTMLElement, delay = 420, preferredPlacement: "auto" | "right" = target.closest("#activityBar") ? "right" : "auto") {
+export function showAppTooltip(target: HTMLElement, delay = 420, preferredPlacement: "auto" | "right" = "auto") {
   const text = (target.dataset.tooltip || "").trim();
-  if (!text || target.matches(":disabled,[hidden]") || target.closest("[hidden]")) return;
+  // Words that are already written on the thing itself are not repeated.
+  if (!text || text === (target.textContent || "").replace(/\s+/g, " ").trim() || target.matches(":disabled,[hidden]") || target.closest("[hidden]")) return;
   if (window.matchMedia("(pointer: coarse)").matches && document.activeElement !== target) return;
   if (tooltipTimer !== undefined) window.clearTimeout(tooltipTimer);
   tooltipPending = target;
@@ -170,7 +172,8 @@ export function initTooltips(): void {
   });
   document.addEventListener("focusin", event => {
     const target = tooltipTargetFromEvent(event.target);
-    if (target) showAppTooltip(target, 240);
+    // A field that takes the focus says what it is for by itself (its placeholder), and the tooltip would cover what is typed.
+    if (target && !target.matches("input, textarea")) showAppTooltip(target, 240);
   });
   document.addEventListener("focusout", event => {
     const leaving = tooltipTargetFromEvent(event.target);

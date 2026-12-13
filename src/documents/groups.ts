@@ -291,7 +291,6 @@ export function initGroups(): void {
   groupsState.focusId = "g1";
   renderLayout();
   $("splitToggle").addEventListener("click", toggleSplit);
-  $("menuViewSplit").addEventListener("click", toggleSplit);
   document.addEventListener("keydown", event => {
     const backslash = event.key === "\\" || event.code === "Backslash";
     // AltGr counts as Ctrl+Alt on Windows, so a plain Ctrl is required.

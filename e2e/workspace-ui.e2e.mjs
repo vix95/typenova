@@ -1,4 +1,4 @@
-// Small pieces of the workspace: the tree follows the open document (and a setting turns that off), the status bar counts spelling mistakes, the tree's context menu adds a folder, and the strip of open documents can be hidden.
+// Small pieces of the workspace: the tree follows the open document (and a setting turns that off), the status bar counts spelling mistakes, and the tree's context menu adds a folder.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { exeExists, startApp, workspace, writeFiles } from "./harness.mjs";
@@ -75,25 +75,6 @@ test("the context menu of the tree offers to add a folder to the workspace", { s
     await app.evaluate(`document.getElementById('projectFiles').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 60, clientY: 400 }))`);
     await app.waitFor(`!!document.querySelector('[data-tree-context="add-folder"]')`, { what: "the entry in the context menu" });
     assert.match(await app.evaluate(`document.querySelector('[data-tree-context="add-folder"]').textContent`), /Add folder to workspace|Dodaj folder do obszaru roboczego/);
-  } finally { await app.stop({ force: true }); }
-});
-
-test("a button turns the left panel into a list of only the open documents, and back", { skip }, async () => {
-  const app = await startApp({ projects: [writeFiles(workspace("open-documents"), NESTED)] });
-  const visible = id => app.evaluate(`!document.getElementById('${id}').hidden`);
-  try {
-    await app.ready();
-    await openNote(app, "top.md", "Top");
-    await click(app, "sidebarOpenTab");
-    assert.equal(await visible("openDocumentsView"), true);
-    assert.equal(await visible("filesView"), false);
-    assert.equal(await app.evaluate(`document.getElementById('sidebarOpenTab').getAttribute('aria-pressed')`), "true");
-    const names = await app.evaluate(`[...document.querySelectorAll('.open-document-name')].map(el => el.textContent)`);
-    assert.ok(names.includes("top.md"), `the open document is listed: ${names}`);
-    assert.equal(await app.evaluate(`document.querySelectorAll('.open-document.active').length`), 1);
-    await click(app, "sidebarFilesTab");
-    assert.equal(await visible("filesView"), true);
-    assert.equal(await visible("openDocumentsView"), false);
   } finally { await app.stop({ force: true }); }
 });
 

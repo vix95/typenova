@@ -1,7 +1,7 @@
 /** The DOM of the editor groups: the nested splits with their dividers, the element of each group (its strip above its editor), and the overlay that shows where a dragged tab would land. */
 import { $ } from "../app/dom";
 import { createEditorView } from "../editor/editor-view";
-import { setMinimapHost } from "../editor/minimap";
+import { setMarginHost } from "../editor/document-margin";
 import { langText } from "../i18n/language";
 import { dropZone, groupIds, normalizeWeights, resizeWeights, zoneRect, type Layout, type Zone } from "./group-model";
 import { focusGroup, persistGroups } from "./groups";
@@ -150,11 +150,11 @@ export function renderLayout(): void {
     if (strip) group.el!.prepend(strip);
     group.list = (strip ?? pageStrip()).querySelector<HTMLElement>(".editor-tab-list");
   }
-  // With one group the strip stays where it always was, above the formatting toolbar.
-  if (!multi) { $("editorPane").prepend(pageStrip()); groups[0].list = $("editorTabList"); }
+  // With one group its tabs are in the title bar; with several every strip lies over its own page.
+  if (!multi) { $("topTabs").append(pageStrip()); groups[0].list = $("editorTabList"); }
   container.replaceChildren(root);
   container.classList.toggle("is-multi", multi);
-  setMinimapHost(multi ? null : groups[0].host);
+  setMarginHost(multi ? null : groups[0].host);
   requestAnimationFrame(() => {
     for (const group of groups) { const top = scrolls.get(group.id); if (group.view && top) group.view.scrollDOM.scrollTop = top; }
     measureViews();

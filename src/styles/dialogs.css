@@ -1,0 +1,94 @@
+/* Windows over the window: all the same sheet, with one strong button at most. */
+dialog { max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); padding: 0; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--pop); box-shadow: var(--ui-shadow-popover); color: var(--ink); }
+dialog::backdrop { background: var(--ui-scrim); }
+dialog[open] { animation: typenova-dialog-in .12s ease-out; }
+@keyframes typenova-dialog-in { from { opacity: 0; } }
+.dialog-content { display: flex; flex-direction: column; gap: 12px; width: min(520px, calc(100vw - 34px)); padding: 24px; }
+/* A window with a width of its own is filled by its content. */
+dialog:is(.formula-dialog, .mermaid-dialog, .image-paste-dialog, .name-dialog, .ai-edit-dialog, .ai-options-dialog, .bookmark-dialog, .git-clone-dialog, .highlight-dialog, .spell-words-dialog, .terminal-history-dialog, .media-player-dialog, .pdf-dialog, .data-dialog, .sqlite-dialog, .task-dialog, .task-archive, .motto-dialog) > .dialog-content { width: auto; }
+.dialog-content p { margin: 0; line-height: 1.55; }
+.dialog-title { font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+:is(.dialog-actions, .history-list) button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; padding: 0 15px; border: 1px solid var(--line); border-radius: 7px; font-weight: 500; }
+.dialog-actions :is(.primary, .primary-flat) { border-color: var(--ink); }
+.dialog-rows { display: grid; margin: 0 -8px; }
+.dialog-rows .side-row { min-height: 34px; }
+.small-dialog .dialog-content { width: min(360px, calc(100vw - 34px)); }
+.help-content { width: min(680px, calc(100vw - 34px)); }
+.help-content h3 { margin: 10px 0 0; font-size: 16px; }
+.help-content pre { margin: 0; padding: 12px 14px; overflow: auto; border-radius: 6px; background: var(--code); font: 13px/1.55 var(--tn-font-mono); }
+.history-list { display: grid; gap: 6px; max-height: 50vh; overflow: auto; }
+.about-brand { display: flex; align-items: center; gap: 12px; }
+.about-brand img { width: 48px; height: 48px; }
+.about-content dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 20px; margin: 0; }
+.about-content dt { color: var(--soft); }
+.about-content dd { margin: 0; }
+#snippetDialog .dialog-content { width: min(420px, calc(100vw - 34px)); }
+
+.shortcut-list p { display: flex; align-items: baseline; gap: 18px; margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.shortcut-list p > kbd { flex: 0 0 170px; white-space: normal; }
+.shortcut-list .shortcut-group-title { padding-top: 22px; font-weight: 600; }
+
+/* ---- Search (Ctrl+K) ---- */
+.palette { top: 70px; width: min(620px, calc(100vw - 32px)); margin: 0 auto auto; overflow: hidden; border-radius: 9px; }
+.palette[open] { display: flex; flex-direction: column; max-height: calc(100dvh - 140px); }
+.palette-query { display: flex; flex: none; align-items: center; gap: 12px; padding: 0 18px; border-bottom: 1px solid var(--line); color: var(--soft); }
+.palette-query input { flex: 1; min-width: 0; height: 54px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 17px; outline: none; }
+.palette-results { min-height: 0; padding: 0 8px 8px; overflow: auto; }
+.command-result[aria-selected="true"] { background: var(--hover); }
+.command-result:hover:not([aria-selected="true"]) { background: none; }
+.command-result :is(small, kbd) { flex: 0 1 auto; min-width: 0; margin-left: auto; padding-left: 10px; overflow: hidden; color: var(--soft); text-overflow: ellipsis; }
+.command-result small { font-size: 12px; }
+.command-result-label { flex: 0 0 auto; max-width: 70%; }
+.command-empty { padding: 16px 8px 8px; }
+
+/* ---- Settings ---- */
+.settings { width: min(900px, calc(100vw - 32px)); height: min(620px, calc(100dvh - 32px)); overflow: hidden; }
+.settings-frame { position: relative; display: flex; height: 100%; }
+.settings-nav { display: flex; flex: 0 0 214px; flex-direction: column; gap: 1px; padding: 18px 12px; overflow: auto; background: var(--desk); }
+.settings-nav input { width: 100%; margin-bottom: 12px; }
+.settings-page { flex: 1 1 auto; min-width: 0; padding: 24px 34px; overflow: auto; overscroll-behavior: contain; }
+.settings-page h2 { margin: 0 0 10px; font-size: 22px; line-height: 1.25; letter-spacing: -.01em; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 56px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+label.set-row { cursor: pointer; }
+.set-row.is-filtered { display: none; }
+.set-copy { min-width: 0; }
+.set-title { display: block; }
+.set-note { display: block; max-width: 46ch; margin-top: 2px; color: var(--soft); font-size: 13px; }
+.set-nothing { color: var(--soft); }
+.set-row > :is(.choice, .plain-button) { flex: none; justify-content: flex-end; max-width: 60%; }
+.settings-close { position: absolute; top: 18px; right: 20px; }
+/* The marker colours are shown, not named; the name is in the tooltip and for a screen reader. */
+.set-marker .choice { gap: 14px; }
+.set-marker .choice-text { width: 22px; height: 22px; margin: 0; padding: 0; overflow: hidden; border-radius: 4px; text-indent: 40px; white-space: nowrap; }
+.set-marker button:nth-child(1) .choice-text { background: var(--marker-yellow); }
+.set-marker button:nth-child(2) .choice-text { background: var(--marker-mint); }
+.set-marker button:nth-child(3) .choice-text { background: var(--marker-coral); }
+.set-marker .choice [aria-checked="true"] > .choice-text { margin: 0; padding: 0; border-radius: 4px; outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 700px) {
+  .settings-frame { flex-direction: column; }
+  .settings-nav { flex: none; flex-direction: row; flex-wrap: wrap; padding: 12px; }
+  .settings-nav .side-row { width: auto; }
+  .settings-nav input { width: calc(100% - 40px); }
+  .settings-page { padding: 18px 20px; }
+  .set-row { gap: 12px; }
+}
+
+/* Several blocks under one another (the settings of the terminals). */
+.settings-stack { display: grid; gap: 16px; }
+.settings-stack :is(.settings-option-grid, .settings-field) { display: grid; gap: 8px; }
+.settings-stack .setting-option { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.settings-stack .setting-option-copy { display: grid; gap: 2px; }
+.settings-stack .setting-option-description, .settings-help { color: var(--soft); font-size: 12.5px; line-height: 1.5; }
+.help-content h3 { margin: 10px 0 -8px; font-size: 14px; }
+
+/* ---- The editors of formulas and diagrams ---- */
+:is(.formula-tabs, .formula-mode) button { min-height: 28px; padding: 0 8px; border: 0; background: none; color: var(--soft); font-size: 13px; }
+:is(.formula-tabs, .formula-mode) button:hover { background: none; color: var(--ink); }
+:is(.formula-tabs, .formula-mode) button:is(.selected, [aria-selected="true"], [aria-pressed="true"]) { border-radius: 2px; background: var(--mark); color: var(--markink); font-weight: 500; }
+:is(.formula-tool, .mermaid-quick, .mermaid-viewtools button, .mermaid-builder button) { min-height: 30px; border-color: var(--line); background: none; font-size: 13px; }
+:is(.formula-tool, .mermaid-quick, .mermaid-viewtools button, .mermaid-builder button):hover { background: var(--hover); }
+.formula-toolbar .tn-select { flex: 1 1 220px; }
+:is(.mermaid-builder-row, .mermaid-inspector-row) .tn-select { flex: 1 1 110px; }
+.mermaid-toolbar-top .tn-select { flex: 1 1 auto; }
+:is(.mermaid-builder, .mermaid-inspector) { border-color: var(--line); background: none; }

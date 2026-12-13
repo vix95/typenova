@@ -25,7 +25,7 @@ function frontMatterEnd(lines: readonly string[]): number {
   return 0;
 }
 
-export function chunkMarkdown(path: string, name: string, text: string): Chunk[] {
+export function chunkMarkdown(path: string, name: string, text: string, limit = MAX_CHUNK_CHARS): Chunk[] {
   const lines = text.split(/\r?\n/);
   const chunks: Chunk[] = [];
   const stack: { level: number; title: string }[] = [];
@@ -50,7 +50,7 @@ export function chunkMarkdown(path: string, name: string, text: string): Chunk[]
       continue;
     }
     // A long section is continued in a new piece at a blank line (never inside a code block).
-    if (!fenced && line.trim() === "" && current.lines.join("\n").length > MAX_CHUNK_CHARS) { flush(); current = { section: current.section, line: index + 2, lines: [] }; continue; }
+    if (!fenced && line.trim() === "" && current.lines.join("\n").length > limit) { flush(); current = { section: current.section, line: index + 2, lines: [] }; continue; }
     current.lines.push(line);
   }
   flush();

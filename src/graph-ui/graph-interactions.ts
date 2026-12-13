@@ -1,6 +1,6 @@
 /** Pointer and keyboard wiring for the Tree viewport, the Tree minimap, graph search and workspace buttons. */
 import { $ } from "../app/dom";
-import { previousSidebarTab, setSidebarTab } from "../app/sidebar";
+import { showGraph } from "../app/sidebar";
 import { closeGraphPreview } from "./filter-panel";
 import { renderGraph } from "./graph-renderer";
 import { graphUi } from "./graph-state";
@@ -31,13 +31,13 @@ const finishGraphTreeMinimapPan = (event: PointerEvent) => {
 let graphFilterTimer: number | undefined;
 const graphSearchInput = $("brainFilter") as HTMLInputElement;
 const graphSearchClear = $("brainFilterClear") as HTMLButtonElement | null;
-export function syncGraphSearchClear() { if (graphSearchClear) { const label = graphUi.graphVisualMode === "tree" ? langText("Wyczyść wyszukiwanie drzewa", "Clear tree search") : langText("Wyczyść wyszukiwanie grafu", "Clear graph search"); graphSearchClear.hidden = !graphSearchInput.value; graphSearchClear.setAttribute("aria-label", label); graphSearchClear.dataset.tooltip = label; } }
+export function syncGraphSearchClear() { if (graphSearchClear) { const label = graphUi.graphVisualMode === "tree" ? langText("Wyczyść wyszukiwanie drzewa", "Clear tree search") : langText("Wyczyść wyszukiwanie", "Clear the search"); graphSearchClear.hidden = !graphSearchInput.value; graphSearchClear.setAttribute("aria-label", label); graphSearchClear.dataset.tooltip = label; } }
 function applyGraphSearchFilter() { window.clearTimeout(graphFilterTimer); graphFilterTimer = window.setTimeout(() => { graphUi.graphZoom = 1; graphUi.graphPanX = 28; graphUi.graphPanY = 24; graphUi.graphAutoFitNextRender = true; graphUi.graphAnimateNextRender = false; renderGraph(); }, 90); }
 
 export function initGraphInteractions(): void {
   $("brainOpenSection").addEventListener("click", () => { if (graphUi.selectedGraphSection) void openGraphSection(graphUi.selectedGraphSection); });
   $("brainClosePreview").addEventListener("click", () => closeGraphPreview(true));
-  $("brainExit").addEventListener("click", () => setSidebarTab(previousSidebarTab));
+  $("brainExit").addEventListener("click", () => showGraph(false));
   $("brainCloseRelatedButton").addEventListener("click", () => { graphUi.graphRelatedPanelDismissed = true; updateGraphRelatedPanel(graphUi.selectedGraphSection); });
   $("brainGraphModeButton").addEventListener("click", () => setGraphVisualMode("graph"));
   $("brainTreeModeButton").addEventListener("click", () => setGraphVisualMode("tree"));
@@ -110,6 +110,6 @@ export function initGraphInteractions(): void {
   graphSearchInput.addEventListener("input", () => { syncGraphSearchClear(); applyGraphSearchFilter(); });
   graphSearchClear?.addEventListener("click", () => { graphSearchInput.value = ""; syncGraphSearchClear(); applyGraphSearchFilter(); graphSearchInput.focus({ preventScroll: true }); });
   syncGraphSearchClear();
-  document.addEventListener("keydown", e => { if (e.key !== "Escape" || !document.body.classList.contains("graph-mode") || document.querySelector("dialog[open]")) return; const input = $("brainFilter") as HTMLInputElement; if (document.activeElement === input && input.value) { input.value = ""; syncGraphSearchClear(); window.clearTimeout(graphFilterTimer); graphUi.graphZoom = 1; graphUi.graphPanX = 28; graphUi.graphPanY = 24; graphUi.graphAutoFitNextRender = true; graphUi.graphAnimateNextRender = false; renderGraph(); e.preventDefault(); return; } setSidebarTab(previousSidebarTab); });
+  document.addEventListener("keydown", e => { if (e.key !== "Escape" || !document.body.classList.contains("graph-mode") || document.querySelector("dialog[open]")) return; const input = $("brainFilter") as HTMLInputElement; if (document.activeElement === input && input.value) { input.value = ""; syncGraphSearchClear(); window.clearTimeout(graphFilterTimer); graphUi.graphZoom = 1; graphUi.graphPanX = 28; graphUi.graphPanY = 24; graphUi.graphAutoFitNextRender = true; graphUi.graphAnimateNextRender = false; renderGraph(); e.preventDefault(); return; } showGraph(false); });
   window.addEventListener("resize", () => { applyGraphPreviewWidth(); applyGraphPreviewHeight(); syncGraphPreviewResizer(); if (document.body.classList.contains("graph-mode") && graphUi.graphSections.length) { graphUi.graphAutoFitNextRender = true; graphUi.graphAnimateNextRender = false; requestAnimationFrame(() => renderGraph()); } });
 }
