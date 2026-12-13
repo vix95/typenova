@@ -232,7 +232,7 @@ body.booting #app{visibility:hidden!important}
 .command-content input,.command-results button{font-size:14px!important}
 .context-menu{z-index:30000!important;visibility:visible}.context-menu[hidden]{display:none!important}
 @media(max-width:1200px){.topbar{height:auto;min-height:52px;flex-wrap:wrap;row-gap:5px;padding:7px 10px;gap:8px}.brand{order:1}.top-actions{order:2;margin-left:auto}.menubar{order:3;max-width:100%;overflow-x:auto}.document-name{display:none}.command-center{order:4;position:static;transform:none;left:auto;top:auto;margin-left:auto;min-width:210px;width:min(310px,32vw);max-width:36vw}.top-action{padding:7px 9px}.layout{height:calc(100vh - 122px)}}
-@media(max-width:900px){.topbar{gap:6px}.menubar{flex:1 1 100%;order:3}.command-center{order:4;margin:0;width:100%;max-width:none;flex:1 1 100%}.command-center kbd,.command-center .command-key-separator{display:none}.top-actions{gap:4px}.top-action{font-size:11px;gap:5px;padding:6px 8px}.top-action span{max-width:90px;overflow:hidden;text-overflow:ellipsis}.layout{height:calc(100vh - 155px)}.outline-pane{position:absolute;z-index:100;left:0;top:155px;bottom:24px;width:min(300px,82vw)!important;flex:0 0 min(300px,82vw)!important;min-width:0!important;box-shadow:var(--ui-shadow-drawer);border:1px solid var(--ui-border);border-radius:0 10px 10px 0}.layout.outline-hidden .outline-pane{display:none!important}.layout:not(.outline-hidden) .outline-pane{display:flex}.layout:not(.outline-hidden) .splitter[data-split="outline"]{display:none}.outline-tools{flex-wrap:wrap}.outline-tools button{min-width:80px}}
+@media(max-width:900px){.topbar{gap:6px}.menubar{flex:1 1 100%;order:3}.command-center{order:4;margin:0;width:100%;max-width:none;flex:1 1 100%}.command-center kbd,.command-center .command-key-separator{display:none}.top-actions{gap:4px}.top-action{font-size:11px;gap:5px;padding:6px 8px}.top-action span{max-width:90px;overflow:hidden;text-overflow:ellipsis}.layout{height:calc(100vh - 155px)}.outline-pane{position:absolute;z-index:100;left:0;top:155px;bottom:24px;box-shadow:var(--ui-shadow-drawer);border:1px solid var(--ui-border);border-radius:0 10px 10px 0}.layout.outline-hidden .outline-pane{display:none!important}.layout:not(.outline-hidden) .outline-pane{display:flex}.layout:not(.outline-hidden) .splitter[data-split="outline"]{display:none}.outline-tools{flex-wrap:wrap}.outline-tools button{min-width:80px}}
 @media(max-width:600px){.top-actions{width:100%;margin:0;justify-content:stretch}.top-action{flex:1}.top-action span{max-width:none}.brand{flex:1}.menubar .menu-direct{font-size:11px;padding:6px}.formatbar{overflow-x:auto;overflow-y:hidden}.formatbar #wordCount{display:none}.layout{height:calc(100vh - 165px)}.outline-pane{top:165px}.editor-pane,.preview-pane{min-width:0!important}.splitter{width:3px;flex-basis:3px}}
 
 /* TypeNova 0.5.4 — refined desktop workspace based on the new reference UI */
@@ -314,11 +314,6 @@ kbd{font-family:Inter,"Segoe UI",sans-serif;font-size:10px;font-weight:600;line-
 .layout.outline-hidden .splitter[data-split="outline"],.layout.preview-hidden .splitter[data-split="preview"]{display:none!important}
 .layout.outline-hidden .editor-pane,.layout.preview-hidden .editor-pane,.layout.outline-hidden .preview-pane{flex:1 1 0;width:auto;min-width:0}
 .layout.preview-hidden.outline-hidden .editor-pane{flex:1 1 100%;width:100%}
-.sidebar-tabs{display:flex;align-items:center;gap:5px;flex:0 0 48px;height:48px;padding:8px 7px 6px;background:#111a28;border-bottom:1px solid #26354a}
-.sidebar-tab{display:flex;align-items:center;justify-content:center;gap:7px;height:34px;min-width:0;flex:1 1 auto;padding:0 9px;border:1px solid transparent;border-radius:8px;background:transparent;color:#aebdd3;font-size:12px;font-weight:550;white-space:nowrap}
-.sidebar-tab svg{width:15px;height:15px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.sidebar-tab.active{color:#f6f9ff;background:#1976f8;border-color:#3688ff;box-shadow:var(--ui-shadow-primary)}
-.sidebar-collapse{flex:0 0 26px;width:26px;height:31px;padding:0;color:#c0cee3;font-size:19px;font-weight:400;line-height:1;border:0}
 .sidebar-view{display:flex;flex:1 1 auto;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
 .sidebar-view[hidden],.file-empty-state[hidden],.project-tree[hidden],.recent-files[hidden],.preview-quick-menu[hidden]{display:none!important}
 .sidebar-section-heading{display:flex;align-items:center;justify-content:space-between;flex:0 0 44px;height:44px;padding:0 15px 0 18px;color:#edf3ff;font-size:12px;font-weight:650;letter-spacing:.15px}
@@ -356,7 +351,6 @@ kbd{font-family:Inter,"Segoe UI",sans-serif;font-size:10px;font-weight:600;line-
 .outline-list{flex:1;min-height:0;overflow:auto;padding:7px 7px 14px;scrollbar-gutter:stable}
 .outline-row{gap:0}
 .outline-item{height:29px;padding:5px 7px;border:0;border-radius:5px;color:#bfcee5;font-size:12px}
-.outline-item.active{background:#1c3456;color:#f1f6ff;box-shadow:inset 2px 0 #4a9bff}
 .outline-fold{font-size:12px;color:#82b5ff}
 .editor-tabs{display:flex;align-items:stretch;gap:3px;flex:0 0 43px;height:43px;min-width:0;padding:4px 7px 0;background:#101725;border-bottom:1px solid #27364c}
 .editor-tab{display:flex;align-items:center;gap:9px;min-width:0;max-width:270px;height:38px;padding:0 11px;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:#dce6f6;font-size:12px}
@@ -421,16 +415,16 @@ kbd{font-family:Inter,"Segoe UI",sans-serif;font-size:10px;font-weight:600;line-
 .status-left{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap}
 .status-left #statusText{overflow:hidden;text-overflow:ellipsis}
 .status-dot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#38c78a;box-shadow:0 0 0 2px #38c78a1a}
-.status-items{display:flex;align-items:center;gap:18px;flex:0 0 auto;color:#b5c6de;white-space:nowrap}
+.status-items{display:flex;align-items:center;gap:var(--status-gap);flex:0 0 auto;color:#b5c6de;white-space:nowrap}
 .status-items>span{font-size:10px}
 .status-size{display:none!important}
 .hidden{display:none!important}
-html[data-theme="light"] .topbar,html[data-theme="light"] .sidebar-tabs,html[data-theme="light"] .editor-tabs,html[data-theme="light"] .formatbar,html[data-theme="light"] .preview-toolbar,html[data-theme="light"] .statusbar{background:#f4f7fc;border-color:#cbd5e4;color:#27364e}
+html[data-theme="light"] .topbar,html[data-theme="light"] .editor-tabs,html[data-theme="light"] .formatbar,html[data-theme="light"] .preview-toolbar,html[data-theme="light"] .statusbar{background:#f4f7fc;border-color:#cbd5e4;color:#27364e}
 html[data-theme="light"] .layout .outline-pane,html[data-theme="light"] .layout .preview-pane,html[data-theme="light"] #preview,html[data-theme="light"] .editor{background:#f6f8fc}
 html[data-theme="light"] .cm-editor,html[data-theme="light"] .cm-gutters{background:#fff!important}
 html[data-theme="light"] .markdown-body{color:#18263e}
 html[data-theme="light"] .markdown-body h1,html[data-theme="light"] .markdown-body h2,html[data-theme="light"] .markdown-body h3,html[data-theme="light"] .markdown-body h4{color:#18263e}
-html[data-theme="light"] .sidebar-tab.active,html[data-theme="light"] .preview-view-tab.active{color:#fff}
+html[data-theme="light"] .preview-view-tab.active{color:#fff}
 @media(max-width:1350px){
   .breadcrumb{flex-basis:190px}
   .command-center{width:clamp(260px,33vw,500px);max-width:40%;}
@@ -447,7 +441,6 @@ html[data-theme="light"] .sidebar-tab.active,html[data-theme="light"] .preview-v
   .top-action span{max-width:105px;overflow:hidden;text-overflow:ellipsis}
   .layout .outline-pane{min-width:190px}
   .formatbar{overflow-x:auto;overflow-y:visible;scrollbar-width:thin}
-  .status-items{gap:10px}
 }
 @media(max-width:760px){
   .topbar{gap:5px}
@@ -465,15 +458,12 @@ html[data-theme="light"] .sidebar-tab.active,html[data-theme="light"] .preview-v
   .formatbar{flex-basis:43px;height:43px;padding:0 5px}
   .formatbar>button{min-width:25px;padding:0 5px}
   .preview-content{padding:18px 15px 36px!important}
-  .status-items{gap:8px}
   .status-items>span:nth-child(2),.status-items>span:nth-child(3){display:none}
 }
 @media(max-width:520px){
-  .sidebar-tab{padding:0 5px;font-size:10px}
   .layout .preview-pane{display:none}
   .layout .splitter[data-split="preview"]{display:none}
   .layout .editor-pane{flex:1 1 100%;width:100%}
-  .status-items{gap:7px}
   #characterCount{display:none}
 }
 
@@ -514,13 +504,11 @@ html[data-theme="contrast"] {
   color-scheme:dark;
 }
 html,body,#app { background:var(--ui-bg)!important; color:var(--ui-text)!important; }
-.topbar,.menubar,.menubar .menu,.sidebar-tabs,.outline-pane,.pane-title,.editor-pane,.editor-tabs,
-.formatbar,.preview-pane,.preview-toolbar,.statusbar,.outline-section-heading,.project-tree-head,
-.recent-files,.outline-tools { background-color:var(--ui-panel)!important; color:var(--ui-text)!important; border-color:var(--ui-border)!important; }
-.formatbar,.preview-toolbar,.pane-title,.sidebar-tabs { background-color:var(--ui-panel2)!important; }
+.topbar,.menubar,.menubar .menu,.outline-pane,.pane-title,.editor-pane,.editor-tabs,.formatbar,.preview-pane,.preview-toolbar,.statusbar,.outline-section-heading,.project-tree-head,.recent-files,.outline-tools { background-color:var(--ui-panel)!important; color:var(--ui-text)!important; border-color:var(--ui-border)!important; }
+.formatbar,.preview-toolbar,.pane-title { background-color:var(--ui-panel2)!important; }
 button,select,input,textarea { color:var(--ui-text); }
 button:hover,.tree-entry:hover,.outline-item:hover,.editor-tab-main:hover { background:var(--ui-hover)!important; border-color:var(--ui-border)!important; }
-button.selected,.sidebar-tab.active,.outline-item.active { background:var(--ui-active)!important; color:var(--ui-text)!important; }
+button.selected { background:var(--ui-active)!important; color:var(--ui-text)!important; }
 .menu summary { color:var(--ui-text)!important; }
 .menu summary::after { content:""; display:inline-block; width:6px; height:6px; margin:0 0 3px 8px; border-right:1.5px solid var(--ui-muted); border-bottom:1.5px solid var(--ui-muted); transform:rotate(45deg); transition:transform .12s ease; }
 .menu[open] summary::after { transform:translateY(3px) rotate(225deg); }
@@ -663,23 +651,10 @@ html[data-theme="contrast"] .cm-editor,html[data-theme="contrast"] .cm-scroller,
 /* Keep the TOC label in normal title case and improve the active-heading affordance. */
 #outlineTitle { text-transform: none !important; letter-spacing: 0 !important; }
 .outline-item { min-height: 29px; border: 1px solid transparent; transition: background .12s ease, border-color .12s ease, color .12s ease; }
-.outline-item.active { background: var(--ui-active) !important; color: var(--ui-text) !important; border-color: var(--ui-hover-border) !important; box-shadow: inset 3px 0 var(--ui-accent), 0 0 0 1px color-mix(in srgb, var(--ui-accent) 12%, transparent); font-weight: 700; }
-html[data-theme="light"] .outline-item.active, html[data-theme="newsprint"] .outline-item.active { color: #142b4e !important; background: #cbdcff !important; border-color: #759ce6 !important; }
-html[data-theme="contrast"] .outline-item.active { color: #ffff00 !important; background: #202020 !important; border-color: #ffff00 !important; }
 
 /* Chevron disclosure affordance in the Files tree and sidebar collapse/reopen controls. */
 .tree-entry-icon.folder-glyph { transform: rotate(0deg); transition: transform .12s ease; font-size: 22px !important; font-family: "Segoe UI Symbol", sans-serif; line-height: 1; }
 .tree-entry-icon.folder-glyph.expanded { transform: rotate(90deg); }
-.sidebar-collapse { font-size: 21px !important; font-weight: 500 !important; letter-spacing: -3px; line-height: 1 !important; padding-right: 4px !important; }
-.sidebar-expand-button {
-  position: absolute; left: 7px; top: 8px; z-index: 80; display: flex; align-items: center; justify-content: center;
-  width: 30px; height: 34px; padding: 0 3px 2px 0; border: 1px solid var(--ui-border); border-radius: 8px;
-  color: var(--ui-text); background: var(--ui-panel); font: 500 21px/1 "Segoe UI Symbol", sans-serif; letter-spacing: -3px;
-  box-shadow: var(--ui-shadow-subtle);
-}
-.sidebar-expand-button:hover { border-color: var(--ui-accent) !important; background: var(--ui-hover) !important; }
-.sidebar-expand-button[hidden] { display: none !important; }
-#sidebarExpandButton { color: var(--ui-text); }
 
 /* File explorer selection and tab close control get clear, non-overlapping hover states. */
 .tree-entry { border: 1px solid transparent; padding-left: max(0px, var(--tree-indent, 0px)); }
@@ -707,18 +682,12 @@ html[data-theme="contrast"] .outline-item.active { color: #ffff00 !important; ba
 
 /* Bring all theme-dependent surfaces, labels and icons into a high-contrast palette. */
 html[data-theme="light"], html[data-theme="newsprint"] { color-scheme: light; }
-html[data-theme="light"] .topbar, html[data-theme="light"] .menubar, html[data-theme="light"] .menubar .menu,
-html[data-theme="light"] .sidebar-tabs, html[data-theme="light"] .outline-pane, html[data-theme="light"] .editor-tabs,
-html[data-theme="light"] .formatbar, html[data-theme="light"] .preview-pane, html[data-theme="light"] .preview-toolbar,
-html[data-theme="light"] .statusbar { color: #17263d !important; }
-html[data-theme="light"] button, html[data-theme="light"] .menu summary, html[data-theme="light"] .menu-direct,
-html[data-theme="light"] .icon-button, html[data-theme="light"] .breadcrumb, html[data-theme="light"] .document-name,
-html[data-theme="light"] .command-center, html[data-theme="light"] .top-action, html[data-theme="light"] .tree-entry,
-html[data-theme="light"] .sidebar-collapse, html[data-theme="light"] .sidebar-expand-button { color: #17263d !important; }
+html[data-theme="light"] .topbar, html[data-theme="light"] .menubar, html[data-theme="light"] .menubar .menu, html[data-theme="light"] .outline-pane, html[data-theme="light"] .editor-tabs, html[data-theme="light"] .formatbar, html[data-theme="light"] .preview-pane, html[data-theme="light"] .preview-toolbar, html[data-theme="light"] .statusbar { color: #17263d !important; }
+html[data-theme="light"] button, html[data-theme="light"] .menu summary, html[data-theme="light"] .menu-direct, html[data-theme="light"] .icon-button, html[data-theme="light"] .breadcrumb, html[data-theme="light"] .document-name, html[data-theme="light"] .command-center, html[data-theme="light"] .top-action, html[data-theme="light"] .tree-entry { color: #17263d !important; }
 html[data-theme="light"] .command-center { background: #fff !important; border-color: #8198b8 !important; }
 html[data-theme="light"] .command-center .search-icon { stroke: #3a4e6b !important; }
 html[data-theme="light"] .command-center kbd, html[data-theme="light"] .top-action kbd { background: #e7edf7 !important; color: #263956 !important; border-color: #b2bfd2 !important; }
-html[data-theme="light"] .top-action.primary, html[data-theme="light"] .sidebar-tab.active { color: #fff !important; }
+html[data-theme="light"] .top-action.primary { color: #fff !important; }
 html[data-theme="light"] .tree-file .tree-entry-icon { background: #d7e5fa !important; color: #174c91 !important; }
 html[data-theme="light"] .tree-folder .tree-entry-icon { color: #355d8e !important; }
 html[data-theme="light"] .sidebar-section-heading, html[data-theme="light"] .outline-section-heading,
@@ -733,23 +702,17 @@ html[data-theme="light"] .toolbar-overflow > summary { color: #263956 !important
 html[data-theme="light"] .preview-tools button { color: #263956 !important; }
 html[data-theme="light"] .markdown-body pre, html[data-theme="light"] .markdown-body pre code, html[data-theme="light"] .mermaid-container { color: #1b2b42 !important; }
 html[data-theme="light"] .code-language-pill { background: #e1eaf7 !important; color: #172b49 !important; border-color: #b0bfd4 !important; }
-html[data-theme="newsprint"] .topbar, html[data-theme="newsprint"] .menubar, html[data-theme="newsprint"] .sidebar-tabs,
-html[data-theme="newsprint"] .outline-pane, html[data-theme="newsprint"] .editor-tabs, html[data-theme="newsprint"] .formatbar,
-html[data-theme="newsprint"] .preview-pane, html[data-theme="newsprint"] .preview-toolbar, html[data-theme="newsprint"] .statusbar,
-html[data-theme="newsprint"] button, html[data-theme="newsprint"] .tree-entry, html[data-theme="newsprint"] .menu summary,
-html[data-theme="newsprint"] .menu-direct, html[data-theme="newsprint"] .icon-button, html[data-theme="newsprint"] .breadcrumb,
-html[data-theme="newsprint"] .document-name, html[data-theme="newsprint"] .command-center { color: #2b2925 !important; }
+html[data-theme="newsprint"] .topbar, html[data-theme="newsprint"] .menubar, html[data-theme="newsprint"] .outline-pane, html[data-theme="newsprint"] .editor-tabs, html[data-theme="newsprint"] .formatbar, html[data-theme="newsprint"] .preview-pane, html[data-theme="newsprint"] .preview-toolbar, html[data-theme="newsprint"] .statusbar, html[data-theme="newsprint"] button, html[data-theme="newsprint"] .tree-entry, html[data-theme="newsprint"] .menu summary, html[data-theme="newsprint"] .menu-direct, html[data-theme="newsprint"] .icon-button, html[data-theme="newsprint"] .breadcrumb, html[data-theme="newsprint"] .document-name, html[data-theme="newsprint"] .command-center { color: #2b2925 !important; }
 html[data-theme="newsprint"] .command-center { background: #fffaf0 !important; border-color: #b6a78f !important; }
 html[data-theme="newsprint"] .command-center .search-icon { stroke: #554c3f !important; }
-html[data-theme="newsprint"] .top-action.primary, html[data-theme="newsprint"] .sidebar-tab.active { color: #fff !important; }
+html[data-theme="newsprint"] .top-action.primary { color: #fff !important; }
 html[data-theme="newsprint"] .tree-file .tree-entry-icon { background: #e3d8c4 !important; color: #603f31 !important; }
 html[data-theme="newsprint"] .outline-item { color: #393329 !important; }
-html[data-theme="newsprint"] .outline-item.active { background: #e0d1b6 !important; color: #2b2925 !important; }
 html[data-theme="newsprint"] .code-language-pill { background: #e9dfce !important; color: #342d25 !important; border-color: #c6b9a2 !important; }
 html[data-theme="retro"] .code-language-pill { background: #172719 !important; color: #d8ffd0 !important; border-color: #345638 !important; }
 html[data-theme="contrast"] .code-language-pill { background: #000 !important; color: #ff0 !important; border-color: #fff !important; }
 html[data-theme="contrast"] button, html[data-theme="contrast"] .tree-entry, html[data-theme="contrast"] .outline-item { border-color: #666 !important; }
-html[data-theme="contrast"] .tree-entry.active, html[data-theme="contrast"] .outline-item.active { color: #ff0 !important; border-color: #ff0 !important; }
+html[data-theme="contrast"] .tree-entry.active { color: #ff0 !important; border-color: #ff0 !important; }
 
 /* The command launcher sits slightly lower in the top chrome for breathing room. */
 .command-center { top: calc(50% + 2px); }
@@ -783,8 +746,8 @@ html[data-theme="newsprint"] .preview-tools button, html[data-theme="newsprint"]
 html[data-theme="light"] .tree-entry.active, html[data-theme="newsprint"] .tree-entry.active { color: #142b4e !important; background: #cbdcff !important; border-color: #759ce6 !important; }
 html[data-theme="light"] .tree-entry.active .tree-entry-icon, html[data-theme="newsprint"] .tree-entry.active .tree-entry-icon { color: #174c91 !important; }
 html[data-theme="light"] .tab-close-button, html[data-theme="newsprint"] .tab-close-button { color: #43546d !important; }
-html[data-theme="light"] .statusbar, html[data-theme="newsprint"] .statusbar { background: #e7edf5 !important; border-color: #c0ccdc !important; color: #31445f !important; }
-html[data-theme="light"] .status-items, html[data-theme="newsprint"] .status-items { color: #31445f !important; }
+html[data-theme="light"] .statusbar { background: #e7edf5 !important; border-color: #c0ccdc !important; color: #31445f !important; }
+html[data-theme="light"] .status-items { color: #31445f !important; }
 /* Respect the wider desktop sidebar minimum; mobile drawer rules below can override it. */
 .layout .outline-pane { min-width: 230px; }
 
@@ -840,15 +803,7 @@ html[data-theme="light"] .status-items, html[data-theme="newsprint"] .status-ite
 .tree-entry-icon.folder-glyph.expanded svg { transform: rotate(90deg); }
 
 /* Keep the Files / Table of contents switch visually inside the sidebar. */
-.sidebar-tabs { justify-content: flex-start; gap: 4px; padding: 6px 4px 5px; }
-.sidebar-tab { flex: 0 1 auto; gap: 4px; padding: 0 4px; font-size: 11px; }
-#sidebarFilesTab { width: 72px; }
-#sidebarOutlineTab { width: 104px; }
-.sidebar-tab span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .formatbar button[aria-label="Bulleted list"] svg circle { fill: currentColor; }
-.sidebar-collapse { display: inline-flex !important; align-items: center !important; justify-content: center !important; flex: 0 0 25px !important; width: 25px !important; height: 31px !important; margin-left: auto; padding: 0 !important; line-height: 0 !important; }
-.sidebar-expand-button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 29px; width: 29px; padding: 0; line-height: 0; }
-.sidebar-collapse svg, .sidebar-expand-button svg { display: block; width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .sidebar-heading-actions button { display: inline-grid !important; place-items: center !important; line-height: 1 !important; }
 
 /* Text labels for toolbar actions moved into More at narrow widths. */
@@ -886,9 +841,7 @@ html[data-theme="light"] .status-items, html[data-theme="newsprint"] .status-ite
 .top-action:disabled:hover { background: var(--ui-panel2) !important; border-color: var(--ui-border) !important; }
 
 /* Align every button glyph and the tab close X on the optical center. */
-.top-action, .icon-button, .sidebar-tab, .sidebar-collapse, .sidebar-expand-button,
-.sidebar-heading-actions button, .formatbar > button, .toolbar-overflow > summary,
-.preview-tools > button, .new-tab-button, .tab-close-button {
+.top-action, .icon-button, .sidebar-heading-actions button, .formatbar > button, .toolbar-overflow > summary, .preview-tools > button, .new-tab-button, .tab-close-button {
   align-items: center !important;
   justify-content: center !important;
   text-align: center;
@@ -948,9 +901,6 @@ dialog button:focus-visible, dialog input:focus-visible, dialog select:focus-vis
 @keyframes typenova-dialog-in { from { opacity: 0; transform: translateY(4px) scale(.99); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { dialog[open], .tree-entry-icon.folder-glyph svg { animation: none !important; transition: none !important; } }
 @media (max-width: 640px) {
-  #sidebarFilesTab { width: 65px; }
-  #sidebarOutlineTab { width: 88px; }
-  .sidebar-tab { font-size: 10px; }
   .dialog-content { padding: 20px; gap: 14px; }
   .dialog-actions { padding-top: 12px; }
 }
@@ -1289,93 +1239,9 @@ html[data-theme="contrast"] .typenova-tooltip-shortcut { border-width: 2px; colo
 
 /* 0.5.15 — keep sidebar tab labels complete whenever the available width permits. */
 .layout .outline-pane { container-type: inline-size; min-width: 245px; }
-.sidebar-tabs {
-  justify-content: flex-start !important;
-  gap: 3px !important;
-  padding: 6px 4px 5px !important;
-  height: auto !important;
-  min-height: 48px;
-  flex: 0 0 auto !important;
-  overflow: visible;
-  box-sizing: border-box;
-}
-.sidebar-tab {
-  flex: 0 0 auto !important;
-  width: auto !important;
-  min-width: max-content !important;
-  gap: 5px !important;
-  padding: 0 6px !important;
-  font-size: 11px !important;
-  white-space: nowrap !important;
-}
-.sidebar-tab span {
-  flex: 0 0 auto !important;
-  min-width: max-content !important;
-  max-width: none !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
-  white-space: nowrap !important;
-}
-#sidebarFilesTab, #sidebarOutlineTab { width: auto !important; }
-.sidebar-collapse {
-  flex: 0 0 25px !important;
-  width: 25px !important;
-  margin-left: auto !important;
-}
 
 /* TypeNova 0.5.16 — keep the collapsed-sidebar control in its own reserved rail.
    The expand button is a normal flex child, never an overlay above the editor. */
-.layout.outline-hidden > .sidebar-expand-button:not([hidden]) {
-  position: relative !important;
-  inset: auto !important;
-  top: auto !important;
-  left: auto !important;
-  right: auto !important;
-  bottom: auto !important;
-  z-index: 5 !important;
-  align-self: stretch !important;
-  display: flex !important;
-  flex: 0 0 40px !important;
-  width: 40px !important;
-  min-width: 40px !important;
-  max-width: 40px !important;
-  height: auto !important;
-  min-height: 0 !important;
-  margin: 0 !important;
-  padding: 8px 0 0 !important;
-  align-items: flex-start !important;
-  justify-content: center !important;
-  border: 0 !important;
-  border-right: 1px solid var(--ui-border) !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background: var(--ui-panel) !important;
-  color: var(--ui-text) !important;
-  cursor: pointer;
-}
-.layout.outline-hidden > .sidebar-expand-button:not([hidden]) svg {
-  display: block;
-  width: 17px;
-  height: 17px;
-  flex: 0 0 17px;
-}
-.layout.outline-hidden > .sidebar-expand-button:not([hidden]):hover {
-  background: var(--ui-hover, #ffffff0a) !important;
-  color: var(--ui-accent) !important;
-  border-right-color: var(--ui-border) !important;
-}
-.layout.outline-hidden > .sidebar-expand-button:not([hidden]):focus-visible {
-  outline: 2px solid var(--ui-accent) !important;
-  outline-offset: -3px !important;
-}
-@media (max-width: 760px) {
-  .layout.outline-hidden > .sidebar-expand-button:not([hidden]) {
-    flex-basis: 36px !important;
-    width: 36px !important;
-    min-width: 36px !important;
-    max-width: 36px !important;
-  }
-}
 
 /* The editor panes must share only the space remaining after the reserved expand rail. */
 .layout.outline-hidden > .editor-pane,
@@ -1650,10 +1516,6 @@ html[data-theme="newsprint"] dialog .dialog-actions button:not(.primary):hover {
   border-color: #978873 !important;
 }
 
-html[data-theme="light"] .sidebar-tab:not(.active) { background: #e5ebf4 !important; border-color: #b6c3d6 !important; color: #233550 !important; }
-html[data-theme="light"] .sidebar-tab:not(.active):hover { background: #d5e1f2 !important; border-color: #829cc4 !important; }
-html[data-theme="light"] .sidebar-tab.active { background: #cfddf2 !important; border-color: #6e91ce !important; color: #173a75 !important; }
-
 
 /* 0.5.28 — stronger neutral controls for light themes and optically centered dirty tab marker. */
 html[data-theme="light"] {
@@ -1666,22 +1528,6 @@ html[data-theme="light"] {
   --tn-key-border: #97aac3;
   --tn-key-text: #1f3049;
 }
-html[data-theme="light"] .sidebar-tab:not(.active) {
-  background: #d7e0ee !important;
-  border-color: #9eacc2 !important;
-  color: #233550 !important;
-}
-html[data-theme="light"] .sidebar-tab:not(.active):hover {
-  background: #c7d6eb !important;
-  border-color: #6f84a5 !important;
-}
-html[data-theme="light"] .sidebar-tab.active {
-  background: #bfd1ed !important;
-  border-color: #6484bb !important;
-  color: #173a75 !important;
-  box-shadow: inset 0 0 0 1px #ffffff70 !important;
-}
-html[data-theme="light"] .sidebar-tab.active svg { color: #173a75 !important; stroke: currentColor !important; }
 html[data-theme="light"] #commandDialog .command-results .command-result,
 html[data-theme="light"] dialog .dialog-actions button:not(.primary),
 html[data-theme="light"] .settings-dialog-content > button:not(.primary) {
@@ -1926,19 +1772,11 @@ html[data-theme="contrast"] .image-hover-preview { border-width: 2px; }
   overflow:hidden;border-bottom:1px solid var(--ui-border,#2b3a50);background:var(--ui-panel2,#111a28);color:var(--ui-muted,#91a2bd);
 }
 .heading-breadcrumbs[hidden]{display:none!important}
-.heading-breadcrumb-prefix{flex:0 0 auto;color:var(--ui-muted,#91a2bd);font-size:10px;font-weight:700;letter-spacing:.045em;text-transform:uppercase}
 .heading-breadcrumb-trail{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap}
-.heading-breadcrumb-item{display:inline-flex;align-items:center;justify-content:flex-start;flex:0 1 auto;min-width:0;max-width:min(240px,28vw);height:23px;padding:3px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--ui-muted,#91a2bd);font-size:11px;line-height:1.2;font-weight:500}
-.heading-breadcrumb-item.document{max-width:min(180px,22vw);color:var(--ui-text,#e4ebfa)}
-.heading-breadcrumb-item.current{color:var(--ui-text,#e4ebfa);font-weight:650;background:color-mix(in srgb,var(--ui-accent,#6d94ff) 11%,transparent);border-color:color-mix(in srgb,var(--ui-accent,#6d94ff) 25%,var(--ui-border,#2b3a50))}
-.heading-breadcrumb-item:hover{background:color-mix(in srgb,var(--ui-accent,#6d94ff) 14%,transparent);border-color:color-mix(in srgb,var(--ui-accent,#6d94ff) 36%,var(--ui-border,#2b3a50));color:var(--ui-text,#e4ebfa)}
 .heading-breadcrumb-separator{display:inline-block;flex:0 0 5px;width:5px;height:5px;margin:0 3px;border-top:1.5px solid var(--ui-muted,#91a2bd);border-right:1.5px solid var(--ui-muted,#91a2bd);opacity:.8;transform:rotate(45deg)}
 .heading-breadcrumb-empty{overflow:hidden;text-overflow:ellipsis;color:var(--ui-muted,#91a2bd);font-size:11px;font-style:italic;white-space:nowrap}
-html[data-theme="light"] .heading-breadcrumb-item.current{color:#173b86;background:#e5edff;border-color:#c1d2fb}
-html[data-theme="newsprint"] .heading-breadcrumb-item.current{color:#6e342a;background:#f1e4ce;border-color:#d7c5a8}
-html[data-theme="contrast"] .heading-breadcrumb-item.current{color:#ff0;background:#171717;border-color:#ff0}
 body.focus-mode .heading-breadcrumbs{display:none!important}
-@media(max-width:760px){.heading-breadcrumbs{flex-basis:39px;height:39px;padding:5px 16px;gap:8px}.heading-breadcrumb-item{max-width:38vw}.heading-breadcrumb-item.document{max-width:28vw}.heading-breadcrumb-prefix{font-size:9px}}
+@media(max-width:760px){.heading-breadcrumbs{flex-basis:39px;height:39px;padding:5px 16px;gap:8px}}
 
 
 /* TypeNova 0.5.37 — the More formatting actions button must remain theme-aware.
@@ -2137,15 +1975,6 @@ html[data-theme="contrast"] .formatbar .mermaid-toolbar-button {
 .heading-breadcrumb-trail::-webkit-scrollbar { height: 4px; }
 .heading-breadcrumb-trail::-webkit-scrollbar-track { background: transparent; }
 .heading-breadcrumb-trail::-webkit-scrollbar-thumb { background: var(--ui-border); border-radius: 4px; }
-.heading-breadcrumb-item,
-.heading-breadcrumb-item.document {
-  flex: 0 0 auto;
-  min-width: max-content;
-  max-width: none;
-  overflow: visible;
-  text-overflow: clip;
-  white-space: nowrap;
-}
 .heading-breadcrumb-empty {
   flex: 0 0 auto;
   max-width: none;

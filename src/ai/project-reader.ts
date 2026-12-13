@@ -1,7 +1,8 @@
 /** The notes of the open project as searchable passages: the files of the link index, read once and kept until they change, with the open documents taken as they are now (saved or not). Nothing is sent anywhere from here. */
 import { documentState } from "../documents/document-state";
 import { indexedFiles } from "../documents/project-index";
-import { indexWithTabPaths, readTexts, textOfTab } from "../documents/link-rename-apply";
+import { indexWithTabPaths, readTexts } from "../documents/link-rename-apply";
+import { textOfTab } from "../documents/open-documents";
 import { sameSessionPath } from "../documents/session";
 import { basename, isMarkdownPath } from "../filesystem/path-utils";
 import { rootContaining } from "../filesystem/project-roots";

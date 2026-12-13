@@ -1,4 +1,4 @@
-//! Commit and push of the pending changes of one repository, for the "Commit and push" button of the project panel.
+//! Commit and push of the pending changes of one repository, for the "Commit and push" button at the top of the window.
 //!
 //! This is the only place where the program writes to Git. It does exactly what the button promises and nothing more: stage everything the repository shows as changed
 //! (`add -A`, so `.gitignore` is respected), commit with the message the user saw, and push the current branch with a plain `git push`. It never forces, never skips hooks,
@@ -169,6 +169,27 @@ fn commit_and_push(repo: &str, message: &str) -> Result<SyncResult, String> {
 }
 
 /// What a click on the button would commit and push.
+/// Where the repository stands, for the status bar.
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Head {
+  /// The branch in use (also one without a commit yet); none when HEAD is detached.
+  pub branch: Option<String>,
+  /// The short hash of the commit, when HEAD is detached.
+  pub commit: Option<String>,
+}
+
+fn head(repo: &str) -> Head {
+  let branch = current_branch(repo);
+  let commit = if branch.is_some() { None } else { run_git(repo, &["rev-parse", "--short", "HEAD"]).ok().map(|text| text.trim().to_string()).filter(|text| !text.is_empty()) };
+  Head { branch, commit }
+}
+
+#[tauri::command]
+pub async fn git_head(repo: String) -> Result<Head, String> {
+  tauri::async_runtime::spawn_blocking(move || head(&repo)).await.map_err(|error| error.to_string())
+}
+
 #[tauri::command]
 pub async fn git_sync_plan(repo: String) -> Result<SyncPlan, String> {
   tauri::async_runtime::spawn_blocking(move || plan(&repo)).await.map_err(|error| error.to_string())?
@@ -202,6 +223,25 @@ mod tests {
     for (key, value) in [("user.email", "t@example.com"), ("user.name", "Tester"), ("commit.gpgsign", "false")] {
       git_in(dir, &["config", key, value]);
     }
+  }
+
+  #[test]
+  fn the_head_is_a_branch_or_a_detached_commit() {
+    if !git_available() {
+      return;
+    }
+    let dir = std::env::temp_dir().join(format!("typenova-git-head-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    init(&dir);
+    let repo = dir.to_string_lossy().into_owned();
+    assert_eq!(head(&repo), Head { branch: Some("main".into()), commit: None }, "a branch without a commit yet");
+    git_in(&dir, &["commit", "-q", "--allow-empty", "-m", "First"]);
+    git_in(&dir, &["checkout", "-q", "-b", "feature/one"]);
+    assert_eq!(head(&repo).branch.as_deref(), Some("feature/one"));
+    git_in(&dir, &["checkout", "-q", "--detach"]);
+    let hash = git_in(&dir, &["rev-parse", "--short", "HEAD"]).trim().to_string();
+    assert_eq!(head(&repo), Head { branch: None, commit: Some(hash) });
+    let _ = fs::remove_dir_all(&dir);
   }
 
   #[test]

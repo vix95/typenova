@@ -1,4 +1,4 @@
-/** The Highlights menu (commands only; the list is the Highlights panel of the left column), the marker button of the formatting toolbar and the highlights button of the project row. */
+/** The Highlights menu (commands only; the list is the Highlights panel of the left column), the marker button of the formatting toolbar and the highlights button of the bar of views. */
 import { $ } from "./dom";
 import { showHighlightsPanel } from "./highlight-sidebar";
 import { editHighlightAtSelection, openHighlightEditor } from "../editor/highlight-dialogs";

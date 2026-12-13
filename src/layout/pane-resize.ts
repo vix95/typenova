@@ -1,5 +1,6 @@
 /** Splitter dragging and responsive pane behaviour. */
 import { $ } from "../app/dom";
+import { hideSidebar } from "../app/sidebar";
 import { applyWidths, layoutState, preferences, saveWidths } from "./layout";
 import { outlineState } from "../outline/outline";
 import { previewState } from "../preview/preview-state";
@@ -59,7 +60,7 @@ export function initPaneResize(): void {
     layoutState.savedWidthRatios = null; applyWidths();
   }, { passive: false });
   window.addEventListener("resize", () => { if (!activeResize) { applyWidths(); } });
-  if (window.innerWidth <= 900) { outlineState.outlineVisible = false; $("outlinePane").classList.add("hidden"); $("layout").classList.add("outline-hidden"); $("toggleOutline").classList.remove("selected"); $("sidebarExpandButton").hidden = false; }
+  if (window.innerWidth <= 900) hideSidebar();
   window.addEventListener("pointerup", finishResize);
   window.addEventListener("pointercancel", finishResize);
 }

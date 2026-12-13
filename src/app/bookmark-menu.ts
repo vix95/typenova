@@ -1,4 +1,4 @@
-/** The Bookmarks menu (commands only; the list of bookmarks is the Bookmarks panel of the sidebar) and the bookmark button of the project row. */
+/** The Bookmarks menu (commands only; the list of bookmarks is the Bookmarks panel of the sidebar) and the bookmark button of the bar of views. */
 import { $ } from "./dom";
 import { showBookmarksPanel } from "./bookmark-sidebar";
 import { editBookmarkAtCaret } from "../editor/bookmark-dialogs";
@@ -32,6 +32,6 @@ export function initBookmarkMenu(): void {
   $("menuBookmarkNext").addEventListener("click", () => goToNeighbourBookmark(1));
   $("menuBookmarkPrev").addEventListener("click", () => goToNeighbourBookmark(-1));
   $("menuBookmarkManage").addEventListener("click", () => showBookmarksPanel());
-  // The bookmark button in the row of project buttons (next to Git history) shows the same panel.
+  // The bookmark button of the bar of views shows the same panel.
   $("openBookmarks").addEventListener("click", () => showBookmarksPanel());
 }

@@ -2,7 +2,8 @@
 import { startCompletion, type Completion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
 import type { EditorView } from "@codemirror/view";
 import { documentState } from "../documents/document-state";
-import { pathKeyOf, textOfTab } from "../documents/link-rename-apply";
+import { pathKeyOf } from "../documents/link-rename-apply";
+import { textOfTab } from "../documents/open-documents";
 import { indexedNow, warmProject } from "../documents/project-index";
 import { sameSessionPath } from "../documents/session";
 import { basename, isMarkdownPath } from "../filesystem/path-utils";

@@ -5,7 +5,7 @@
 import { exists } from "@tauri-apps/plugin-fs";
 import type MarkdownIt from "markdown-it";
 import { documentState } from "../documents/document-state";
-import { textOfTab } from "../documents/link-rename-apply";
+import { textOfTab } from "../documents/open-documents";
 import { sameSessionPath } from "../documents/session";
 import { normalizeLocalImagePath } from "../filesystem/path-utils";
 import { loadTextFile } from "../filesystem/text-io";

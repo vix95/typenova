@@ -1,7 +1,8 @@
 /** Questions about the open documents that several features ask the same way: which tab holds a file, whether it has unsaved changes, what it was last known to contain, and which editor shows it. */
+import type { Text } from "@codemirror/state";
 import type { EditorView } from "@codemirror/view";
 import { documentState, type DocumentTab } from "./document-state";
-import { groupsState } from "./groups-state";
+import { groupShowing } from "./groups-state";
 import { sameSessionPath } from "./session";
 
 export const tabForPath = (path: string): DocumentTab | undefined => documentState.tabs.find(tab => sameSessionPath(tab.path, path));
@@ -13,4 +14,7 @@ export const hasUnsavedChanges = (tab: DocumentTab): boolean => (isActiveTab(tab
 export const savedTextOf = (tab: DocumentTab): string => (isActiveTab(tab) ? documentState.savedText : tab.savedText);
 
 /** The editor that shows the document now (null for a document that is open in a tab but not shown). */
-export const liveViewOf = (tab: DocumentTab): EditorView | null => groupsState.groups.find(group => group.view && group.activeTabId === tab.id)?.view ?? null;
+export const liveViewOf = (tab: DocumentTab): EditorView | null => groupShowing(tab.id)?.view ?? null;
+
+/** The current text of a document: what its editor holds when it is shown, else its saved state. */
+export const textOfTab = (tab: DocumentTab): Text => (liveViewOf(tab)?.state ?? tab.state).doc;

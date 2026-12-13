@@ -30,7 +30,7 @@ export function scheduleRecovery() { if (isDetachedWindow) return; clearTimeout(
 type SessionFileResult = { path: string; text: string; error: unknown; format?: TextFormat };
 
 /** Paths to reopen and the tab to activate, derived from the saved session (or the most recent file on first run). */
-function resolveSessionCandidates(): { paths: string[]; activePath: string | null; positions: ViewPositions } {
+function resolveSessionCandidates(): { paths: string[]; activePath: string | null; positions: ViewPositions; previews: string[] } {
   const rawSession = localStorage.getItem(OPEN_SESSION_STORAGE_KEY);
   const savedSession = parseOpenSession(rawSession);
   if (rawSession && !savedSession) localStorage.removeItem(OPEN_SESSION_STORAGE_KEY);
@@ -39,7 +39,7 @@ function resolveSessionCandidates(): { paths: string[]; activePath: string | nul
     ? savedSession.paths
     : sessionWasMissing ? recentFiles().slice(0, 1) : [];
   const activePath = savedSession?.activePath ?? (sessionWasMissing ? (recentFiles()[0] || null) : null);
-  return { paths: deduplicateSessionPaths(candidates), activePath, positions: savedSession?.positions ?? {} };
+  return { paths: deduplicateSessionPaths(candidates), activePath, positions: savedSession?.positions ?? {}, previews: savedSession?.previews ?? [] };
 }
 
 async function readSessionFiles(paths: readonly string[]): Promise<SessionFileResult[]> {
@@ -108,7 +108,7 @@ function polishFileNoun(count: number): string {
   return count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 12 || count % 100 > 14) ? "pliki" : "plików";
 }
 
-function restoreFileTabs(restored: readonly { path: string; text: string; format?: TextFormat }[], activePath: string | null, positions: ViewPositions, failedCount: number): void {
+function restoreFileTabs(restored: readonly { path: string; text: string; format?: TextFormat }[], activePath: string | null, positions: ViewPositions, previews: readonly string[], failedCount: number): void {
   // Reuse the initial tab ID for the first restored document and replace the startup
   // placeholder so no extra Welcome.md / Untitled.md appears beside restored files.
   const starter = documentState.tabs[0];
@@ -123,6 +123,7 @@ function restoreFileTabs(restored: readonly { path: string; text: string; format
       dirty: false,
       viewPosition: findViewPosition(positions, entry.path),
       format: entry.format,
+      preview: previews.some(path => sameSessionPath(path, entry.path)),
     };
   });
   documentState.tabs = restoredTabs;
@@ -167,12 +168,12 @@ function openDetachedDocument(): void {
 
 export async function restoreOpenSessionAtStartup(): Promise<void> {
   if (isDetachedWindow) { openDetachedDocument(); return; }
-  const { paths, activePath, positions } = resolveSessionCandidates();
+  const { paths, activePath, positions, previews } = resolveSessionCandidates();
   const results = await readSessionFiles(paths);
   const restored = results.filter((item): item is SessionFileResult & { error: null } => item.error === null);
   const failedCount = results.length - restored.length;
   if (!restored.length) restoreStarterDocument(failedCount);
-  else restoreFileTabs(restored, activePath, positions, failedCount);
+  else restoreFileTabs(restored, activePath, positions, previews, failedCount);
 }
 export async function offerRecovery() {
   if (isDetachedWindow) return;

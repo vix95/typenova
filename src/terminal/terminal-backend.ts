@@ -7,7 +7,7 @@ export interface ShellList { shells: ShellProfile[]; defaultId: string | null }
 
 export const listShells = (): Promise<ShellList> => invoke<ShellList>("terminal_shells");
 
-export interface SpawnOptions { id: string; shell: string; args: string[]; cwd: string | null; cols: number; rows: number }
+export interface SpawnOptions { id: string; shell: string; args: string[]; /** Where to start: the first of them that exists, else the home folder. */ folders: string[]; /** The key for the marks of the shell (`terminal_marks.rs`); null starts it as it is. */ marks: string | null; cols: number; rows: number }
 
 /** Starts a shell; `onEvent` gets its output (base64) and its exit. */
 export function spawnTerminal(options: SpawnOptions, onEvent: (event: TerminalEvent) => void): Promise<number> {

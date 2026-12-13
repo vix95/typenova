@@ -6,7 +6,8 @@ import { aiEnabled, setAiEnabled } from "../ai/ai-enabled";
 import { followActiveDocument, revealActiveDocument, setFollowActiveDocument } from "../project/reveal-active-document";
 import { $ } from "./dom";
 import { documentState } from "../documents/document-state";
-import { autoSaveTimer, renderRecentFiles, scheduleAutoSave } from "../documents/file-actions";
+import { renderRecentFiles } from "../documents/file-actions";
+import { cancelAutoSave, scheduleAutoSave } from "../documents/save-document";
 import { bookmarkFilesEnabled } from "../editor/bookmark-files";
 import { autoRenameLinksEnabled, setAutoRenameLinks } from "../documents/link-rename-apply";
 import { hideOwnFilesEnabled, setHideOwnFiles } from "../project/own-files-setting";
@@ -30,7 +31,7 @@ const previewFontSizeSelect = $("previewFontSizeSelect") as HTMLSelectElement;
 export function initSettingsBindings(): void {
   $("themeSelect").addEventListener("change", (e: Event) => applyTheme((e.target as HTMLSelectElement).value));
   $<HTMLInputElement>("autoSaveToggle").checked = localStorage.getItem("typenova.autoSave") === "true";
-  $("autoSaveToggle").addEventListener("change", (e: Event) => { const enabled = (e.target as HTMLInputElement).checked; localStorage.setItem("typenova.autoSave", String(enabled)); if (enabled) { scheduleAutoSave(); $("statusText").textContent = documentState.currentPath ? langText("Automatyczny zapis włączony", "Auto-save enabled") : langText("Zapisz dokument raz, aby aktywować automatyczny zapis", "Save the document once to enable auto-save"); } else { clearTimeout(autoSaveTimer); $("statusText").textContent = langText("Automatyczny zapis wyłączony", "Auto-save disabled"); } });
+  $("autoSaveToggle").addEventListener("change", (e: Event) => { const enabled = (e.target as HTMLInputElement).checked; localStorage.setItem("typenova.autoSave", String(enabled)); if (enabled) { scheduleAutoSave(); $("statusText").textContent = documentState.currentPath ? langText("Automatyczny zapis włączony", "Auto-save enabled") : langText("Zapisz dokument raz, aby aktywować automatyczny zapis", "Save the document once to enable auto-save"); } else { cancelAutoSave(); $("statusText").textContent = langText("Automatyczny zapis wyłączony", "Auto-save disabled"); } });
   renderRecentFiles();
   $<HTMLInputElement>("aiEnabledToggle").checked = aiEnabled();
   $("aiEnabledToggle").addEventListener("change", (e: Event) => setAiEnabled((e.target as HTMLInputElement).checked));

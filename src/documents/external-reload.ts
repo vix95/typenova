@@ -8,8 +8,7 @@ import { showToast } from "../ui/toast";
 import { setClean } from "./dirty-state";
 import type { DocumentTab } from "./document-state";
 import { documentState } from "./document-state";
-import { textOfTab } from "./link-rename-apply";
-import { hasUnsavedChanges, isActiveTab, liveViewOf, savedTextOf, tabForPath } from "./open-documents";
+import { hasUnsavedChanges, isActiveTab, liveViewOf, savedTextOf, tabForPath, textOfTab } from "./open-documents";
 import { renderTabs } from "./tabs";
 
 export type SyncOutcome = "unchanged" | "reloaded" | "conflict" | "deleted";

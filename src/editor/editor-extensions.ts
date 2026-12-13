@@ -12,10 +12,12 @@ import { createSearchPanel } from "./search-panel";
 import { isMarkdownPath } from "../filesystem/path-utils";
 import { openCommandPalette } from "../app/command-palette";
 import { $ } from "../app/dom";
-import { markDirty } from "../documents/dirty-state";
+import { markDirty, noteOtherEditorUpdate } from "../documents/dirty-state";
+import { tabIdInView } from "../documents/groups-state";
 import { documentState } from "../documents/document-state";
 import { updateQuickStats } from "../documents/document-stats";
-import { openDocument, saveDocument, saveDocumentAs, scheduleAutoSave } from "../documents/file-actions";
+import { openDocument } from "../documents/file-actions";
+import { saveDocument, saveDocumentAs, scheduleAutoSave } from "../documents/save-document";
 import { scheduleRecovery } from "../documents/recovery";
 import { initialDocumentText } from "../documents/start-text";
 import { configureLanguageForTab } from "../documents/tabs";
@@ -154,6 +156,7 @@ export const editorExtensions = [
     ...defaultKeymap, ...historyKeymap, ...searchKeymap, ...foldKeymap, indentWithTab
   ]),
   EditorView.updateListener.of((update: ViewUpdate) => {
+    if (update.view !== view) { noteOtherEditorUpdate(update); return; }
     if (update.docChanged) {
       hideImageHoverPreview();
       syncBookmarksFromEditor();
@@ -189,7 +192,7 @@ export const editorExtensions = [
         });
       }
     }
-    const active = documentState.tabs.find(tab => tab.id === documentState.activeTabId);
+    const active = documentState.tabs.find(tab => tab.id === tabIdInView(update.view));
     if (active) active.state = update.state;
     if (update.viewportChanged || update.selectionSet) updateMinimapViewport();
     if (update.docChanged || update.selectionSet) updateHeadingBreadcrumbs();

@@ -1,7 +1,7 @@
 /** The parts of a chat message that belong to the project: what was sent to the model (the passages, listed so that nothing leaves unseen), the citations in an answer that open the cited section, and the changes the assistant proposes, shown as differences that are applied only when the person says so. */
 import { documentState } from "../documents/document-state";
 import { showFileTab } from "../documents/file-navigation";
-import { textOfTab } from "../documents/link-rename-apply";
+import { textOfTab } from "../documents/open-documents";
 import { sameSessionPath } from "../documents/session";
 import { button, el } from "../editor/bookmark-browser";
 import { view } from "../editor/editor-view";

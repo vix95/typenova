@@ -1,7 +1,7 @@
 /** Open documents and Git: before another branch is switched to, documents with unsaved changes inside the repository are a reason to stop (the other branch's files would be written over them); after it, the open documents that did not change are read again from disk, so that none shows (or saves) the text of the branch that was left. */
 import { documentState } from "../documents/document-state";
-import { textOfTab } from "../documents/link-rename-apply";
-import { groupsState } from "../documents/groups-state";
+import { textOfTab } from "../documents/open-documents";
+import { groupShowing } from "../documents/groups-state";
 import { hasUnsavedChanges, isActiveTab } from "../documents/open-documents";
 import { createEditorState, loadStateIntoView, showTab } from "../documents/tabs";
 import { normalizedFsPath } from "../filesystem/project-tree-operations";
@@ -30,7 +30,7 @@ export async function reloadOpenDocumentsInside(repo: string): Promise<ReloadRes
     tab.savedText = loaded.text;
     tab.format = loaded;
     tab.dirty = false;
-    const shownIn = groupsState.groups.find(group => group.view && group.activeTabId === tab.id);
+    const shownIn = groupShowing(tab.id);
     if (isActiveTab(tab)) showTab(tab, true);
     else if (shownIn?.view) loadStateIntoView(shownIn.view, tab);
     result.reloaded++;

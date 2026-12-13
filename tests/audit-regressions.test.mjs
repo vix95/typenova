@@ -347,6 +347,9 @@ test("saved view positions survive a session round trip and malformed ones are d
   const positions = { "c:/notes/a.md": { editorLine: 42, preview: { line: 40, fraction: 0.25 } } };
   const parsed = parseOpenSession(serializeOpenSession(["C:/Notes/a.md"], "C:/Notes/a.md", positions));
   assert.deepEqual(findViewPosition(parsed.positions, "C:/NOTES/A.md"), positions["c:/notes/a.md"]);
+  assert.deepEqual(parsed.previews, [], "no file is a preview unless it was stored as one");
+  assert.deepEqual(parseOpenSession(serializeOpenSession(["a.md", "b.md"], "a.md", {}, ["b.md"])).previews, ["b.md"]);
+  assert.deepEqual(parseOpenSession(JSON.stringify({ paths: ["a.md"], previews: [1, "a.md"] })).previews, ["a.md"]);
   const dirty = parseOpenSession(JSON.stringify({ paths: ["a.md"], activePath: null, positions: {
     "a.md": { editorLine: 0, preview: null }, "b.md": { editorLine: "7" }, "c.md": { editorLine: 5, preview: { line: 3, fraction: 9 } }
   } }));

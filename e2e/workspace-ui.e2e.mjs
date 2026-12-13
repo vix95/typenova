@@ -87,27 +87,13 @@ test("a button turns the left panel into a list of only the open documents, and 
     await click(app, "sidebarOpenTab");
     assert.equal(await visible("openDocumentsView"), true);
     assert.equal(await visible("filesView"), false);
-    assert.equal(await app.evaluate(`document.getElementById('sidebarOpenTab').getAttribute('aria-selected')`), "true");
+    assert.equal(await app.evaluate(`document.getElementById('sidebarOpenTab').getAttribute('aria-pressed')`), "true");
     const names = await app.evaluate(`[...document.querySelectorAll('.open-document-name')].map(el => el.textContent)`);
     assert.ok(names.includes("top.md"), `the open document is listed: ${names}`);
     assert.equal(await app.evaluate(`document.querySelectorAll('.open-document.active').length`), 1);
-    await click(app, "sidebarOpenTab");
+    await click(app, "sidebarFilesTab");
     assert.equal(await visible("filesView"), true);
     assert.equal(await visible("openDocumentsView"), false);
-  } finally { await app.stop({ force: true }); }
-});
-
-test("the views of the panel that do not fit are in a menu, and the tabs view has a name", { skip }, async () => {
-  const app = await startApp({ projects: [writeFiles(workspace("tabs-row"), NESTED)] });
-  try {
-    await app.ready();
-    await app.evaluate(`document.querySelector('.layout').style.setProperty('--outline-width', '190px')`);
-    await app.waitFor(`!document.getElementById('sidebarTabsMore').hidden`, { what: "the More button of the views" });
-    await app.waitFor(`(() => { const bar = document.querySelector('.sidebar-tabs'); return ![...bar.querySelectorAll(':scope > button')].some(b => !b.hidden && b.getBoundingClientRect().right > bar.getBoundingClientRect().right + 1); })()`, { what: "the views to fit the row" });
-    const row = await app.evaluate(`(() => { const bar = document.querySelector('.sidebar-tabs'), box = bar.getBoundingClientRect(); return { cut: [...bar.querySelectorAll(':scope > button')].some(b => !b.hidden && b.getBoundingClientRect().right > box.right + 1), menu: [...document.querySelectorAll('.project-actions-menu .sidebar-tab')].map(b => b.dataset.menuLabel), height: box.height }; })()`);
-    assert.equal(row.cut, false, "no view is cut off");
-    assert.ok(row.menu.some(label => /Tabs|Karty/.test(label)), `the tabs view is in the menu: ${row.menu}`);
-    assert.ok(row.height < 60, "the row stays one line");
   } finally { await app.stop({ force: true }); }
 });
 

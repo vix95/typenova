@@ -1,7 +1,7 @@
 /** The screens of the terminals that are shown at once: one, or a layout of splits (side by side and one above the other, nested like the groups of a split editor), with a small bar on each screen and splitters between the parts. */
 import { langText } from "../i18n/language";
 import { ICONS } from "../ui/icons";
-import { tabById, terminalState, type TerminalTab } from "./terminal-store";
+import { dismissInterrupted, resumeInterrupted, tabById, terminalState, type TerminalTab } from "./terminal-store";
 import type { Layout, SplitDir } from "./terminal-model";
 
 export interface PaneCallbacks {
@@ -24,6 +24,40 @@ function statusLabel(tab: TerminalTab): string {
   return langText("jeszcze nie uruchomiony", "not started yet");
 }
 
+/** The offer to run again what was running when the program was closed (hidden when there is nothing to offer). */
+function buildResumeBar(id: string): HTMLElement {
+  const bar = document.createElement("div");
+  bar.className = "terminal-resume"; bar.hidden = true;
+  const text = document.createElement("span"); text.className = "terminal-resume-text";
+  const command = document.createElement("code"); command.className = "terminal-resume-command";
+  const run = document.createElement("button");
+  run.type = "button"; run.className = "terminal-resume-run";
+  run.insertAdjacentHTML("afterbegin", ICONS.play);
+  run.append(document.createElement("span"));
+  run.addEventListener("click", () => { const tab = tabById(id); if (tab) resumeInterrupted(tab); });
+  const close = document.createElement("button");
+  close.type = "button"; close.className = "terminal-pane-close";
+  close.insertAdjacentHTML("afterbegin", ICONS.close);
+  close.addEventListener("click", () => { const tab = tabById(id); if (tab) { dismissInterrupted(tab); tab.session.focus(); } });
+  bar.append(text, command, run, close);
+  return bar;
+}
+
+function refreshResumeBar(pane: HTMLElement, tab: TerminalTab): void {
+  const bar = pane.querySelector<HTMLElement>(".terminal-resume");
+  if (!bar) return;
+  bar.hidden = !tab.interrupted;
+  if (!tab.interrupted) return;
+  bar.querySelector(".terminal-resume-text")!.textContent = langText("Przy zamknięciu programu działało:", "Running when the program was closed:");
+  bar.querySelector(".terminal-resume-command")!.textContent = tab.interrupted.split("\n")[0];
+  const run = bar.querySelector<HTMLButtonElement>(".terminal-resume-run")!, close = bar.querySelector<HTMLButtonElement>(".terminal-pane-close")!;
+  run.lastElementChild!.textContent = langText("Uruchom ponownie", "Run again");
+  run.dataset.tooltip = langText(`Uruchom ponownie: ${tab.interrupted}`, `Run again: ${tab.interrupted}`);
+  run.setAttribute("aria-label", run.dataset.tooltip);
+  close.dataset.tooltip = langText("Odrzuć", "Dismiss");
+  close.setAttribute("aria-label", close.dataset.tooltip);
+}
+
 function buildPane(tab: TerminalTab, callbacks: PaneCallbacks): HTMLElement {
   const pane = document.createElement("div");
   pane.className = "terminal-pane";
@@ -40,7 +74,7 @@ function buildPane(tab: TerminalTab, callbacks: PaneCallbacks): HTMLElement {
   bar.append(dot, name, hide);
   const body = document.createElement("div");
   body.className = "terminal-pane-body";
-  pane.append(bar, body);
+  pane.append(bar, buildResumeBar(tab.setup.id), body);
   pane.addEventListener("focusin", () => callbacks.onFocus(tab.setup.id));
   bar.addEventListener("pointerdown", () => callbacks.onFocus(tab.setup.id));
   return pane;
@@ -58,7 +92,8 @@ function refreshBars(): void {
     if (dot) dot.dataset.status = tab.status;
     const name = pane.querySelector<HTMLElement>(".terminal-pane-name");
     if (name) name.textContent = tab.setup.name;
-    const hide = pane.querySelector<HTMLButtonElement>(".terminal-pane-close");
+    refreshResumeBar(pane, tab);
+    const hide = pane.querySelector<HTMLButtonElement>(".terminal-pane-bar .terminal-pane-close");
     if (hide) {
       const label = langText(`Ukryj „${tab.setup.name}” z widoku podzielonego (terminal nadal działa)`, `Hide “${tab.setup.name}” from the split view (the terminal keeps running)`);
       hide.dataset.tooltip = label; hide.setAttribute("aria-label", label); hide.hidden = !split;

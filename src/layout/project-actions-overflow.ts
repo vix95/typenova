@@ -1,4 +1,4 @@
-/** A row of buttons that does not fit (the icons of the Project heading, the views of the sidebar) moves, from the end, into a "More" menu under a three-dot button, and comes back when there is room; buttons that are `alwaysInMenu` live there all the time. The buttons themselves are moved (not copied), so their handlers and ids keep working. */
+/** A row of buttons that does not fit (the icons of the Project heading) moves, from the end, into a "More" menu under a three-dot button, and comes back when there is room. The buttons themselves are moved (not copied), so their handlers and ids keep working. */
 import { $ } from "../app/dom";
 import { langText } from "../i18n/language";
 
@@ -11,11 +11,8 @@ export interface OverflowOptions {
   /** The element whose width is the room there is. */
   room: HTMLElement;
   moreId: string;
-  /** The three-dot button is put before this child (at the end when null). */
-  before?: Element | null;
   labelPl: string;
   labelEn: string;
-  alwaysInMenu?: (button: HTMLElement) => boolean;
   /** Room (in pixels) that must stay free beside the buttons, for what shares the row with them (the title of the section): the buttons move into the menu before they crowd it. */
   reserve?: () => number;
 }
@@ -30,14 +27,13 @@ export function installProjectActionsOverflow(): void {
   const actions = $("openProject").parentElement as HTMLElement;
   const room = actions.closest<HTMLElement>(".sidebar-section-heading");
   if (!room) return;
-  const inMenu = new Set(["openGitPanel", "openBookmarks", "openHighlights"]);
   const title = room.firstElementChild as HTMLElement | null;
-  installOverflow({ actions, room, moreId: "projectActionsMore", labelPl: "Więcej akcji projektu", labelEn: "More project actions", alwaysInMenu: button => inMenu.has(button.id), reserve: () => (title?.offsetWidth ?? 0) + TITLE_AIR_PX });
+  installOverflow({ actions, room, moreId: "projectActionsMore", labelPl: "Więcej akcji projektu", labelEn: "More project actions", reserve: () => (title?.offsetWidth ?? 0) + TITLE_AIR_PX });
 }
 
 export function installOverflow(options: OverflowOptions): void {
   const { actions, room: heading, moreId } = options;
-  const buttons = Array.from(actions.querySelectorAll<HTMLButtonElement>(":scope > button:not(.sidebar-collapse)"));
+  const buttons = Array.from(actions.querySelectorAll<HTMLButtonElement>(":scope > button"));
   const slots = new Map<HTMLElement, Comment>();
   for (const item of buttons) { const slot = document.createComment("project-action-slot"); item.before(slot); slots.set(item, slot); }
 
@@ -45,7 +41,7 @@ export function installOverflow(options: OverflowOptions): void {
   more.type = "button"; more.id = moreId; more.className = "project-actions-more";
   more.setAttribute("aria-haspopup", "menu"); more.setAttribute("aria-expanded", "false"); more.hidden = true;
   more.innerHTML = '<svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="18.5" r="1.4"/></svg>';
-  if (options.before) actions.insertBefore(more, options.before); else actions.append(more);
+  actions.append(more);
   const menu = document.createElement("div");
   menu.className = "project-actions-menu"; menu.dataset.for = moreId; menu.hidden = true; menu.setAttribute("role", "group");
   document.body.append(menu);
@@ -72,11 +68,11 @@ export function installOverflow(options: OverflowOptions): void {
       const inner = heading.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       return !shown || shown * BUTTON_PX + (shown - 1) * BUTTON_GAP_PX + options.reserve() <= inner;
     };
-    if (fits() && !buttons.some(item => options.alwaysInMenu?.(item))) { close(); labels(); return; }
+    if (fits()) { close(); labels(); return; }
     more.hidden = false;
     let moved = false;
     for (let index = buttons.length - 1; index >= 0; index--) {
-      if (!options.alwaysInMenu?.(buttons[index]) && fits()) continue;
+      if (fits()) break;
       menu.prepend(buttons[index]); moved = true;
     }
     more.hidden = !moved;

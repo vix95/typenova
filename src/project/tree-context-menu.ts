@@ -17,8 +17,7 @@ import { activeSidebarTab } from "../app/sidebar";
 import { documentState } from "../documents/document-state";
 import { openTextInTab } from "../documents/file-actions";
 import { isDataFile, openInDataViewer, openLargeDataFile } from "../data/data-open";
-import { activeTab, renderTabs, showNoDocument, switchToTab } from "../documents/tabs";
-import { view } from "../editor/editor-view";
+import { removeTabs, saveActiveTab } from "../documents/tabs";
 import { buildGraph } from "../graph-ui/indexing";
 import { langText } from "../i18n/language";
 import { isFilesystemScopeError, markTreeClipboardState, performTreeMoveOrCopy, performTreeRename, projectTreeController, projectTreeState, setTreeClipboard } from "./project-tree-ops";
@@ -112,8 +111,7 @@ export function showTreeContextMenu(event: MouseEvent, row: HTMLElement | null, 
 }
 async function deleteProjectEntry(path: string, isDirectory: boolean) {
   if (!documentState.projectRoots.length || !path || isOpenProjectRoot(path)) return;
-  const active = activeTab();
-  if (active) { active.state = view.state; active.path = documentState.currentPath; active.savedText = documentState.savedText; active.dirty = documentState.dirty; active.label = documentState.currentPath ? basename(documentState.currentPath) : documentState.untitledLabel; }
+  saveActiveTab();
   const affected = documentState.tabs.filter(tab => !!tab.path && (normalizedFsPath(tab.path) === normalizedFsPath(path) || (isDirectory && pathIsInside(path, tab.path))));
   const unsaved = affected.filter(tab => tab.id === documentState.activeTabId ? documentState.dirty : tab.dirty);
   const itemName = basename(path);
@@ -122,15 +120,8 @@ async function deleteProjectEntry(path: string, isDirectory: boolean) {
 
 ${langText(`Zamknięte zostaną też otwarte dokumenty (${unsaved.length}) z niezapisanymi zmianami.`, `This will also close ${unsaved.length} open document(s) with unsaved changes.`)}` : "";
   if (!await appConfirm(langText(`Czy na pewno usunąć ${itemDescription} „${itemName}”? Tej operacji nie można cofnąć.`, `Delete ${itemDescription} “${itemName}”? This action cannot be undone.`) + warning, { confirmLabel: langText("Usuń", "Delete"), primaryAction: "cancel" })) return;
-  const activeIndex = documentState.tabs.findIndex(tab => tab.id === documentState.activeTabId);
   await projectTreeController.remove(path, isDirectory);
-  const affectedIds = new Set(affected.map(tab => tab.id));
-  documentState.tabs = documentState.tabs.filter(tab => !affectedIds.has(tab.id));
-  if (affectedIds.has(documentState.activeTabId)) {
-    documentState.activeTabId = "";
-    if (documentState.tabs.length) switchToTab(documentState.tabs[Math.min(Math.max(0, activeIndex), documentState.tabs.length - 1)].id);
-    else showNoDocument();
-  } else renderTabs();
+  removeTabs(new Set(affected.map(tab => tab.id)));
   await updateProjectTree(); markTreeClipboardState();
   if (activeSidebarTab === "brain") void buildGraph();
   showToast(`${langText("Usunięto", "Deleted")}: ${itemName}`);
@@ -258,7 +249,11 @@ async function promptAndCreateProjectFile(directoryPath: string): Promise<string
     requestAnimationFrame(() => { input.focus(); selectBaseName(input); });
   });
 }
-export async function openProjectTreeEntry(path: string, isDirectory: boolean) {
+/** Counts the requests to open a file, so that of several files clicked quickly the last one is shown, however long each takes to read. */
+let openRequests = 0;
+
+/** Opens an entry of the project tree. `clicks` is the number of mouse clicks in a row (0 for the keyboard and the menu): one only shows a text file (see `preview-tab.ts`), two open it to stay, in both cases in the place of the file looked at before. */
+export async function openProjectTreeEntry(path: string, isDirectory: boolean, clicks = 0) {
   if (isDirectory) {
     const row = Array.from(document.querySelectorAll<HTMLElement>("#projectFiles .tree-entry"))
       .find(candidate => normalizedFsPath(candidate.dataset.filePath || "") === normalizedFsPath(path));
@@ -275,9 +270,11 @@ export async function openProjectTreeEntry(path: string, isDirectory: boolean) {
     return;
   }
   if (await openLargeDataFile(path)) return;
+  const request = ++openRequests, preview = clicks === 1;
   try {
     const loaded = await loadTextFile(path);
-    openTextInTab(path, loaded.text, loaded);
+    if (preview && request !== openRequests) return;
+    openTextInTab(path, loaded.text, loaded, { preview, replacePreview: clicks > 0 });
   } catch (error) {
     if (error instanceof BinaryFileError) {
       showToast(langText("Ten plik nie jest tekstowy, więc nie można go otworzyć w edytorze.", "This file is not text, so it cannot be opened in the editor."));

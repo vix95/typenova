@@ -6,7 +6,7 @@ import { exeExists, startApp, workspace, writeFiles } from "./harness.mjs";
 const skip = !exeExists() && "the end-to-end build is missing (npm run e2e:build)";
 // A Tauri channel travels as the string "__CHANNEL__:<id>" of a callback registered in the window.
 const CHANNEL = `('__CHANNEL__:' + window.__TAURI_INTERNALS__.transformCallback(() => {}))`;
-const spawnOf = (id, shell) => `window.__TAURI_INTERNALS__.invoke('terminal_spawn', { id: ${JSON.stringify(id)}, shell: ${JSON.stringify(shell.path)}, args: ${JSON.stringify(shell.args)}, cwd: null, cols: 80, rows: 24, onEvent: ${CHANNEL} })`;
+const spawnOf = (id, shell) => `window.__TAURI_INTERNALS__.invoke('terminal_spawn', { id: ${JSON.stringify(id)}, shell: ${JSON.stringify(shell.path)}, args: ${JSON.stringify(shell.args)}, folders: [], cols: 80, rows: 24, onEvent: ${CHANNEL} })`;
 
 test("a shell started from the terminal panel runs a command and shows its output", { skip }, async () => {
   const folder = writeFiles(workspace("term"), { "note.md": "# T\n" });

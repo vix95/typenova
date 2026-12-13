@@ -220,7 +220,8 @@ async function addDirectory(parent: HTMLElement, name: string, full: string, dep
 function addFile(parent: HTMLElement, entry: { name: string }, full: string, depth: number, before: Node | null): void {
   const { row } = createTreeEntryRow(entry, full, depth);
   parent.insertBefore(row, before);
-  row.addEventListener("click", () => void openProjectTreeEntry(full, false));
+  // One click shows the file as a preview, the second click of a double click makes it stay. Enter on a focused row has no click count and opens it to stay.
+  row.addEventListener("click", event => void openProjectTreeEntry(full, false, event.detail));
 }
 
 const emptyRow = (depth: number): HTMLElement => {

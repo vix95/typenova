@@ -12,6 +12,9 @@ export const gitRepoRoot = (path: string) => invoke<string | null>("git_repo_roo
 export const gitOverview = (repo: string) => invoke<GitOverview>("git_overview", { repo });
 /** One page of the history of `rev`, or of every branch when `rev` is empty. */
 export const gitLog = (repo: string, rev: string, skip: number, limit: number) => invoke<GitCommit[]>("git_log", { repo, rev, skip, limit });
+/** Where the repository stands: its branch, or (with a detached HEAD) the short hash of the commit. */
+export interface GitHead { branch: string | null; commit: string | null }
+export const gitHead = (repo: string) => invoke<GitHead>("git_head", { repo });
 /** Makes a repository (branch main) in an existing folder; resolves with the folder. */
 export const gitInit = (path: string) => invoke<string>("git_init", { path });
 /** Clones `url` into the new folder `name` of `parent`; resolves with the path of the clone. */

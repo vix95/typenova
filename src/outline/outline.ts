@@ -121,7 +121,7 @@ export function renderOutlineWindow(force = false) {
       toggle.tabIndex = -1;
     }
     toggle.addEventListener("click", e => { e.stopPropagation(); if (collapsedHeadings.has(h.key)) collapsedHeadings.delete(h.key); else collapsedHeadings.add(h.key); persistCollapsed(); recomputeVisibleOutline(); lastOutlineRange = [-1, -1]; renderOutlineWindow(true); updateActiveOutline(); });
-    const button = document.createElement("button"); button.className = `outline-item level-${h.level}${h.key === lastOutlineActive ? " active" : ""}`; button.textContent = h.text; button.title = `${langText("Linia", "Line")} ${h.line}`;
+    const button = document.createElement("button"); button.className = `outline-item level-${h.level}${h.key === lastOutlineActive ? " active" : ""}`; if (h.key === lastOutlineActive) button.setAttribute("aria-current", "true"); button.textContent = h.text; button.title = `${langText("Linia", "Line")} ${h.line}`;
     button.addEventListener("click", () => { const line = Math.min(h.line, view.state.doc.lines), pos = view.state.doc.line(line).from; view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: "center" }) }); view.focus(); if (scrollSyncState.syncScroll) syncPreviewToEditor(); });
     row.addEventListener("contextmenu", event => showOutlineContextMenu(event, h.key));
     row.append(toggle, button); fragment.append(row); outlineButtons.set(h.key, button);
@@ -139,13 +139,13 @@ export function updateActiveOutline() {
     for (let i = Math.max(0, lo - 2); i >= 0; i--) { if (outlineHeadings[i].level < active.level && visibleOutlineIndex.has(outlineHeadings[i].key)) { active = outlineHeadings[i]; break; } }
   }
   if (!active || active.key === lastOutlineActive) return;
-  outlineButtons.get(lastOutlineActive)?.classList.remove("active"); lastOutlineActive = active.key;
+  const before = outlineButtons.get(lastOutlineActive); before?.classList.remove("active"); before?.removeAttribute("aria-current"); lastOutlineActive = active.key;
   let button = outlineButtons.get(active.key);
   if (scrollSyncState.syncScroll) {
     const index = visibleOutlineIndex.get(active.key);
     if (index !== undefined) { const top = index * OUTLINE_ROW_HEIGHT, bottom = top + OUTLINE_ROW_HEIGHT; if (top < outlineRoot.scrollTop || bottom > outlineRoot.scrollTop + outlineRoot.clientHeight) { outlineRoot.scrollTop = Math.max(0, top - outlineRoot.clientHeight / 2); lastOutlineRange = [-1, -1]; renderOutlineWindow(true); } button = outlineButtons.get(active.key); }
   }
-  button?.classList.add("active");
+  button?.classList.add("active"); button?.setAttribute("aria-current", "true");
 }
 
 let outlineMenu: HTMLDivElement | null = null;

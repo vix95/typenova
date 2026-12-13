@@ -4,7 +4,7 @@ import { $ } from "../app/dom";
 import { onDirtyUiUpdate } from "../documents/dirty-state";
 import { documentState } from "../documents/document-state";
 import { documentMode } from "../documents/document-stats";
-import { saveDocument } from "../documents/file-actions";
+import { saveDocument } from "../documents/save-document";
 import { rootContaining } from "../filesystem/project-roots";
 import { langText } from "../i18n/language";
 import { ICONS } from "../ui/icons";

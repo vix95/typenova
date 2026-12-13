@@ -209,7 +209,7 @@ async function showFile(bookmark: Bookmark): Promise<boolean> {
   if (open) { if (open.id !== documentState.activeTabId) switchToTab(open.id); return true; }
   try {
     const loaded = await loadTextFile(bookmark.path);
-    openTextInTab(bookmark.path, loaded.text, loaded);
+    openTextInTab(bookmark.path, loaded.text, loaded, { preview: true });
     return true;
   } catch (error) {
     if (isFilesystemScopeError(error)) { showToast(langText("Dostęp do tego pliku wygasł. Otwórz go ponownie przez wybór pliku lub folderu projektu.", "Access to this file has expired. Reopen it using the file picker or project folder picker.")); return false; }

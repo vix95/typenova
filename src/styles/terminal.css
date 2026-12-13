@@ -150,3 +150,31 @@ body.side-terminal-mode #layout > .terminal-panel { display: flex; flex: var(--s
 body.side-terminal-mode #layout > #previewPane { flex: calc(1 - var(--side-terminal-grow, 0.5)) 1 0 !important; width: auto !important; min-width: 240px; }
 body.side-terminal-mode .terminal-resizer, body.side-terminal-mode #terminalMaximize { display: none; }
 #terminalSideMode.is-active { background: var(--ui-active); box-shadow: inset 0 -2px 0 var(--ui-accent); }
+
+/* What was running when the program was closed, offered again above the screen. */
+.terminal-resume { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; min-height: 32px; padding: 3px 6px 3px 12px; border-bottom: 1px solid var(--ui-border); background: var(--ui-panel2); color: var(--ui-muted); font-size: 12px; }
+.terminal-resume[hidden] { display: none; }
+.terminal-resume-text { flex: 0 0 auto; }
+.terminal-resume-command { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--ui-text); font: 12px/1.4 Consolas, "Cascadia Mono", monospace; text-overflow: ellipsis; white-space: nowrap; }
+.terminal-resume-run { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; height: 24px; margin-left: auto; padding: 0 9px; border: 1px solid var(--ui-border); border-radius: 6px; background: transparent; color: var(--ui-text); font-size: 12px; box-shadow: none; transform: none; }
+.terminal-resume-run:hover { background: var(--ui-hover); }
+.terminal-resume-run:focus-visible, .terminal-resume .terminal-pane-close:focus-visible { outline: 2px solid var(--ui-focus-ring, var(--ui-accent)); outline-offset: -1px; }
+.terminal-resume-run .ui-icon { width: 12px; height: 12px; }
+.terminal-resume .terminal-pane-close { width: 22px; height: 22px; }
+
+/* The history of commands. */
+dialog.terminal-history-dialog { width: min(720px, calc(100vw - 32px)); }
+.terminal-history-dialog .bookmark-content { display: flex; flex-direction: column; gap: 10px; max-height: 80vh; }
+.terminal-history-dialog .bookmark-input { flex: 0 0 auto; width: 100%; box-sizing: border-box; }
+.terminal-history-only { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; align-self: flex-start; color: var(--ui-muted); font-size: 12px; cursor: pointer; }
+.terminal-history-list { flex: 1 1 auto; min-height: 0; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.terminal-history-row { display: flex; align-items: center; gap: 4px; padding-right: 4px; border-bottom: 1px solid var(--ui-border); }
+.terminal-history-row:last-child { border-bottom: 0; }
+.terminal-history-row:hover { background: var(--ui-hover); }
+.terminal-history-main { display: flex; flex: 1 1 auto; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 7px 8px; border: 0 !important; border-radius: 0; background: transparent !important; color: var(--ui-text); text-align: left; box-shadow: none; transform: none; }
+.terminal-history-main:focus-visible { outline: 2px solid var(--ui-focus-ring, var(--ui-accent)); outline-offset: -2px; }
+.terminal-history-command, .terminal-history-about { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.terminal-history-command { font: 13px/1.4 Consolas, "Cascadia Mono", monospace; }
+.terminal-history-about { color: var(--ui-muted); font-size: 11px; }
+.terminal-history-empty { flex: 0 0 auto; margin: 0; color: var(--ui-muted); font-size: 12px; }
+.terminal-history-empty:empty { display: none; }

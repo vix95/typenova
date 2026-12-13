@@ -10,7 +10,7 @@ import { langText } from "../i18n/language";
 import { readPreferenceFlag, writePreferenceFlag } from "../settings/preferences";
 import { showActionToast, showToast } from "../ui/toast";
 import { documentState, type DocumentTab } from "./document-state";
-import { groupsState } from "./groups-state";
+import { liveViewOf, textOfTab } from "./open-documents";
 import { sameSessionPath } from "./session";
 import { renderTabs } from "./tabs";
 
@@ -22,17 +22,12 @@ export const setAutoRenameLinks = (enabled: boolean): void => writePreferenceFla
 export interface HeadingRename { tabId: string; line: number; oldTitle: string; newTitle: string }
 
 export const pathKeyOf = (tab: DocumentTab): string => tab.path ?? `untitled:${tab.id}`;
-const liveGroup = (tab: DocumentTab) => groupsState.groups.find(group => group.view && group.activeTabId === tab.id);
-
-/** The current text of a tab: what its editor holds when it is shown, else its saved state. */
-export const textOfTab = (tab: DocumentTab): Text => (liveGroup(tab)?.view?.state ?? tab.state).doc;
 
 export interface Undo { run: () => Promise<boolean> }
 
 /** Applies edits to an open document. Returns how to undo it, or null when the text is no longer what the plan was made from. */
 export function editOpenTab(tab: DocumentTab, planned: Text, edits: FilePlan["edits"]): Undo | null {
-  const group = liveGroup(tab);
-  const view = group?.view ?? null;
+  const view = liveViewOf(tab);
   const before = (view?.state ?? tab.state).doc;
   if (!before.eq(planned)) return null;
   const changes = edits.map(edit => ({ from: edit.from, to: edit.to, insert: edit.insert }));
@@ -48,7 +43,7 @@ export function editOpenTab(tab: DocumentTab, planned: Text, edits: FilePlan["ed
   }
   return {
     async run() {
-      const live = liveGroup(tab)?.view ?? null;
+      const live = liveViewOf(tab);
       const doc = (live?.state ?? tab.state).doc;
       if (!doc.eq(after)) return false;
       if (live) live.dispatch({ changes: inverse, annotations: annotationOfRename.of(true), userEvent: "undo.rename-links" });

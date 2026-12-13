@@ -7,7 +7,8 @@ import { showToast } from "../ui/toast";
 import { documentState } from "./document-state";
 import { groupIds, leaf, MAX_GROUPS, neighborOf, parseGroups, pruneStored, removeFromLayout, replacementTab, serializeGroups, splitLayout, type Side } from "./group-model";
 import { refreshGroupsUi, renderLayout } from "./groups-dom";
-import { focusedGroup, groupById, groupOf, groupsState, newGroup, type EditorGroup } from "./groups-state";
+import { focusedGroup, groupById, groupOf, groupsState, newGroup, tabIdInView, type EditorGroup } from "./groups-state";
+import { settlePreview } from "./preview-tab";
 import { sameSessionPath, type ViewPosition } from "./session";
 import { moveItem } from "./tab-order";
 import { activeTab, addTabInBackground, loadStateIntoView, renderTabs, saveActiveTab, showTab } from "./tabs";
@@ -27,7 +28,7 @@ function scrollToLine(target: EditorView, position: ViewPosition | null | undefi
 
 /** What a group's editor holds goes back to the tab it shows (the groups that are not in use keep their text only there and in their editor). */
 function syncGroupTab(group: EditorGroup): void {
-  const tab = findTab(group.activeTabId);
+  const tab = group.view ? findTab(tabIdInView(group.view)) : undefined;
   if (tab && group.view) tab.state = group.view.state;
 }
 
@@ -65,7 +66,14 @@ export function reconcileGroups(): void {
   const owned = new Set(groupsState.groups.flatMap(group => group.tabIds));
   const home = focusedGroup();
   for (const tab of documentState.tabs) if (!owned.has(tab.id) && !closing.has(tab.id)) home.tabIds.push(tab.id);
-  for (const group of groupsState.groups) if (!group.tabIds.includes(group.activeTabId)) group.activeTabId = group.tabIds[0] ?? "";
+  // The group in use shows the document in use; the caller has put it into the editor (or is about to).
+  if (home.tabIds.includes(documentState.activeTabId)) home.activeTabId = documentState.activeTabId;
+  for (const group of groupsState.groups) {
+    if (group.tabIds.includes(group.activeTabId)) continue;
+    const next = group.tabIds[0] ?? "";
+    // The strip and the editor change together: a strip that only says it shows another document would leave the text of the old one under its name.
+    if (next && group !== home) showInGroup(group, next); else group.activeTabId = next;
+  }
 }
 
 /** The list of tabs follows the order the user sees: group by group, each in the order of its strip. */
@@ -106,6 +114,8 @@ export function reorderInGroup(groupId: string, tabId: string, slot: number): vo
   const next = moveItem(group.tabIds, id => id === tabId, slot);
   if (next.every((id, index) => id === group.tabIds[index])) return;
   group.tabIds = next;
+  // A tab that was given a place of its own is meant to stay.
+  settlePreview(findTab(tabId));
   orderTabs();
   renderTabs();
 }
@@ -117,6 +127,7 @@ export function moveTabToGroup(tabId: string, toId: string, slot?: number): void
   if (from === to) { reorderInGroup(toId, tabId, slot ?? to.tabIds.length); focusGroup(toId); return; }
   saveActiveTab();
   syncOtherGroups();
+  settlePreview(tab);
   if (from) {
     const at = from.tabIds.indexOf(tabId);
     from.tabIds.splice(at, 1);

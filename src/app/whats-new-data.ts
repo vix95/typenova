@@ -10,6 +10,9 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.181", date: "2026-12-13", pl: "Terminal pamięta ekran, folder i polecenia, a jeden klik otwiera plik do podglądu.", en: "The terminal remembers its screen and commands, and one click previews a file." },
+  { version: "0.5.180", date: "2026-12-13", pl: "Nowy układ okna: pionowy pasek widoków, własny pasek tytułu i gałąź na dole.", en: "A new window layout: a vertical bar of views, its own title bar, the branch below." },
+  { version: "0.5.179", date: "2026-12-12", pl: "Pisarz: działa kopiowanie i uruchamianie kodu, a puste linie mają więcej miejsca.", en: "Writer: copying and running code works, and empty lines have more room." },
   { version: "0.5.178", date: "2026-12-12", pl: "Przyciski z dodatkowymi opcjami mają trzy kropki w pionie.", en: "The buttons with more options have three vertical dots." },
   { version: "0.5.177", date: "2026-12-12", pl: "Foldery projektu w drzewie mogą mieć własne aliasy.", en: "The project folders in the tree can have aliases of your own." },
   { version: "0.5.176", date: "2026-12-07", pl: "Rozmiar obrazków, notatki wewnątrz notatek i kolorowe bloki z ikoną i tytułem.", en: "Image sizes, notes inside notes, and coloured boxes with an icon and a title." },
