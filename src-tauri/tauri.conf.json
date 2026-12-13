@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "TypeNova",
-  "version": "0.5.181",
+  "version": "0.5.183",
   "identifier": "pl.itvix.typenova",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -64,6 +64,11 @@
         "installerHooks": "installer-hooks.nsh",
         "template": "installer.nsi"
       }
+    },
+    "resources": {
+      "models/model.onnx": "models/model.onnx",
+      "models/tokenizer.json": "models/tokenizer.json",
+      "models/README.md": "models/README.md"
     },
     "category": "Utility",
     "shortDescription": "TypeNova \u2014 Markdown workspace",

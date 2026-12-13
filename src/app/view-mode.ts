@@ -1,0 +1,100 @@
+/** The one switch between the three ways of working with a document: "Write" (the rendered text, edited in place), "Source" (its Markdown) and "Split" (the source beside the preview). Exactly one is on; a document that cannot be shown in the chosen one is shown in the nearest it has, and the choice stays for the others. */
+import { $ } from "./dom";
+import { documentState } from "../documents/document-state";
+import { documentMode } from "../documents/document-stats";
+import { langText } from "../i18n/language";
+import { isMarkdownPath } from "../filesystem/path-utils";
+import { sideModeActive } from "../terminal/terminal-side-mode";
+
+export type ViewMode = "write" | "source" | "split";
+
+const KEY = "typenova.viewMode";
+const BUTTONS: readonly { id: string; mode: ViewMode }[] = [{ id: "modeWrite", mode: "write" }, { id: "modeSource", mode: "source" }, { id: "modeSplit", mode: "split" }];
+
+/** The choice of the last session; earlier versions kept two switches (Writer and Preview). */
+function readMode(): ViewMode {
+  const stored = localStorage.getItem(KEY);
+  if (stored === "write" || stored === "source" || stored === "split") return stored;
+  if (localStorage.getItem("typenova.writer") === "true") return "write";
+  const preview = localStorage.getItem("typenova.previewVisible");
+  return preview === null ? "write" : preview === "true" ? "split" : "source";
+}
+
+let chosen = readMode();
+/** The mode "Source" or "Split" that was used last: the shortcut of "Write" goes back to it. */
+let sourceMode: ViewMode = chosen === "write" ? "source" : chosen;
+
+const documentName = (): string => documentState.currentPath || documentState.untitledLabel;
+
+function canShow(mode: ViewMode, name: string): boolean {
+  if (mode === "source") return true;
+  return mode === "write" ? isMarkdownPath(name) : documentMode(name) !== "plain";
+}
+
+/** How a document is shown: a table or a page cannot be written in, so it is shown beside its source; a program has its source only. */
+export function modeOf(name: string): ViewMode {
+  if (canShow(chosen, name)) return chosen;
+  return canShow("split", name) ? "split" : "source";
+}
+
+/** The document is edited as rendered text (the editor of each document asks for its own). */
+export const writesIn = (name: string): boolean => modeOf(name) === "write";
+
+/** The preview is on screen: in the split mode, and beside the terminals when they have the left half of the window. */
+export const previewWanted = (): boolean => sideModeActive() || modeOf(documentName()) === "split";
+
+const changed: (() => void)[] = [];
+/** Calls `listener` after the mode was changed (not when another document is shown). */
+export function onViewModeChanged(listener: () => void): void { changed.push(listener); }
+
+export function setViewMode(mode: ViewMode): void {
+  if (!canShow(mode, documentName())) return;
+  chosen = mode;
+  if (mode !== "write") sourceMode = mode;
+  localStorage.setItem(KEY, mode);
+  for (const listener of changed) listener();
+  syncModeSwitch();
+}
+
+/** Ctrl+/: from the written text to its source and back. */
+export const toggleWriting = (): void => setViewMode(modeOf(documentName()) === "write" ? sourceMode : "write");
+
+const TEXTS: Record<ViewMode, { label: () => string; tooltip: () => string; unavailable: () => string }> = {
+  write: {
+    label: () => langText("Pisanie", "Write"),
+    tooltip: () => langText("Pisz w gotowym wyglądzie (Ctrl+/)", "Write in the finished look (Ctrl+/)"),
+    unavailable: () => langText("Pisanie działa w dokumentach Markdown", "Writing works in Markdown documents"),
+  },
+  source: {
+    label: () => langText("Źródło", "Source"),
+    tooltip: () => langText("Pokaż sam zapis dokumentu", "Show the source of the document only"),
+    unavailable: () => "",
+  },
+  split: {
+    label: () => langText("Podział", "Split"),
+    tooltip: () => langText("Źródło po lewej, podgląd po prawej", "The source on the left, the preview on the right"),
+    unavailable: () => langText("Ten rodzaj pliku nie ma podglądu", "This kind of file has no preview"),
+  },
+};
+
+/** Draws the switch for the document in use. */
+export function syncModeSwitch(): void {
+  const name = documentName(), shown = modeOf(name), empty = document.body.classList.contains("no-document");
+  $("modeSwitch").setAttribute("aria-label", langText("Sposób pracy z dokumentem", "How the document is shown"));
+  $("modeSwitch").hidden = empty;
+  document.body.classList.toggle("writer-mode", shown === "write" && !empty);
+  for (const { id, mode } of BUTTONS) {
+    const button = $<HTMLButtonElement>(id), text = TEXTS[mode], available = canShow(mode, name);
+    // Not `disabled`: such a button would not say why it cannot be used.
+    button.setAttribute("aria-disabled", String(!available));
+    button.setAttribute("aria-pressed", String(mode === shown && !document.body.classList.contains("page-mode")));
+    button.dataset.tooltip = available ? text.tooltip() : text.unavailable();
+    button.setAttribute("aria-label", available ? text.label() : `${text.label()}: ${text.unavailable()}`);
+  }
+}
+
+export function initViewMode(): void {
+  for (const { id, mode } of BUTTONS) $(id).addEventListener("click", () => setViewMode(mode));
+  document.addEventListener("typenova:language-changed", syncModeSwitch);
+  syncModeSwitch();
+}

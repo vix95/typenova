@@ -1,0 +1,106 @@
+/* The panel on the left: Files, Document, Changes. One view at a time, each with its last rows at the bottom. */
+.side-panel { display: flex; flex: 0 0 var(--side-width, 264px); flex-direction: column; width: var(--side-width, 264px); min-height: 0; padding: 12px 12px 8px; }
+body.side-hidden :is(.side-panel, .side-splitter) { display: none; }
+.views { display: flex; flex: none; align-items: center; gap: 20px; padding: 0 8px 12px; }
+.views > button[data-view] { height: 25px; padding: 0; border-radius: 0; color: var(--soft); }
+.views > button[data-view]:hover { background: none; color: var(--ink); }
+.views > button[data-view][aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--ink); color: var(--ink); font-weight: 600; }
+.view-more { flex: 0 0 24px; width: 24px; height: 24px; margin-right: -6px; margin-left: auto; }
+.sidebar-view { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+.side-foot { flex: none; margin-top: auto; padding-top: 6px; border-top: 1px solid var(--line); }
+.side-foot .side-row { color: var(--soft); }
+.side-foot .side-row:is(:hover, [aria-pressed="true"]) { color: var(--ink); }
+.side-back { flex: none; margin-bottom: 6px; font-weight: 600; }
+.sidebar-view .muted { padding: 4px 8px; line-height: 1.5; white-space: normal; }
+
+/* ---- Files ---- */
+.file-empty-state { padding: 4px 8px 16px; color: var(--soft); line-height: 1.5; }
+.file-empty-state p { margin: 0 0 12px; }
+.project-tree { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-gutter: stable; }
+.tree-entry { position: relative; display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; height: 29px; padding-right: 8px; text-align: left; white-space: nowrap; }
+.tree-entry:focus-visible { outline-offset: -2px; }
+.tree-entry-icon { display: none; }
+.tree-entry-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tree-disclosure { display: grid; flex: 0 0 14px; place-items: center; width: 14px; height: 14px; color: var(--soft); }
+.tree-disclosure svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform .1s ease; }
+.tree-disclosure.expanded svg { transform: rotate(90deg); }
+.tree-file-unsupported { color: var(--soft); }
+.tree-project-root { font-weight: 600; }
+/* The ending of a note says nothing new, so it is not shown; it stays in the name for searching and renaming. */
+.name-ending { display: none; }
+.tree-root-alias { margin-left: auto; overflow: hidden; color: var(--soft); font-size: 12px; font-weight: 400; text-overflow: ellipsis; }
+.tree-root-remove { display: grid; flex: none; place-items: center; width: 0; height: 20px; margin-left: auto; overflow: hidden; border-radius: 5px; color: var(--soft); }
+.tree-root-alias + .tree-root-remove { margin-left: 0; }
+.tree-project-root:is(:hover, :focus-visible) .tree-root-remove, .tree-root-remove:focus-visible { width: 20px; }
+.tree-root-remove:hover { color: var(--ink); }
+.tree-root-remove svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.tree-empty, .tree-load-error { padding: 5px 8px; color: var(--soft); font-size: 12.5px; }
+.tree-load-error { color: var(--ui-danger); }
+.tree-retry { min-height: 24px; margin-left: 8px; padding: 0 8px; border: 1px solid var(--line); }
+.tree-cut-pending { opacity: .5; }
+.tree-copy-pending { outline: 1px dashed var(--soft); outline-offset: -2px; }
+.tree-dragging { opacity: .45; }
+.tree-drop-container-target { border-radius: 6px; background: color-mix(in srgb, var(--hover) 60%, transparent); }
+.tree-drop-target { background: var(--hover); box-shadow: inset 0 0 0 2px var(--ink); }
+.tree-root-insert-before { box-shadow: inset 0 2px 0 var(--ink); }
+.tree-root-insert-after { box-shadow: inset 0 -2px 0 var(--ink); }
+/* The empty place under the last row belongs to the tree: a folder can be dropped there. */
+#projectFiles { min-height: 100%; }
+#projectFiles.tree-root-dragging > div[data-path] { display: none; }
+body.tree-pointer-dragging { cursor: grabbing; user-select: none; }
+.recent-files { flex: none; max-height: 38%; overflow: auto; }
+.recent-files-title { display: block; padding: 16px 8px 5px; color: var(--soft); font-size: 12.5px; }
+.recent-file-button { display: block; width: 100%; min-height: 29px; padding: 0 8px; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.recent-empty { display: block; padding: 4px 8px; color: var(--soft); }
+
+/* ---- Document ---- */
+.document-view { overflow: auto; scrollbar-gutter: stable; }
+.outline-list { flex: 0 1 auto; min-height: 88px; overflow: auto; overflow-anchor: none; }
+.document-view > .side-part { flex: none; }
+.outline-spacer { display: block; width: 100%; height: 0; pointer-events: none; }
+.outline-row { display: flex; align-items: center; padding-left: calc(var(--outline-depth, 0) * 14px); border-radius: 6px; }
+.outline-row:hover { background: var(--hover); }
+.outline-fold { display: grid; flex: 0 0 20px; place-items: center; width: 20px; height: 29px; padding: 0; color: var(--soft); }
+.outline-fold:disabled { opacity: 1; }
+.outline-fold:hover { background: none; }
+.outline-fold svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform .1s ease; }
+.outline-fold.expanded svg { transform: rotate(90deg); }
+.outline-item { flex: 1 1 auto; min-width: 0; height: 29px; padding: 0 8px; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.outline-item:hover { background: none; }
+.outline-item:focus-visible { outline-offset: -2px; }
+.outline-item.level-1 { font-weight: 600; }
+.outline-row.is-hidden-section .outline-item { opacity: .45; }
+.outline-row.is-hidden-root .outline-item { text-decoration: line-through; }
+.mark-row .ui-icon { width: 14px; height: 14px; fill: var(--mark); stroke: var(--ink); }
+.mark-swatch { flex: 0 0 14px; height: 10px; border-radius: 2px; background: var(--hl-solid, var(--mark)); }
+#backlinksToggle { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; }
+#backlinksToggle .icon { width: 13px; height: 13px; transition: transform .1s ease; }
+#backlinksToggle[aria-expanded="false"] .icon { transform: rotate(-90deg); }
+#backlinksToggle:hover { background: none; color: var(--ink); }
+.backlink-file-name { padding: 5px 8px 1px; font-weight: 500; }
+.backlink-hit { display: flex; align-items: baseline; gap: 8px; width: 100%; min-height: 27px; padding: 3px 8px; color: var(--soft); text-align: left; }
+.backlink-hit:hover { color: var(--ink); }
+.backlink-number { flex: none; min-width: 2ch; font-size: 12px; font-variant-numeric: tabular-nums; }
+.backlink-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.backlink-link { background: none; color: var(--link); }
+
+/* ---- Changes ---- */
+.git-view-host { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.git-description { display: block; width: 100%; min-height: 62px; resize: vertical; }
+.git-save { width: 100%; height: 34px; margin-top: 8px; border-radius: 7px; }
+.git-notice { margin: 8px 0 0; padding: 8px 10px; border-radius: 7px; background: var(--page); line-height: 1.45; }
+.git-file-list, .git-version-list { margin: 0; padding: 0; list-style: none; }
+.git-file { display: flex; font-size: inherit; align-items: center; gap: 2px; padding-left: 8px; border-radius: 6px; }
+.git-file:is(:hover, .selected) { background: var(--hover); }
+.side-label:has(> input) { display: flex; align-items: center; gap: 8px; }
+.git-file > input { flex: none; width: 16px; height: 16px; margin: 0; }
+.git-file-name { flex: 1 1 auto; width: auto; min-width: 0; }
+.git-file-name > .git-file-base { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.git-file-name:hover { background: none; }
+.git-file-note, .git-version small { flex: none; margin-left: auto; padding-left: 8px; color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.git-chooser { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.git-chooser-head { display: flex; align-items: center; justify-content: space-between; padding-left: 8px; font-weight: 600; }
+.git-chooser-filter { width: 100%; }
+.git-chooser-list { margin: 0; padding: 0; overflow: auto; list-style: none; }
+.git-chooser-choice { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 29px; padding: 0 8px; text-align: left; white-space: nowrap; }
+.git-chooser-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

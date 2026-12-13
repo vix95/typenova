@@ -66,9 +66,9 @@ function ignoredRanges(state: EditorState, upTo: number): { from: number; to: nu
   });
   const front = frontMatterRange(state);
   if (front) ranges.push(front);
-  // `![[logo.svg|20]]` names a file, not prose (the Markdown parser does not know these embeds).
+  // `![[logo.svg|20]]` and `[[plan.md#Steps]]` name a file or a heading, not prose (the Markdown parser does not know them); a heading is checked where it stands.
   const text = state.doc.sliceString(0, upTo);
-  for (const embed of text.matchAll(/!\[\[[^\]\n]*\]\]/g)) ranges.push({ from: embed.index!, to: embed.index! + embed[0].length });
+  for (const embed of text.matchAll(/!?\[\[[^\]\n]*\]\]/g)) ranges.push({ from: embed.index!, to: embed.index! + embed[0].length });
   return ranges;
 }
 

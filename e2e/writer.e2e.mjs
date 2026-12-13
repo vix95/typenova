@@ -27,7 +27,7 @@ test("the rendered text hides its syntax, shows it under the caret, and its chec
     await waitForTreeFile(app, "note.md");
     await app.evaluate(`[...document.querySelectorAll('[data-file-path]')].find(x => x.dataset.filePath.endsWith('note.md')).click()`);
     await app.waitFor(`document.querySelector('.cm-content')?.innerText.includes('Title here')`, { what: "the note in the editor" });
-    await app.evaluate(`document.getElementById('toggleWriter').click()`);
+    await app.evaluate(`document.getElementById('modeWrite').click()`);
     await app.waitFor(`document.body.classList.contains('writer-mode') && document.querySelectorAll('.cm-writer-h1').length === 1`, { what: "the Writer mode" });
     assert.equal(await app.evaluate(`getComputedStyle(document.getElementById('previewPane')).display`), "none", "no preview pane beside the editor");
     await caretAt(app, "last line");
@@ -53,7 +53,8 @@ test("the rendered text hides its syntax, shows it under the caret, and its chec
     await caretAt(app, "bold");
     assert.ok((await app.evaluate(`document.querySelector('.cm-line:has(.cm-writer-strong)').textContent`)).includes("**bold**"), "the ** show while the caret is in the bold text");
     await caretAt(app, "last line");
-    assert.ok(!(await app.evaluate(`document.querySelector('.cm-writer-h1').textContent`)).includes("#"), "hidden again");
+    // The level of the heading stays as a quiet mark in the margin; the text itself starts with the title.
+    assert.deepEqual(await app.evaluate(`(() => { const h = document.querySelector('.cm-writer-h1').cloneNode(true), mark = h.querySelector('.cm-writer-heading-mark'); const level = mark?.textContent; mark?.remove(); return [level, h.textContent.startsWith('Title here')]; })()`), ["# ", true], "hidden again");
 
     // A checkbox toggles the text of the document.
     await app.evaluate(`document.querySelector('.cm-writer-checkbox').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))`);
@@ -114,10 +115,10 @@ test("typing, moving the caret and scrolling cost the Writer mode no more than t
     const rounds = { source: [], writer: [] };
     for (let round = 0; round < 3; round++) {
       rounds.source.push(await app.evaluate(measure));
-      await app.evaluate(`document.getElementById('toggleWriter').click()`);
+      await app.evaluate(`document.getElementById('modeWrite').click()`);
       await app.waitFor(`document.querySelectorAll('.cm-writer-h2').length > 3`, { what: "the rendered text", timeout: 30000 });
       rounds.writer.push(await app.evaluate(measure));
-      await app.evaluate(`document.getElementById('toggleWriter').click()`);
+      await app.evaluate(`document.getElementById('modeSource').click()`);
       await app.waitFor(`!document.body.classList.contains('writer-mode')`, { what: "the source mode" });
     }
     const calmest = list => Object.fromEntries(["typed", "moved", "scrolled"].map(kind => [kind, { median: Math.min(...list.map(item => item[kind].median)), p95: Math.min(...list.map(item => item[kind].p95)) }]));

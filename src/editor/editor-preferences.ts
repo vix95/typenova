@@ -1,5 +1,7 @@
 export type FontSizeLevel = "small" | "medium" | "large";
-export const FONT_SIZE_PIXELS: Readonly<Record<FontSizeLevel, number>> = Object.freeze({ small: 13, medium: 15, large: 17 });
+/** The text of the source and the text that is read (the rendered document), in pixels. */
+export const EDITOR_FONT_PIXELS: Readonly<Record<FontSizeLevel, number>> = Object.freeze({ small: 13, medium: 14, large: 16 });
+export const PREVIEW_FONT_PIXELS: Readonly<Record<FontSizeLevel, number>> = Object.freeze({ small: 15, medium: 16.5, large: 18.5 });
 import { MARKDOWN_EXTENSIONS } from "../filesystem/file-types.js";
 import { JSON_PREVIEW_EXTENSIONS, XML_PREVIEW_EXTENSIONS } from "../preview/structured-preview.js";
 

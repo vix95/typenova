@@ -6,11 +6,7 @@
 
 <p align="center">A desktop Markdown editor that shows you how your notes fit together, one heading at a time.</p>
 
-![TypeNova: project tree, Markdown source and live preview side by side](docs/screenshots/typenova-interface.png)
-
-![A short tour of TypeNova: the section graph and tree, editor groups with drag-to-split, the Mermaid editor and the AI chat](docs/media/typenova-demo.gif)
-
-[Watch the full demo (MP4, about 2 minutes)](docs/media/typenova-demo.mp4): live preview, the section graph, editor groups, the Mermaid and formula editors, bookmarks, highlights and the optional AI assistant.
+![TypeNova: the files on the left and a note in the Write mode, with its headings in the margin](docs/screenshots/typenova-interface.png)
 
 I write a lot of long Markdown documents: design notes, study material, project handbooks. Editors are fine at that part. What they're bad at is helping me find my way around a 2,000-line file, and the graph views in most note-taking tools only connect whole files, which pushes you into splitting everything into tiny notes just to see a picture.
 
@@ -20,11 +16,11 @@ Everything runs locally. There's no account, no sync service and no telemetry. T
 
 ## What you get
 
-**An editor you can live in.** CodeMirror 6 with a formatting toolbar, a breadcrumb that follows the section you're in, a minimap, visible white space, Polish and English spell checking with suggestions and a personal dictionary, find, and a command palette on `Ctrl+K`. The interface comes in English and Polish.
+**An editor you can live in.** Write in the finished look, in the Markdown source, or in both side by side; one switch at the top changes between them. Select some text and the formatting appears next to it; type `/` in an empty line to insert a table, an image, a code block or a diagram. A narrow margin shows where the headings, bookmarks and changes are. `Ctrl+K` finds headings, files, text in files and every command. There's Polish and English spell checking with a personal dictionary, and a light, a dark and a high-contrast look. The interface comes in English and Polish.
 
 **Editor groups.** Split the editor into up to four groups, side by side or stacked, and give each its own tabs (`Ctrl+\`, or **Open to the right** / **Open below** in a tab's menu). Drag a tab onto another group's tab strip to move it, onto a group to join it, or onto an edge of a group to open a new group on that side; a zone shows where it will land. The group you work in decides what the outline, the preview and the status bar show, and the layout of saved files comes back when you restart.
 
-![Three editor groups with their own tabs: one on the left, two stacked on the right](docs/screenshots/typenova-editor-groups.png)
+![Two editor groups side by side, each with its own tabs](docs/screenshots/typenova-editor-groups.png)
 
 **A live preview that handles the usual hard parts.** Tables, task lists, KaTeX math, Mermaid diagrams and highlighted code blocks with a copy button. Rendering happens in web workers, so typing stays smooth in big documents. Local images work too, including ones that live outside the opened folder.
 
@@ -38,15 +34,15 @@ Everything runs locally. There's no account, no sync service and no telemetry. T
 
 ![The formula editor: symbol palette, LaTeX code and rendered formula](docs/screenshots/typenova-math-editor.png)
 
-**Bookmarks and highlights.** `Ctrl+F2` bookmarks a line, and each bookmark can have a name and a note; they're listed in the sidebar and `F2` / `Shift+F2` walk through them. `Ctrl+Shift+H` highlights the selected passage in one of five colours; each highlight can have a note and a group, shows in the preview too, and the panel lists them by file or by group and copies them all as Markdown. By default they are saved in a `.config.json` file next to the document, so they travel with it; you can switch that off in Settings.
+**Bookmarks and highlights.** `Ctrl+F2` bookmarks a line, and each bookmark can have a name and a note; they're listed in the Document view of the side panel and `F2` / `Shift+F2` walk through them. `Ctrl+Shift+H` highlights the selected passage in one of five colours; each highlight can have a note and a group, shows in the preview too, and the list of all highlights shows them by file or by group and copies them all as Markdown. By default they are saved in a `.config.json` file next to the document, so they travel with it; you can switch that off in Settings.
 
-![The bookmarks panel with named, annotated bookmarks and their markers in the editor](docs/screenshots/typenova-bookmarks.png)
+![The Document view: the table of contents, the bookmarks and highlights, and the notes that link here](docs/screenshots/typenova-bookmarks.png)
 
-![The highlights panel with coloured, grouped and annotated passages, also shown in the preview](docs/screenshots/typenova-highlights.png)
+![The list of all highlights next to the note they are in](docs/screenshots/typenova-highlights.png)
 
 **An AI assistant you control.** It's off until you set it up. Pick one provider in the assistant options: Claude, OpenAI, Gemini, a model running in Ollama on your computer, or any service that speaks the OpenAI protocol (LM Studio, OpenRouter, a company gateway). **Check the connection** lists the models the service offers and says plainly what's wrong if it doesn't work. API keys are encrypted on disk (AES-256-GCM, the same way on Windows and Linux), requests are made by the Rust side so the interface never holds a key, and once saved a key is shown only by its last characters.
 
-![The assistant options: provider cards, a stored key shown by its last characters, the model and the connection check](docs/screenshots/typenova-ai-options.png)
+![The assistant options: the list of providers, the model and the connection check](docs/screenshots/typenova-ai-options.png)
 
 The chat (`Ctrl+Shift+M`) works on the document you have open and on your selection, and it lists exactly what is sent with each message: the document with its full path, and the selected passage with its section and lines, each with a button that takes you there. **Ask AI** (`Ctrl+Shift+A`) proposes a rewrite of the selection as a comparison and changes the text only after you accept it. The answer in the screenshot below is an illustrative example.
 
@@ -56,7 +52,7 @@ The chat (`Ctrl+Shift+M`) works on the document you have open and on your select
 
 **Web pages.** HTML files get a page preview with the CSS, images and fonts they link to; page scripts run only after you turn them on, in an isolated frame. Sample files for every supported type live in [`examples/file-types`](examples/file-types/README.md).
 
-**A graph made of sections.** A section starts at a heading and runs to the next heading of the same or higher level. Sections are linked to their parents, children and neighbours, and also by `[[Section name]]` links you write yourself. You can look at the result three ways:
+**A map made of sections.** A section starts at a heading and runs to the next heading of the same or higher level. Sections are linked to their parents, children and neighbours, and also by `[[Section name]]` links you write yourself. You can look at the result three ways:
 
 - a flat canvas for the whole picture,
 - a tree for the hierarchy,
@@ -65,18 +61,34 @@ The chat (`Ctrl+Shift+M`) works on the document you have open and on your select
 
 **Data from CSV and text files.** Open a CSV, TSV or TXT file in the data view (file tree menu, "Data view…") for a table, a profile of every column and statistical charts — also for files of hundreds of megabytes, which are read in the background and never loaded into the editor. Put a chart into a note with a ```chart block (`file`, `type`, `x`, `y`, `agg`) or with "Insert into note".
 
-**Several projects in one tree.** Add as many folders as you need, drag them into the order you like, and give any of them an alias: right-click the folder and choose **Add alias…**, and the tree shows it in italics after the name, as in `Notes` *`(work)`*. With a single folder open, right-click the heading of the tree. The alias is saved in `typenova.config.json` in that folder; nothing is renamed on disk, and the same menu changes or removes it.
+**Several projects in one tree.** Add as many folders as you need, drag them into the order you like, and give any of them an alias: right-click the folder and choose **Add alias…**, and the tree shows it in italics after the name, as in `Notes` *`(work)`*. The alias is saved in `typenova.config.json` in that folder; nothing is renamed on disk, and the same menu changes or removes it.
+
+**A start page that knows what you use.** The notes you open most, the five tasks to take up now, where every project stopped (its last three versions), sticky notes and a motto of your own. It's one click away, and it's what you see when no document is open.
+
+![The start page: the notes used most, the tasks to take up, the last versions and the sticky notes](docs/screenshots/typenova-start.png)
+
+**Search by meaning.** `Ctrl+Shift+F` looks through the notes of every open project, in your own words: "why did the site stop working" finds the note about the expired certificate. A click shows the passage with the text around it, a double click takes you there. The language model ([multilingual-e5-base](https://huggingface.co/intfloat/multilingual-e5-base), MIT) comes with the program and runs on your computer, also without the internet.
+
+![Search by meaning: the results with their sources, and the text around the chosen one](docs/screenshots/typenova-note-search.png)
+
+**Tasks on a board.** Make projects such as Work and Home, give them stages, and drag the cards between them. Tasks have priorities, deadlines and tags. A closed task keeps its date, stays for three days and moves to the archive.
+
+![The board of tasks with four stages](docs/screenshots/typenova-tasks.png)
+
+**Versions without the jargon.** The Changes view lists what you changed. Describe it, and one button saves a version and sends it to the others. Branches, the whole history and the rest of Git are one click further for those who want them.
+
+![The Changes view: a description, the changed files and the earlier versions](docs/screenshots/typenova-changes.png)
 
 **A terminal inside the editor.** Press Ctrl+` for a panel under the editor with real shells — PowerShell, Command Prompt, Git Bash, WSL, bash and any other you add. Keep several terminals open at once, give each a name, and have them saved in the project (`typenova.config.json`): they come back when you open it, and a startup command from someone else's project runs only after you allow it. After a restart a terminal shows its last screen, opens in its last folder, offers the command that was interrupted, and keeps a searchable history of commands.
 
 **Links work, and follow the headings.** Every link names its file and its header, `[[06-Monitoring.md#Drift Detection]]` (type `[[` and pick the file, then the section; the preview shows just the section and names the file in a tooltip). Click it in the preview (or Ctrl+click it in the editor) to jump to that section. Rename a heading and the `[[links]]` that point at it are rewritten for you — in the open documents and in the other Markdown files of the project — with a toast that offers Undo. It can be turned off in Settings.
 Select a node and the section is rendered in a side panel next to a list of related sections. When you've found what you wanted, one click opens the editor at that exact heading.
 
-![Section tree with a rendered section on the right](docs/screenshots/typenova-graph-tree.png)
+![Tree of sections with a rendered section on the right](docs/screenshots/typenova-graph-tree.png)
 
 **Filters that keep large projects usable.** Search by text, or switch whole files and folders on and off to focus on part of a project.
 
-![Graph with the document filter panel open](docs/screenshots/typenova-graph-filters.png)
+![Map of links with the filters open](docs/screenshots/typenova-graph-filters.png)
 
 ## Try it on the demo vault
 
@@ -90,7 +102,7 @@ You need [Node.js](https://nodejs.org/), a Rust toolchain and the [Tauri prerequ
 git clone https://github.com/vix95/typenova.git
 cd typenova
 npm install
-npm run tauri:dev
+npm run tauri:dev   # the first run fetches the language model of the search (about 300 MB)
 ```
 
 To build an installer:
@@ -135,6 +147,7 @@ Other useful commands:
 | --- | --- |
 | `npm run dev` | Frontend only, in the browser (no filesystem access) |
 | `npm test` | Unit and structure tests |
+| `npm run model:fetch` | Gets the language model of the search (the builds do it by themselves) |
 | `npm run build` | Type-check and production bundle |
 
 ## How it's put together

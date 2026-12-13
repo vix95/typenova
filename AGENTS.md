@@ -29,7 +29,8 @@
 
 - For every stateful button, toggle, or segmented switch, implement a persistent visual selected/pressed state tied to the same source of truth as its ARIA state. `:hover` and transient `:active` alone are never sufficient.
 - Keep visual classes and `aria-pressed`, `aria-checked`, or `aria-selected` synchronized on initial render and every state transition. A mutually exclusive view switch must visibly identify exactly one selected option, including after the pointer leaves.
-- Use the existing theme tokens and provide a visible `:focus-visible` style. Audit light/dark themes and high-contrast mode; do not rely on a subtle color tint alone to communicate selection.
+- Use the existing theme tokens and provide a visible `:focus-visible` style. Audit light, dark and high contrast; do not rely on a subtle color tint alone to communicate selection.
+- One colour, the marker (`--mark`), means "you are here" and nothing else. The places of the window are fixed (files left, document centre, assistant right, terminal below, one bar on top): new functions go into an existing view, its menu or the search, never into a new bar. A visual change beyond this needs the user's approval of a mockup first.
 - Scope styles and hide/show behavior to the owning component or module. Inspect the full cascade, including late overrides, before adding CSS. Preserve keyboard access and alternate access paths to actions when hiding a toolbar control.
 - Buttons always use SVG icons (`ICONS` in `src/ui/icons.ts` for buttons built in TypeScript, inline `<svg aria-hidden="true">` in `index.html`), never text characters or emoji as icons. Give each icon button a localized tooltip and accessible name.
 - The full hard-rule checklist is [`.claude/skills/typenova-ui-css/SKILL.md`](.claude/skills/typenova-ui-css/SKILL.md); read it before any UI/CSS change and use its verification checklist before handoff.
@@ -37,8 +38,8 @@
 ## Repository map
 
 - `src/main.ts` — thin composition root (keep it thin): imports the feature modules and runs the boot sequence. **Do not add feature logic here.** The registration order of top-level side effects is behaviour; see section 2 of `docs/ARCHITECTURE.md`.
-- `src/app`, `src/ui`, `src/i18n`, `src/editor`, `src/documents`, `src/preview`, `src/outline`, `src/layout`, `src/project`, `src/graph-ui` — feature modules of the UI. Search for existing helpers and state objects (`documentState`, `previewState`, `outlineState`, `scrollSyncState`, `minimapState`, `layoutState`, `graphUi`) before adding new paths. Side effects belong in an exported `init*` function that `main.ts` calls at the right position; `tests/module-structure.test.mjs` enforces this.
-- `src/styles/` — `foundation.css` (layout, component styles, design tokens, themes, focus states, responsive behavior), `graph-workspace.css` and `theme-project.css`.
+- `src/app`, `src/ui`, `src/i18n`, `src/editor`, `src/documents`, `src/preview`, `src/outline`, `src/layout`, `src/project`, `src/graph-ui` — feature modules of the UI. Search for existing helpers and state objects (`documentState`, `previewState`, `outlineState`, `scrollSyncState`, `layoutState`, `graphUi`) before adding new paths. Side effects belong in an exported `init*` function that `main.ts` calls at the right position; `tests/module-structure.test.mjs` enforces this.
+- `src/styles/` — `tokens.css` (colours, light, dark, high contrast, the marker), `controls.css` (bare elements, buttons, fields, focus), `frame.css` (the window), then one file for each part. The order and the layers are in `src/style.css` and section 9 of `docs/ARCHITECTURE.md`.
 - `src/preview.worker.ts` — Markdown parsing/rendering worker and preview-side processing. Keep expensive Markdown work off the UI thread and preserve the existing worker protocol.
 - `src-tauri/` — Tauri 2 host, Rust commands, capabilities, filesystem permissions, and native build configuration.
 - `docs/ARCHITECTURE.md` — the single technical reference: module contract, preview and graph performance rules, file handling, filesystem security, CSP. Read the relevant section before editing a subsystem and update it when a rule changes.
@@ -52,6 +53,7 @@ TypeNova is a local-first desktop application using TypeScript, Vite, Tauri 2 / 
 
 Use the scripts defined by `package.json` rather than guessing command names:
 
+- `npm run model:fetch` — gets the language model of the note search (about 300 MB) into `src-tauri/models`; every Rust build and test needs it, and the `tauri:*` and `e2e:build` scripts run it by themselves.
 - `npm run dev` — frontend development server.
 - `npm run build` — TypeScript check followed by Vite production build.
 - `npm run tauri:dev` — desktop development application.
@@ -68,7 +70,7 @@ For Rust-only changes, consider `cargo check` from `src-tauri/` when the native 
 
 - Keep CodeMirror transactions, caret/selection updates, layout, and other latency-sensitive interaction responsive. Do not put full-document Markdown parsing or other expensive scans on the UI thread when the existing worker architecture handles that work.
 - Preserve preview virtualization, source block identity, worker revision checks, stale-result rejection, and the current worker message protocol unless a documented design change requires otherwise.
-- Keep theme behavior consistent: prefer existing CSS variables/design tokens over hard-coded theme-specific colors. Check light, dark, and special/high-contrast themes when touching shared controls.
+- Keep theme behavior consistent: prefer existing CSS variables/design tokens over hard-coded theme-specific colors. Check light, dark and high contrast when touching shared controls.
 - Retain keyboard operation, focus states, accessible labels, and visible shortcut hints when changing menus or tree interactions.
 - Keep file operations scoped to the user-selected project root and the filesystem permissions already granted by Tauri. Do not grant blanket drive access or weaken `src-tauri/capabilities/default.json` merely to make a file operation easier.
 - For file-tree copy, cut, paste, delete, duplicate, and drag/drop, read sections 6 and 7 of `docs/ARCHITECTURE.md`. Avoid overwrites, invalid self/descendant moves, stale open-tab paths, and partial directory operations.

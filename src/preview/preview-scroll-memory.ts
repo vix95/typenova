@@ -36,7 +36,8 @@ export function applyQueuedPreviewAnchor(): void {
   previewState.previewBlocks.forEach((block, i) => { if (block.startLine <= anchor.line) index = i; });
   const top = previewState.blockOffsets[index] || 0;
   const height = Math.max(1, (previewState.blockOffsets[index + 1] || top + 1) - top);
-  const target = Math.max(0, previewPaddingTop() + top + anchor.fraction * height);
+  // The start of the document is the top of the page, with the room above the first line.
+  const target = index === 0 && anchor.fraction === 0 ? 0 : Math.max(0, previewPaddingTop() + top + anchor.fraction * height);
   // Mark the scroll as programmatic so scroll synchronisation does not treat it as user input.
   scrollSyncState.expectedPreviewScrollTop = target;
   preview.scrollTop = target;

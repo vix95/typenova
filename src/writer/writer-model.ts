@@ -57,3 +57,14 @@ export function inlineMath(line: string): InlineMath[] {
   }
   return found;
 }
+
+/** The part of `[[inner]]` that is read as its name, as in the preview: the words after "|", else the section, else the file without the ending of a note. */
+export function shownLinkName(inner: string): { from: number; to: number } {
+  const after = (mark: string): number => { const at = inner.lastIndexOf(mark); return at >= 0 && at < inner.length - 1 ? at + 1 : -1; };
+  const alias = after("|");
+  if (alias >= 0) return { from: alias, to: inner.length };
+  const section = after("#");
+  if (section >= 0) return { from: section, to: inner.length };
+  const ending = /[^/]\.(?:md|markdown)$/i.exec(inner);
+  return { from: 0, to: ending ? ending.index + 1 : inner.length };
+}

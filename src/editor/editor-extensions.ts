@@ -4,7 +4,7 @@ import { languages } from "@codemirror/language-data";
 import { foldGutter, foldKeymap } from "@codemirror/language";
 import { highlightActiveLine, lineNumbers, drawSelection, EditorView, keymap, type ViewUpdate } from "@codemirror/view";
 import { history, indentWithTab, defaultKeymap, historyKeymap } from "@codemirror/commands";
-import { editorThemeFor, syntaxThemeFor } from "./themes";
+import { editorTheme, syntaxTheme } from "./themes";
 import { Prec } from "@codemirror/state";
 import { acceptCompletion, autocompletion } from "@codemirror/autocomplete";
 import { search, openSearchPanel, searchKeymap } from "@codemirror/search";
@@ -21,7 +21,7 @@ import { saveDocument, saveDocumentAs, scheduleAutoSave } from "../documents/sav
 import { scheduleRecovery } from "../documents/recovery";
 import { initialDocumentText } from "../documents/start-text";
 import { configureLanguageForTab } from "../documents/tabs";
-import { editorThemeCompartment, languageCompartment, lineNumbersCompartment, performanceCompartment, syntaxThemeCompartment, whitespaceCompartment, wrapping } from "./compartments";
+import { editorThemeCompartment, languageCompartment, lineNumbersCompartment, performanceCompartment, whitespaceCompartment, wrapping } from "./compartments";
 import { WHITESPACE_KEY, whitespaceExtension } from "./whitespace-extension";
 import { openAiEdit } from "../ai/edit-dialog";
 import { wikiLinkExtension } from "./wiki-link-extension";
@@ -35,15 +35,14 @@ import { completions } from "./completions";
 import { wrapSelection } from "./editing-commands";
 import { view } from "./editor-view";
 import { hideImageHoverPreview } from "./image-hover";
-import { scheduleMinimapDraw, updateMinimapViewport } from "./minimap";
+import { updateMargin, updateMarginViewport } from "./document-margin";
 import { lineNumbersEnabled } from "../layout/appearance";
-import { updateHeadingBreadcrumbs } from "../outline/breadcrumbs";
 import { updateActiveOutline } from "../outline/outline";
 import { printDocument } from "../preview/export-print";
 import { schedulePreview } from "../preview/preview-scheduler";
 import { hiddenSectionsExtension } from "./hidden-sections";
 import { gitGutterExtension } from "../git-ui/git-gutter";
-import { writerCompartment, writerExtensions, writerShortcut } from "../writer/writer-extension";
+import { writerCompartment, writerShortcut } from "../writer/writer-extension";
 import { bookmarkExtension } from "./bookmark-field";
 import { headingRenameTracking } from "./heading-rename";
 import { goToNeighbourBookmark, syncBookmarksFromEditor, toggleBookmark } from "./bookmarks";
@@ -96,12 +95,12 @@ export const editorExtensions = [
   highlightExtension,
   spellExtension,
   performanceCompartment.of(performanceExtensions(initialDocumentText.length)),
-  lineNumbersCompartment.of(lineNumbersEnabled ? lineNumbers() : []), gitGutterExtension, writerShortcut, writerCompartment.of(writerExtensions(readPreferenceFlag("typenova.writer", false))), drawSelection(), history(),
+  lineNumbersCompartment.of(lineNumbersEnabled ? lineNumbers() : []), gitGutterExtension, writerShortcut, writerCompartment.of([]), drawSelection(), history(),
   wrapping.of(localStorage.getItem("typenova.wrap") === "true" ? EditorView.lineWrapping : []),
   whitespaceCompartment.of(whitespaceExtension(readPreferenceFlag(WHITESPACE_KEY, false))),
   languageCompartment.of([]),
-  editorThemeCompartment.of(editorThemeFor(localStorage.getItem("typenova.theme") || "midnight")),
-  syntaxThemeCompartment.of(syntaxThemeFor(localStorage.getItem("typenova.theme") || "midnight")),
+  editorThemeCompartment.of(editorTheme()),
+  syntaxTheme(),
   // Give completion acceptance higher priority than the ordinary indentWithTab binding.
   Prec.highest(keymap.of([{
     key: "Tab",
@@ -161,7 +160,7 @@ export const editorExtensions = [
       hideImageHoverPreview();
       syncBookmarksFromEditor();
       syncHighlightsFromEditor();
-      scheduleMinimapDraw();
+      updateMargin();
       documentState.docRevision++;
       markDirty();
       updateQuickStats();
@@ -194,8 +193,7 @@ export const editorExtensions = [
     }
     const active = documentState.tabs.find(tab => tab.id === tabIdInView(update.view));
     if (active) active.state = update.state;
-    if (update.viewportChanged || update.selectionSet) updateMinimapViewport();
-    if (update.docChanged || update.selectionSet) updateHeadingBreadcrumbs();
+    if (update.viewportChanged || update.selectionSet) updateMarginViewport();
     if (update.selectionSet || update.docChanged) refreshSelectionContext();
     if (update.selectionSet) {
       const p = update.state.selection.main.head;

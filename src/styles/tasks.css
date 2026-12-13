@@ -1,0 +1,52 @@
+/* The tasks (src/tasks): the stages side by side, each with its cards. */
+.tasks-page { display: flex; flex-direction: column; overflow: hidden; }
+.task-filter > .ui-icon { order: 1; }
+.task-filter.is-on { color: var(--ink); font-weight: 600; }
+.task-stages { display: grid; flex: 1 1 auto; grid-auto-columns: minmax(200px, 1fr); grid-auto-flow: column; gap: 12px; min-height: 0; padding: 2px 16px 16px; overflow: auto hidden; }
+.task-stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: 8px; background: var(--code); }
+.task-stage > header { display: flex; flex: none; align-items: center; gap: 8px; padding: 8px 6px 6px 14px; }
+.task-stage h2 { min-width: 0; margin: 0; overflow: hidden; font-size: 13.5px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.task-stage > header > small { color: var(--soft); font-variant-numeric: tabular-nums; }
+.task-stage > header > .menu-holder { margin-left: auto; }
+.task-stage > header .icon-button { width: 28px; height: 28px; }
+.task-list { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; min-height: 0; padding: 2px 8px 10px; overflow: hidden auto; overscroll-behavior: contain; }
+.task-card { display: grid; flex: none; gap: 6px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--page); color: var(--ink); line-height: 1.4; text-align: left; cursor: grab; touch-action: manipulation; }
+.task-card:hover { border-color: var(--soft); background: var(--page); }
+.task-title { overflow-wrap: anywhere; }
+.task-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--soft); font-size: 12.5px; }
+.task-meta > b { color: var(--ink); }
+.task-meta > .is-late { color: var(--chg); font-weight: 600; }
+.task-card.is-dragging { opacity: .35; }
+.task-ghost { position: fixed; z-index: 9500; box-shadow: var(--ui-shadow-popover); cursor: grabbing; pointer-events: none; }
+.task-drop-mark { flex: none; height: 3px; margin: -2px 2px; border-radius: 2px; background: var(--ink); }
+body.task-dragging, body.task-dragging * { cursor: grabbing; user-select: none; }
+button.task-add { flex: none; min-height: 32px; color: var(--soft); }
+button.task-add:hover { color: var(--ink); }
+div.task-add { display: grid; flex: none; gap: 8px; }
+div.task-add textarea { min-height: 62px; padding: 9px 12px; line-height: 1.4; resize: none; }
+.task-add-actions { display: flex; align-items: center; gap: 14px; }
+.task-add-actions > .primary { min-height: 30px; padding: 0 14px; border-radius: 7px; }
+
+.task-dialog { width: min(560px, calc(100vw - 32px)); }
+.task-dialog .dialog-content { gap: 18px; }
+.task-dialog .task-dialog-title { padding: 4px 8px; margin: 0 -8px; border-color: transparent; background: none; font-size: 21px; font-weight: 700; letter-spacing: -.01em; }
+.task-dialog .task-dialog-title:hover { border-color: var(--line); }
+.task-fields { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px 14px; align-items: center; }
+.task-fields > :is(label, span:not(.task-when)) { color: var(--soft); }
+.task-fields > label[for="taskNote"] { align-self: start; padding-top: 9px; }
+.task-fields :is(input, textarea) { width: 100%; }
+.task-fields textarea { padding: 8px 10px; line-height: 1.5; resize: vertical; }
+.task-fields input[type="date"] { width: 170px; }
+.dialog-actions > .task-delete { margin-right: auto; border-color: transparent; padding-inline: 8px; color: var(--ui-deleted); }
+
+.task-archive { width: min(680px, calc(100vw - 32px)); }
+.task-archive-head { display: flex; align-items: center; gap: 18px; }
+.task-archive-head > input { flex: 1; min-width: 0; min-height: 34px; padding: 0 10px; }
+.task-archive-list { height: min(52vh, 460px); overflow: auto; overscroll-behavior: contain; }
+.task-archive-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.task-archive-row > div { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.task-archive-row b { font-weight: 500; overflow-wrap: anywhere; }
+.task-archive-row small { color: var(--soft); font-size: 12.5px; }
+.task-archive-row p { max-height: 4.5em; overflow: hidden; color: var(--soft); white-space: pre-wrap; }
+.task-archive-row > button { flex: none; min-height: 28px; }
+:root[data-contrast="high"] .task-stage { border: 1px solid var(--line); }

@@ -10,6 +10,7 @@ mod repo_dictionary;
 mod page_server;
 mod remote_image;
 mod secrets;
+mod semantic;
 mod spell;
 mod sqlite_view;
 mod terminal;
@@ -53,7 +54,7 @@ fn grant_path(path: &str, allowed: &[&str]) -> Result<PathBuf, String> {
     return Err("not a file".into());
   }
   let text = canonical.to_string_lossy();
-  Ok(match text.strip_prefix(r"\?\") {
+  Ok(match text.strip_prefix(r"\\?\") {
     Some(stripped) if !stripped.starts_with("UNC\\") => PathBuf::from(stripped),
     _ => canonical,
   })
@@ -81,7 +82,7 @@ fn launch_paths(args: &[String]) -> Vec<String> {
       }
       let canonical = std::fs::canonicalize(path).ok()?;
       let text = canonical.to_string_lossy();
-      Some(text.strip_prefix(r"\?\").map(str::to_owned).unwrap_or_else(|| text.into_owned()))
+      Some(text.strip_prefix(r"\\?\").map(str::to_owned).unwrap_or_else(|| text.into_owned()))
     })
     .collect()
 }
@@ -484,7 +485,7 @@ pub fn run() {
         }
       }
     })
-    .invoke_handler(tauri::generate_handler![take_launch_paths, window_state::earlier_session, updates::update_check, updates::update_install, clipboard_files::clipboard_file_list, clipboard_files::paste_clipboard_files, git::git_repo_root, git::git_overview, git::git_log, git::git_commit_detail, git::git_file_diff, git_sync::git_head, git_sync::git_sync_plan, git_sync::git_commit_push, git_work::git_work_state, git_work::git_stage, git_work::git_unstage, git_work::git_commit_staged, git_work::git_push, git_work::git_switch, git_work::git_head_text, git_ops::git_fetch, git_ops::git_branch_create, git_ops::git_branch_delete, git_ops::git_branch_rename, git_ops::git_remote_branch_delete, git_ops::git_merge, git_ops::git_rebase, git_ops::git_cherry_pick, git_ops::git_revert, git_ops::git_reset, git_ops::git_checkout_commit, git_ops::git_tag_create, git_ops::git_tag_delete, git_ops::git_operation, git_ops::git_stash_push, git_ops::git_stash_list, git_ops::git_stash_action, git_remote::git_init, git_remote::git_clone, git_remote::git_pull, sqlite_view::sqlite_tables, sqlite_view::sqlite_query, remote_image::fetch_remote_image, repo_dictionary::repo_dictionary_read, repo_dictionary::repo_dictionary_write, spell::spell_check, terminal::terminal_shells, terminal::terminal_spawn, terminal::terminal_write, terminal::terminal_resize, terminal::terminal_kill, spell::spell_suggest, ai::ai_chat, ai::ai_cancel, ai::ai_list_models, secrets::secret_store, secrets::secret_info, secrets::secret_delete, allow_preview_image, open_page, open_document_window, window_under_cursor, deliver_tab, close_current_window, drag_ghost_show, drag_ghost_move, drag_ghost_hide, drag_hover, drag_hover_end])
+    .invoke_handler(tauri::generate_handler![take_launch_paths, window_state::earlier_session, updates::update_check, updates::update_install, clipboard_files::clipboard_file_list, clipboard_files::paste_clipboard_files, git::git_repo_root, git::git_overview, git::git_log, git::git_commit_detail, git::git_file_diff, git_work::git_work_state, git_work::git_stage, git_work::git_unstage, git_work::git_commit_staged, git_work::git_push, git_work::git_switch, git_work::git_head_text, git_ops::git_fetch, git_ops::git_branch_create, git_ops::git_branch_delete, git_ops::git_branch_rename, git_ops::git_remote_branch_delete, git_ops::git_merge, git_ops::git_rebase, git_ops::git_cherry_pick, git_ops::git_revert, git_ops::git_reset, git_ops::git_checkout_commit, git_ops::git_tag_create, git_ops::git_tag_delete, git_ops::git_operation, git_ops::git_stash_push, git_ops::git_stash_list, git_ops::git_stash_action, git_remote::git_init, git_remote::git_clone, git_remote::git_pull, semantic::semantic_ready, semantic::semantic_index, semantic::semantic_forget, semantic::semantic_search, sqlite_view::sqlite_tables, sqlite_view::sqlite_query, remote_image::fetch_remote_image, repo_dictionary::repo_dictionary_read, repo_dictionary::repo_dictionary_write, spell::spell_check, terminal::terminal_shells, terminal::terminal_spawn, terminal::terminal_write, terminal::terminal_resize, terminal::terminal_kill, spell::spell_suggest, ai::ai_chat, ai::ai_cancel, ai::ai_list_models, secrets::secret_store, secrets::secret_info, secrets::secret_delete, allow_preview_image, open_page, open_document_window, window_under_cursor, deliver_tab, close_current_window, drag_ghost_show, drag_ghost_move, drag_ghost_hide, drag_hover, drag_hover_end])
     .build(tauri::generate_context!())
     .expect("error while building TypeNova")
     .run(|app, event| {

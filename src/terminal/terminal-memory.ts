@@ -80,7 +80,8 @@ function saveHistory(): void {
   void inTurn(async () => { history = withCommands(await readHistory(), batch); await write(HISTORY_FILE, JSON.stringify(history)); });
 }
 
-export function addToHistory(entry: CommandEntry): void {
+/** `corrects` is a command told before that turned out to be only the beginning of this one. */
+export function addToHistory(entry: CommandEntry & { corrects?: string }): void {
   if (!rememberTerminals()) return;
   added.push(entry);
   if (!historyTimer) historyTimer = window.setTimeout(saveHistory, SAVE_DELAY_MS);

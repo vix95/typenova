@@ -1,4 +1,4 @@
-// "Commit and push" in the real program: the changes of the repository the open document belongs to are committed and pushed to its remote, on the real file system and with the real git.
+// "Save a version and send it" in the real program: the changes of the repository the open document belongs to are committed and pushed to its remote, on the real file system and with the real git.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -8,7 +8,7 @@ import { clickTreeFile, git, ignorableProblem } from "./helpers.mjs";
 
 const skip = !exeExists() && "the end-to-end build is missing (npm run e2e:build)";
 
-test("the button commits new and changed files of the repository and pushes them", { skip }, async () => {
+test("the one button saves new and changed files of the repository as a version and sends it", { skip }, async () => {
   const base = workspace("gitsync");
   const remote = path.join(base, "remote.git"), work = path.join(base, "CV-prep");
   fs.mkdirSync(remote, { recursive: true });
@@ -30,14 +30,14 @@ test("the button commits new and changed files of the repository and pushes them
     await app.ready();
     await clickTreeFile(app, "first.md");
     await app.waitFor(`document.querySelector('.cm-content')?.innerText.includes('First')`, { what: "first.md in the editor" });
-    await app.evaluate(`document.getElementById('gitSyncButton').click()`);
-    await app.waitFor(`!!document.querySelector('.git-sync-dialog[open] .git-sync-file')`, { what: "the dialog with the changes" });
-    const listed = await app.evaluate(`[...document.querySelectorAll('.git-sync-path')].map(x => x.textContent).sort()`);
+    await app.click("#sidebarChangesTab");
+    await app.waitFor(`document.querySelectorAll('#gitViewHost .git-file').length === 3`, { what: "the changed files" });
+    const listed = await app.evaluate(`[...document.querySelectorAll('#gitViewHost .git-file-name')].map(x => x.dataset.tooltip).sort()`);
     assert.deepEqual(listed, ["first.md", "ideas/assets/screen.png", "notes.md"]);
-    assert.match(await app.evaluate(`document.getElementById('gitSyncMessage').value`), /^Add .*; update first\.md$|files/);
-    assert.match(await app.evaluate(`document.querySelector('.git-sync-target').textContent`), /CV-prep · main → origin\/main/);
-    await app.evaluate(`document.querySelector('.git-sync-dialog .primary').click()`);
-    await app.waitFor(`!document.querySelector('.git-sync-dialog')`, { what: "the dialog to close after the push", timeout: 60000 });
+    assert.match(await app.text(".git-save"), /Save a version and send it|Zapisz wersję i wyślij/);
+    assert.match(await app.evaluate(`document.querySelector('.git-save').dataset.tooltip`), /origin\/main/);
+    await app.evaluate(`document.querySelector('.git-save').click()`);
+    await app.waitFor(`document.querySelectorAll('#gitViewHost .git-file').length === 0 && !!document.querySelector('.git-version')`, { what: "the version to be saved and sent", timeout: 60000 });
     assert.equal(git(work, "status", "--porcelain").trim(), "", "nothing is left uncommitted");
     assert.equal(git(remote, "log", "-1", "--format=%s", "main").trim(), git(work, "log", "-1", "--format=%s").trim(), "the remote has the new commit");
     assert.ok(git(remote, "ls-tree", "-r", "--name-only", "main").includes("ideas/assets/screen.png"), "the screenshot reached the remote");

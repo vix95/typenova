@@ -1,0 +1,166 @@
+/* The window: one bar on top (the window has none of the system), the panel of views on the left, the page in the middle, one line at the bottom. Everything has one place and keeps it. */
+#app { display: grid; grid-template-rows: var(--tn-titlebar-height) minmax(0, 1fr) var(--tn-statusbar-height); width: 100%; height: 100%; background: var(--desk); }
+
+/* ---- The bar ---- */
+.topbar { display: flex; align-items: center; gap: 4px; min-width: 0; padding-left: 8px; user-select: none; -webkit-user-select: none; }
+.logo { flex: none; height: 30px; padding: 0 10px; font-weight: 700; letter-spacing: -.01em; }
+.logo[aria-expanded="true"] { background: var(--hover); }
+.top-tabs { display: flex; flex: 1 1 auto; align-self: flex-end; min-width: 0; height: 36px; margin-left: 8px; }
+.mode-switch { display: flex; flex: none; gap: 4px; margin: 0 12px; }
+.mode-switch button { height: 30px; padding: 0 10px; color: var(--soft); }
+.mode-switch button:hover { background: none; }
+.mode-switch button:not([aria-disabled="true"]):hover { color: var(--ink); }
+.mode-switch button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.window-controls { display: flex; flex: none; align-self: stretch; }
+.window-controls button { display: grid; place-items: center; width: 44px; padding: 0; border-radius: 0; color: var(--soft); }
+.window-controls button:hover { color: var(--ink); }
+.window-controls #windowClose:hover { background: var(--ui-deleted); color: var(--page); }
+.window-controls button:focus-visible { outline-offset: -3px; }
+.window-controls .icon { width: 14px; height: 14px; }
+
+/* ---- Tabs ---- */
+.editor-tabs { display: flex; flex: 0 1 auto; align-items: center; gap: 2px; min-width: 0; height: 36px; }
+.editor-tab-list { display: flex; flex: 0 1 auto; align-items: stretch; min-width: 0; height: 36px; overflow: auto hidden; scrollbar-width: none; }
+.editor-tab { position: relative; display: flex; flex: 0 0 auto; max-width: 220px; border-radius: 8px 8px 0 0; color: var(--soft); user-select: none; }
+.editor-tab-main { min-width: 0; padding: 0 30px 0 14px; overflow: hidden; border-radius: 8px 8px 0 0; text-align: left; }
+.editor-tab-main:hover { background: none; color: var(--ink); }
+.editor-tab-main:focus-visible { outline-offset: -3px; }
+.editor-tab-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-tab.active { background: var(--page); color: var(--ink); font-weight: 500; }
+.editor-tab.preview .editor-tab-label { font-style: italic; }
+/* A round dot says "not saved yet"; the cross takes its place under the pointer. */
+.tab-dirty-mark { position: absolute; top: 15px; right: 13px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.tab-close-button { position: absolute; top: 8px; right: 6px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; opacity: 0; }
+.editor-tab:is(:hover, :focus-within) .tab-close-button { opacity: 1; }
+.editor-tab:is(:hover, :focus-within) .tab-dirty-mark { display: none; }
+.tab-close-icon { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.new-tab-button, .split-toggle-button, .editor-tabs-scroll-button { display: grid; flex: 0 0 30px; place-items: center; width: 30px; height: 28px; padding: 0; color: var(--soft); }
+.new-tab-button { margin-left: 4px; }
+:is(.new-tab-button, .split-toggle-button):hover, .split-toggle-button[aria-pressed="true"] { color: var(--ink); }
+.split-toggle-button[aria-pressed="true"] { background: var(--hover); }
+.editor-tabs-scroll-button { flex-basis: 22px; width: 22px; }
+.editor-tabs-scroll-button:disabled { display: none; }
+.editor-tab-list.is-reordering { cursor: grabbing; }
+.editor-tab.is-dragging { z-index: 5; background: var(--page); color: var(--ink); cursor: grabbing; }
+.editor-tab.drop-before { box-shadow: inset 2px 0 0 var(--ink); }
+.editor-tab.drop-after { box-shadow: inset -2px 0 0 var(--ink); }
+.editor-tab.is-dragging.will-detach { outline: 2px dashed var(--ink); outline-offset: -2px; opacity: .55; }
+.editor-tab.tab-skeleton { align-items: center; padding: 0 14px; border: 1px dashed var(--soft); border-bottom: 0; pointer-events: none; }
+
+/* ---- The middle ---- */
+.workbench { position: relative; display: flex; min-width: 0; min-height: 0; }
+.workbench-main { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; padding-right: 8px; }
+body.side-hidden .workbench-main { padding-left: 8px; }
+.layout { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; }
+.editor-pane, .preview-pane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: 8px; background: var(--page); }
+.editor-pane { flex: var(--editor-share, .5) 1 0; }
+.preview-pane { flex: var(--preview-share, .5) 1 0; }
+.layout:not(.preview-hidden) > .editor-pane { border-radius: 8px 0 0 8px; }
+.layout:not(.preview-hidden) > .preview-pane { border-radius: 0 8px 8px 0; }
+.layout.preview-hidden > :is(.preview-pane, .splitter[data-split="preview"]) { display: none; }
+.layout.preview-hidden > .editor-pane { flex: 1 1 0; }
+.preview-pane:is(.page-mode, .tree-mode) > #preview { display: none; }
+.preview-pane:fullscreen { border-radius: 0; }
+
+/* The dividers are the gaps themselves: a line appears only when one is under the pointer or has the keyboard. */
+.splitter, .editor-divider, .layout .ai-splitter { position: relative; z-index: 4; flex: 0 0 8px; align-self: stretch; border: 0; background: none; touch-action: none; user-select: none; cursor: col-resize; }
+.splitter[data-split="outline"] { flex-basis: 0; width: 0; }
+.splitter[data-split="preview"] { flex-basis: 1px; background: var(--line); }
+.splitter::after, .editor-divider::after, .layout .ai-splitter::after { content: ""; position: absolute; inset: 0 -4px; background: linear-gradient(var(--ink), var(--ink)) center / 2px 100% no-repeat; opacity: 0; }
+.editor-divider::after, .layout .ai-splitter::after { inset: 0; }
+.editor-divider[data-dir="column"] { cursor: row-resize; }
+.editor-divider[data-dir="column"]::after { background-size: 100% 2px; }
+:is(.splitter, .editor-divider, .layout .ai-splitter):is(:hover, :active, :focus-visible)::after { opacity: 1; }
+:is(.splitter, .editor-divider, .layout .ai-splitter):focus-visible { outline: none; }
+body.resizing-panels { cursor: col-resize; user-select: none; -webkit-user-select: none; }
+
+/* ---- Groups of documents: each has its own tabs over its own page ---- */
+.editor-groups { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; }
+.editor-groups > :is(.editor-group, .editor-split) { flex: 1 1 0; }
+.editor-split { display: flex; min-width: 0; min-height: 0; }
+.editor-split[data-dir="column"] { flex-direction: column; }
+.editor-group { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.editor { position: relative; display: flex; flex: 1 1 auto; align-items: stretch; min-width: 0; min-height: 0; overflow: hidden; background: var(--page); }
+.editor-pane:has(> .editor-groups.is-multi) { border-radius: 0; background: none; }
+.editor-groups.is-multi .editor { border-radius: 8px; }
+.editor-groups.is-multi .editor-tabs { padding-left: 8px; }
+.editor-groups.is-multi .editor-group:not(.is-focused) .editor-tab.active { color: var(--soft); font-weight: 400; }
+.editor-groups.is-multi .editor-group.is-focused .editor-tab.active .editor-tab-label { text-decoration: underline 2px; text-underline-offset: 6px; }
+.group-drop-overlay { position: fixed; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 8px; border: 2px dashed var(--ink); border-radius: 8px; background: color-mix(in srgb, var(--soft) 22%, transparent); text-align: center; pointer-events: none; }
+
+/* ---- The margin of the document ---- */
+.document-margin { position: relative; flex: 0 0 26px; width: 26px; padding: 0; overflow: hidden; border-radius: 0; }
+.document-margin:hover { background: var(--code); }
+.document-margin:focus-visible { outline-offset: -2px; }
+.margin-viewport { position: absolute; right: 0; width: 100%; background: color-mix(in srgb, var(--soft) 13%, transparent); }
+.margin-marks { position: absolute; inset: 0; }
+.margin-heading { position: absolute; right: 8px; width: 11px; height: 2px; border-radius: 1px; background: var(--soft); }
+.margin-heading[data-level="1"] { width: 14px; }
+.margin-heading.is-here { height: 3px; background: var(--ink); }
+.margin-bookmark { position: absolute; right: 8px; width: 11px; height: 8px; border: 1px solid var(--ink); background: var(--mark); }
+.margin-change { position: absolute; right: 2px; width: 3px; min-height: 3px; background: var(--chg); }
+.margin-list { width: 240px; max-height: min(420px, 70vh); }
+.margin-list .side-row { padding-left: calc(8px + var(--depth, 0) * 14px); }
+
+/* ---- The optional bar of formatting ---- */
+.formatbar { display: flex; flex: 0 0 auto; align-items: center; gap: 2px; min-width: 0; height: 40px; padding: 0 10px; border-bottom: 1px solid var(--line); background: var(--page); }
+.formatbar button, .toolbar-overflow summary { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; min-width: 30px; height: 30px; padding: 0 7px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.formatbar button[aria-pressed="true"] { background: var(--ui-active); }
+.formatbar .sep { flex: none; width: 1px; height: 18px; margin: 0 4px; background: var(--line); }
+.formatbar .outline-tool-label { display: none; }
+.toolbar-overflow { position: relative; margin-left: auto; }
+.toolbar-overflow summary { list-style: none; }
+.toolbar-overflow summary:hover, .toolbar-overflow[open] summary { background: var(--hover); }
+.toolbar-overflow-menu { position: absolute; z-index: 40; top: 36px; right: 0; width: 236px; max-height: min(460px, 70vh); padding: 6px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; background: var(--pop); box-shadow: var(--ui-shadow-popover); }
+.toolbar-overflow-menu button { justify-content: flex-start; width: 100%; padding: 0 8px; }
+.toolbar-overflow-menu button[data-overflow-label]::after { content: attr(data-overflow-label); }
+.toolbar-overflow-menu button:not([data-overflow-label]) .outline-tool-label { display: inline; }
+.toolbar-overflow-menu .sep { display: none; }
+
+/* ---- No document ---- */
+.empty-workspace { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; justify-content: center; gap: 18px; min-height: 0; padding: 24px; overflow: auto; }
+.empty-workspace-name { font-size: 33px; font-weight: 700; letter-spacing: -.02em; }
+.empty-workspace-actions { display: grid; width: min(280px, 100%); }
+.empty-workspace-actions button { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 34px; }
+body.no-document :is(#editorGroups, .formatbar, .status-items, #splitToggle, #modeSwitch, #editorTabsScrollLeft, #editorTabsScrollRight) { display: none; }
+
+/* ---- The line at the bottom ---- */
+.statusbar { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 10px 0 12px; color: var(--soft); font-size: 12.5px; white-space: nowrap; user-select: none; }
+.status-button { display: inline-flex; flex: none; align-items: center; gap: 7px; height: 22px; padding: 0 8px; }
+.status-button:hover, .terminal-toggle[aria-pressed="true"] { color: var(--ink); }
+.status-button :is(.icon, .ui-icon) { width: 14px; height: 14px; }
+.status-text { flex: 1 1 auto; min-width: 0; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; }
+.status-items, .status-details { display: inline-flex; align-items: center; }
+.status-details > span { padding: 0 8px; }
+/* A thin line in the middle of every gap; it belongs to the item after it, so a hidden item takes its line along. */
+.status-items > button, .status-details > * { position: relative; }
+:is(.status-items, .status-details) > :not([hidden]) + *::before { content: ""; position: absolute; top: 50%; left: -.5px; width: 1px; height: 12px; background: color-mix(in srgb, var(--soft) 45%, transparent); transform: translateY(-50%); pointer-events: none; }
+
+/* ---- Focus mode: only the text ---- */
+body.focus-mode :is(.side-panel, .side-splitter, .statusbar, .formatbar, .document-margin, #sidebarToggle, .mode-switch, #commandButton, #toggleAi, .editor-tabs-scroll-button, .new-tab-button, .split-toggle-button, .preview-pane, .splitter) { display: none; }
+body.focus-mode #app { grid-template-rows: var(--tn-titlebar-height) minmax(0, 1fr); background: var(--page); }
+body.focus-mode .editor-tab:not(.active) { display: none; }
+body.focus-mode .workbench-main { padding: 0; }
+.focus-hint { position: fixed; z-index: 50; bottom: 14px; left: 50%; min-height: 28px; padding: 0 12px; background: var(--page); color: var(--soft); font-size: 12.5px; transform: translateX(-50%); }
+
+/* ---- High contrast: the planes have the same colour, so a line tells them apart ---- */
+/* Drawn over the content: the text area and the terminal would cover an ordinary border. */
+:root[data-contrast="high"] :is(.editor-pane:not(:has(> .editor-groups.is-multi)), .preview-pane, .editor-groups.is-multi .editor, #brainView, .page, .ai-pane, .terminal-panel) { position: relative; }
+:root[data-contrast="high"] :is(.editor-pane:not(:has(> .editor-groups.is-multi)), .preview-pane, .editor-groups.is-multi .editor, #brainView, .page, .ai-pane, .terminal-panel)::after { content: ""; position: absolute; z-index: 40; inset: 0; border: 1px solid var(--line); border-radius: inherit; pointer-events: none; }
+:root[data-contrast="high"] .editor-tab.active { box-shadow: inset 1px 1px 0 var(--line), inset -1px 0 0 var(--line); }
+
+/* ---- Narrow windows ---- */
+@media (max-width: 900px) {
+  .side-panel { position: absolute; z-index: 100; top: 0; bottom: 0; left: 0; border-right: 1px solid var(--line); background: var(--desk); box-shadow: var(--ui-shadow-popover); }
+  .workbench-main { padding-left: 8px; }
+  .splitter[data-split="outline"] { display: none; }
+  .mode-switch { gap: 0; margin: 0 4px; }
+  .mode-switch button { padding: 0 8px; }
+  .editor-tab { max-width: 150px; }
+}
+@media (max-width: 640px) {
+  .window-controls button { width: 36px; }
+  .layout:not(.preview-hidden) { flex-direction: column; }
+  .layout:not(.preview-hidden) > .splitter[data-split="preview"] { width: 100%; pointer-events: none; }
+  .layout:not(.preview-hidden) > :is(.editor-pane, .preview-pane) { border-radius: 0; }
+}

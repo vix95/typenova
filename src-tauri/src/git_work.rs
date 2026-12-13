@@ -7,6 +7,7 @@
 use crate::git::{run_git, safe_relative_path, valid_rev};
 use crate::git_sync::{blocked_reason, current_branch, push_branch, push_remote, upstream_of_head};
 use serde::Serialize;
+use std::collections::HashMap;
 
 /// More changes than this are counted but not listed.
 const MAX_LISTED: usize = 2000;
@@ -24,6 +25,9 @@ pub struct FileState {
   /// Status in the working tree (`M`, `D`, `T`, or `?` for a new file that git does not know yet), empty when unchanged.
   pub worktree: String,
   pub conflicted: bool,
+  /// Lines added and deleted since the last commit; none for a new or a binary file.
+  pub added: Option<u32>,
+  pub deleted: Option<u32>,
 }
 
 #[derive(Serialize, Debug)]
@@ -57,9 +61,23 @@ fn parse_files(text: &str) -> (Vec<FileState>, bool) {
     let old_path = if x == 'R' || x == 'C' || y == 'R' || y == 'C' { parts.next().map(str::to_string) } else { None };
     let letter = |value: char| if value == ' ' { String::new() } else { value.to_string() };
     let (index, worktree) = if (x, y) == ('?', '?') { (String::new(), "?".to_string()) } else { (letter(x), letter(y)) };
-    files.push(FileState { path, old_path, index, worktree, conflicted });
+    files.push(FileState { path, old_path, index, worktree, conflicted, added: None, deleted: None });
   }
   (files, conflicts)
+}
+
+/// Reads `git diff --numstat -z`: the added and deleted lines by path (a renamed file by its new path).
+fn parse_line_counts(text: &str) -> HashMap<String, (Option<u32>, Option<u32>)> {
+  let mut counts = HashMap::new();
+  let mut parts = text.split('\0');
+  while let Some(entry) = parts.next() {
+    let mut fields = entry.splitn(3, '\t');
+    let (Some(added), Some(deleted), Some(path)) = (fields.next(), fields.next(), fields.next()) else { continue };
+    // A renamed file has an empty path here: its old and its new name follow.
+    let path = if path.is_empty() { parts.next().and_then(|_| parts.next()).unwrap_or_default() } else { path };
+    counts.insert(path.to_string(), (added.parse().ok(), deleted.parse().ok()));
+  }
+  counts
 }
 
 fn count_pair(text: &str) -> (u32, u32) {
@@ -78,6 +96,12 @@ fn state(repo: &str) -> Result<WorkState, String> {
   let (ahead, behind) = if upstream.is_some() { run_git(repo, &["rev-list", "--left-right", "--count", "HEAD...@{upstream}"]).map(|text| count_pair(&text)).unwrap_or((0, 0)) } else { (0, 0) };
   let has_commits = run_git(repo, &["rev-parse", "--verify", "-q", "HEAD"]).is_ok();
   let blocked = blocked_reason(repo, conflicts, &branch);
+  if has_commits && !files.is_empty() {
+    let counts = parse_line_counts(&run_git(repo, &["diff", "--numstat", "-z", "-M", "HEAD"]).unwrap_or_default());
+    for file in &mut files {
+      (file.added, file.deleted) = counts.get(&file.path).copied().unwrap_or_default();
+    }
+  }
   Ok(WorkState { branch, upstream, ahead, behind, has_commits, remote, files, total, blocked })
 }
 
@@ -229,6 +253,8 @@ mod tests {
     assert_eq!(files[4].old_path.as_deref(), Some("old-name.md"));
     assert!(!conflicts && parse_files("UU a.md\0").1);
     assert_eq!(count_pair("2\t1\n"), (2, 1));
+    let counts = parse_line_counts("6\t1\tnotes.md\0-\t-\tpicture.png\02\t0\t\0old.md\0new.md\0");
+    assert_eq!((counts["notes.md"], counts["picture.png"], counts["new.md"]), ((Some(6), Some(1)), (None, None), (Some(2), Some(0))));
   }
 
   #[test]
@@ -312,5 +338,46 @@ mod tests {
     assert!(switch(&repo, "main", "local").is_err());
     assert_eq!(current_branch(&repo).as_deref(), Some("release"));
     let _ = fs::remove_dir_all(&base);
+  }
+
+  #[test]
+  fn a_version_is_kept_when_it_cannot_be_sent_and_refused_in_the_wrong_state() {
+    if !git_available() {
+      return;
+    }
+    let dir = std::env::temp_dir().join(format!("typenova-work-states-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    git_in(&dir, &["init", "-q", "-b", "main"]);
+    for (key, value) in [("user.email", "t@example.com"), ("user.name", "Tester"), ("commit.gpgsign", "false")] {
+      git_in(&dir, &["config", key, value]);
+    }
+    let repo = dir.to_string_lossy().into_owned();
+    fs::write(dir.join("a.md"), "a\n").unwrap();
+    stage(&repo, &["a.md".into()]).unwrap();
+    commit_staged(&repo, "Add a").unwrap();
+
+    // No remote: the commit stays and the push says why it did not go.
+    let alone = push(&repo).unwrap();
+    assert!(!alone.pushed && alone.error.is_some());
+    git_in(&dir, &["remote", "add", "origin", &dir.join("missing.git").to_string_lossy()]);
+    assert!(!push(&repo).unwrap().pushed);
+    assert_eq!(git_in(&dir, &["log", "-1", "--format=%s"]).trim(), "Add a");
+
+    // The changed lines are counted; a new file has none.
+    fs::write(dir.join("a.md"), "b\nc\n").unwrap();
+    fs::write(dir.join("new.md"), "new\n").unwrap();
+    let files = state(&repo).unwrap().files;
+    let counts = |path: &str| files.iter().find(|file| file.path == path).map(|file| (file.added, file.deleted));
+    assert_eq!((counts("a.md"), counts("new.md")), (Some((Some(2), Some(1))), Some((None, None))));
+
+    // Without a branch, or with a merge in progress, nothing is committed.
+    stage(&repo, &["a.md".into()]).unwrap();
+    git_in(&dir, &["checkout", "-q", "--detach"]);
+    assert!(commit_staged(&repo, "No").is_err());
+    git_in(&dir, &["checkout", "-q", "main"]);
+    fs::write(dir.join(".git").join("MERGE_HEAD"), "0000000000000000000000000000000000000000\n").unwrap();
+    assert!(commit_staged(&repo, "No").unwrap_err().contains("merge"));
+    let _ = fs::remove_dir_all(&dir);
   }
 }

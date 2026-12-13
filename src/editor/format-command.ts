@@ -1,5 +1,4 @@
 /** The "Format document" command: formats or validates the active document by its type and reports what it did or where it found an error. */
-import { $ } from "../app/dom";
 import { documentState } from "../documents/document-state";
 import { langText } from "../i18n/language";
 import { showToast } from "../ui/toast";
@@ -29,8 +28,6 @@ export function formatActiveDocument(): void {
 }
 
 export function initFormatCommand(): void {
-  $("menuImport").addEventListener("click", () => void import("../documents/import-document").then(module => module.importDocument()));
-  $("menuFormat").addEventListener("click", () => formatActiveDocument());
   document.addEventListener("keydown", event => {
     if (event.shiftKey && event.altKey && !event.ctrlKey && !event.metaKey && event.code === "KeyF") { event.preventDefault(); formatActiveDocument(); }
   });

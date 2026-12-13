@@ -21,7 +21,7 @@ export async function expandAllFolders(): Promise<void> {
   const roots = documentState.projectRoots;
   if (!roots.length) return;
   const expanded = projectTreeState.expandedFolders;
-  if (roots.length > 1) for (const root of roots) expanded.add(root);
+  for (const root of roots) expanded.add(root);
   const queue = [...roots];
   let opened = 0, cut = false;
   while (queue.length && !cut) {
@@ -46,5 +46,7 @@ export async function collapseAllFolders(): Promise<void> {
   latest++;
   if (!documentState.projectRoots.length) return;
   projectTreeState.expandedFolders.clear();
+  // The only folder stays open: closed, it would leave one row and nothing to choose from.
+  if (documentState.projectRoots.length === 1) projectTreeState.expandedFolders.add(documentState.projectRoots[0]);
   await updateProjectTree();
 }

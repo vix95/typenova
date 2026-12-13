@@ -2,7 +2,7 @@
 import { preview } from "../app/workspace-dom";
 import { registerViewSetup, view } from "./editor-view";
 import { editorScrollFor, previewScrollFor, type ScrollPanes } from "./scroll-map";
-import { updateMinimapViewport } from "./minimap";
+import { updateMarginViewport } from "./document-margin";
 import { updateActiveOutline } from "../outline/outline";
 import { cancelQueuedPreviewAnchor } from "../preview/preview-scroll-memory";
 import { previewState } from "../preview/preview-state";
@@ -136,7 +136,7 @@ export function initScrollSync(): void {
     attachScrollIntentListeners(target.scrollDOM, "editor");
     target.scrollDOM.addEventListener("scroll", () => {
       if (target !== view) return;
-      updateMinimapViewport();
+      updateMarginViewport();
       updateActiveOutline();
       handleSynchronizedScroll("editor");
     }, { passive: true });

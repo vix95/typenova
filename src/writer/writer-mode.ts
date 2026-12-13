@@ -1,38 +1,30 @@
-/** The Writer mode as the person meets it: one button (and Ctrl+/) that switches the editor between Markdown source and the rendered, directly editable text, remembered between runs. The document is the same text either way, so nothing is converted and the editor's own history, search and saving keep working. */
+/** The "Write" mode in the editors: every Markdown document gets (or loses) the extension that renders its text in place. The document is the same text either way, so nothing is converted and the editor's own history, search and saving keep working. */
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { $ } from "../app/dom";
-import { documentState } from "../documents/document-state";
+import { onViewModeChanged, toggleWriting, writesIn } from "../app/view-mode";
+import { documentState, type DocumentTab } from "../documents/document-state";
 import { showFileTab } from "../documents/file-navigation";
-import { dispatchToAllViews, view } from "../editor/editor-view";
+import { tabIdInView } from "../documents/groups-state";
+import { allEditorViews, view } from "../editor/editor-view";
 import { langText } from "../i18n/language";
-import { readPreferenceFlag, writePreferenceFlag } from "../settings/preferences";
+import { schedulePreview, syncPreviewForActiveDocument } from "../preview/preview-scheduler";
+import { previewState } from "../preview/preview-state";
 import { showToast } from "../ui/toast";
 import { setLinkOpener, setWriterToggleHandler, writerCompartment, writerExtensions } from "./writer-extension";
 
-const KEY = "typenova.writer";
-let enabled = readPreferenceFlag(KEY, false);
+/** The change of the editor's state that puts a document in the mode it is to be shown in. */
+export const writerEffect = (tab: DocumentTab) => writerCompartment.reconfigure(writerExtensions(writesIn(tab.path || tab.label)));
 
-function labels(): void {
-  const button = $("toggleWriter");
-  const text = enabled ? langText("Pisarz: włączony. Wróć do źródła Markdown (Ctrl+/)", "Writer: on. Back to the Markdown source (Ctrl+/)") : langText("Pisarz: edytuj tekst w postaci wyrenderowanej (Ctrl+/)", "Writer: edit the rendered text (Ctrl+/)");
-  button.dataset.tooltip = text; button.setAttribute("aria-label", text);
-  button.setAttribute("aria-pressed", String(enabled));
-  button.classList.toggle("selected", enabled); button.classList.toggle("primary", enabled);
+/** Documents that are not shown get the mode in their saved state; the ones on screen through their editor. */
+function applyEverywhere(): void {
+  for (const tab of documentState.tabs) tab.state = tab.state.update({ effects: writerEffect(tab) }).state;
+  for (const target of allEditorViews()) {
+    const tab = documentState.tabs.find(item => item.id === tabIdInView(target));
+    if (tab) target.dispatch({ effects: writerEffect(tab) });
+  }
+  syncPreviewForActiveDocument();
+  if (previewState.previewVisible) schedulePreview();
+  requestAnimationFrame(() => { view.requestMeasure(); view.focus(); });
 }
-
-export function setWriterMode(on: boolean): void {
-  enabled = on;
-  writePreferenceFlag(KEY, on);
-  document.body.classList.toggle("writer-mode", on);
-  const effect = writerCompartment.reconfigure(writerExtensions(on));
-  // Documents that are not shown get the switch in their saved state; the ones on screen through the editor.
-  for (const tab of documentState.tabs) tab.state = tab.state.update({ effects: effect }).state;
-  dispatchToAllViews({ effects: effect });
-  labels();
-  requestAnimationFrame(() => view.requestMeasure());
-}
-
-export const toggleWriterMode = (): void => setWriterMode(!enabled);
 
 /** A Ctrl+click on a link: a web address opens in the browser, a path opens the note (relative to the document), an anchor is not followed here. */
 async function followLink(target: Parameters<Parameters<typeof setLinkOpener>[0]>[0]): Promise<void> {
@@ -45,11 +37,9 @@ async function followLink(target: Parameters<Parameters<typeof setLinkOpener>[0]
   if (result !== "shown") showToast(langText("Nie można otworzyć tego pliku.", "That file could not be opened."));
 }
 
-export function installWriterMode(): void {
+export function initWriterMode(): void {
   setLinkOpener(target => { void followLink(target); });
-  setWriterToggleHandler(toggleWriterMode);
-  $("toggleWriter").addEventListener("click", toggleWriterMode);
-  document.addEventListener("typenova:language-changed", labels);
-  document.body.classList.toggle("writer-mode", enabled);
-  labels();
+  setWriterToggleHandler(toggleWriting);
+  onViewModeChanged(applyEverywhere);
+  applyEverywhere();
 }

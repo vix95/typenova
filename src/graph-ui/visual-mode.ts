@@ -1,6 +1,7 @@
 /** Graph/Tree mode switch and its UI synchronisation. */
 import type { GraphVisualMode } from "../graph/renderers";
 import { $ } from "../app/dom";
+import { langText } from "../i18n/language";
 import { syncGraphSearchClear } from "./graph-interactions";
 import { renderGraph } from "./graph-renderer";
 import { graphUi } from "./graph-state";
@@ -17,23 +18,17 @@ export function syncGraphVisualModeUI() {
   const isTree = graphUi.graphVisualMode === "tree";
   workspace.classList.toggle("tree-view-mode", isTree);
   workspace.classList.toggle("graph-flat-view-mode", !isTree && !graphUi.graphGlobeMode);
-  workspace.setAttribute("aria-label", isTree ? (document.documentElement.lang === "en" ? "Section hierarchy workspace" : "Obszar hierarchii sekcji") : (document.documentElement.lang === "en" ? "Section graph workspace" : "Obszar grafu sekcji"));
+  workspace.setAttribute("aria-label", isTree ? (document.documentElement.lang === "en" ? "Tree of headings" : "Drzewo nagłówków") : (document.documentElement.lang === "en" ? "Map of links" : "Mapa powiązań"));
   toolbar?.classList.toggle("tree-view-mode", isTree);
   graph.hidden = isTree;
   tree.hidden = !isTree;
   legend.hidden = isTree;
-  graphButton.classList.toggle("is-active", !isTree);
-  treeButton.classList.toggle("is-active", isTree);
   graphButton.setAttribute("aria-pressed", String(!isTree));
   treeButton.setAttribute("aria-pressed", String(isTree));
   const en = document.documentElement.lang === "en";
   const title = $("brainWorkspaceTitle") as HTMLElement;
-  const description = $("brainWorkspaceDescription") as HTMLElement;
-  const icon = $("brainHeaderIcon") as HTMLElement | null;
-  if (title) title.textContent = isTree ? (en ? "Section tree" : "Drzewo sekcji") : (en ? "Section graph" : "Graf sekcji");
-  if (description) description.textContent = isTree ? (en ? "Explore connected heading nodes arranged by their parent-child hierarchy. Drag the empty canvas to pan." : "Odkrywaj połączone węzły nagłówków według relacji rodzic–dziecko. Przeciągnij puste tło, aby przesunąć planszę.") : (en ? "Explore document structure and relationships between topics." : "Odkrywaj strukturę dokumentów i powiązania między tematami.");
-  if (icon) icon.innerHTML = isTree ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M5 8h6M5 16h6M11 8v8M11 8h8M11 16h8"/><circle cx="5" cy="5" r="1.5"/><circle cx="5" cy="19" r="1.5"/><circle cx="11" cy="8" r="1.5"/><circle cx="11" cy="16" r="1.5"/><circle cx="19" cy="8" r="1.5"/><circle cx="19" cy="16" r="1.5"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="18.5" cy="5" r="2"/><circle cx="18.5" cy="19" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="12" r="2.5"/><path d="m6.8 7.3 3.3 3.1m4.1-1.2 2.5-2m-3.8 6.4 4.1 4M6.8 16.7l3.2-3"/></svg>';
-  const graphModeLabel = en ? "Show graph view" : "Pokaż widok grafu";
+  if (title) title.textContent = isTree ? langText("Drzewo sekcji", "Section tree") : langText("Mapa powiązań", "Map of links");
+  const graphModeLabel = en ? "Show the map" : "Pokaż mapę";
   graphButton.setAttribute("aria-label", graphModeLabel); graphButton.dataset.tooltip = graphModeLabel; graphButton.removeAttribute("title");
   const treeModeLabel = en ? "Show tree view" : "Pokaż widok drzewa";
   treeButton.setAttribute("aria-label", treeModeLabel); treeButton.dataset.tooltip = treeModeLabel; treeButton.removeAttribute("title");
@@ -49,39 +44,31 @@ export function syncGraphVisualModeUI() {
   treeZoomControls.setAttribute("aria-label", en ? "Tree zoom controls" : "Sterowanie powiększeniem drzewa");
   const treeMinimap = $("brainTreeMinimap") as HTMLElement;
   const treeMinimapTitle = $("brainTreeMinimapTitle") as HTMLElement;
-  treeMinimapTitle.textContent = en ? "Minimap" : "Mini-mapa";
-  treeMinimap.setAttribute("aria-label", en ? "Tree minimap. Click or drag to reposition the view; use arrow keys when focused." : "Mini-mapa drzewa. Kliknij lub przeciągnij, aby przesunąć widok; użyj strzałek, gdy minimapa ma fokus.");
+  treeMinimapTitle.textContent = en ? "The whole tree" : "Całe drzewo";
+  treeMinimap.setAttribute("aria-label", en ? "Tree minimap. Click or drag to reposition the view; use arrow keys when focused." : "Mini-mapa drzewa. Kliknij lub przeciągnij, aby przesunąć widok; użyj strzałek, gdy jest wybrany.");
   treeMinimap.hidden = !isTree || !graphTreeMinimapModel;
   const flatMinimap = $("brainGraphMinimap") as HTMLElement;
   const flatMinimapTitle = $("brainGraphMinimapTitle") as HTMLElement;
-  flatMinimapTitle.textContent = en ? "Graph minimap" : "Mini-mapa grafu";
-  flatMinimap.setAttribute("aria-label", en ? "Graph minimap. Click or drag to reposition the view; use arrow keys when focused." : "Mini-mapa grafu. Kliknij lub przeciągnij, aby przesunąć widok; użyj strzałek, gdy minimapa ma fokus.");
+  flatMinimapTitle.textContent = en ? "The whole map" : "Cała mapa";
+  flatMinimap.setAttribute("aria-label", en ? "A small view of the whole map. Click or drag to reposition the view; use arrow keys when focused." : "Mały widok całej mapy. Kliknij lub przeciągnij, aby przesunąć widok; użyj strzałek, gdy jest wybrany.");
   flatMinimap.hidden = isTree || graphUi.graphGlobeMode || !graphUi.graphFlatMinimapReady;
   syncGraphTreeMinimapViewport();
   syncGraphTreeZoomControls();
-  const fitButton = $("brainFit") as HTMLButtonElement;
-  const fitLabel = en ? "Fit graph" : "Dopasuj graf"; fitButton.setAttribute("aria-label", fitLabel); fitButton.dataset.tooltip = fitLabel; fitButton.removeAttribute("title");
-  const refresh = $("brainRefresh") as HTMLButtonElement;
-  const refreshLabel = en ? "Refresh section index" : "Odśwież indeks sekcji";
-  refresh.setAttribute("aria-label", refreshLabel); refresh.dataset.tooltip = refreshLabel; refresh.removeAttribute("title");
-  const scopeButton = $("brainScopeButton") as HTMLButtonElement;
-  const scopeLabel = en ? "Change project folder" : "Zmień folder projektu";
-  scopeButton.setAttribute("aria-label", scopeLabel); scopeButton.dataset.tooltip = scopeLabel; scopeButton.removeAttribute("title");
-  graph.setAttribute("aria-label", en ? "Interactive graph of Markdown sections" : "Interaktywny graf sekcji Markdown");
-  tree.setAttribute("aria-label", en ? "Hierarchical tree of connected Markdown section nodes. Drag the empty canvas to pan; use the mouse wheel to zoom in or out." : "Hierarchiczne drzewo połączonych węzłów sekcji Markdown. Przeciągnij puste tło, aby przesunąć planszę; użyj rolki myszy, aby powiększyć lub pomniejszyć.");
+  graph.setAttribute("aria-label", en ? "Map of links between the notes" : "Mapa powiązań między notatkami");
+  tree.setAttribute("aria-label", en ? "Tree of the headings of the notes. Drag the empty canvas to pan; use the mouse wheel to zoom in or out." : "Drzewo nagłówków notatek. Przeciągnij puste tło, aby przesunąć planszę; użyj rolki myszy, aby powiększyć lub pomniejszyć.");
   const searchInput = $("brainFilter") as HTMLInputElement;
-  if (searchInput) { const label = en ? (isTree ? "Filter section nodes and file paths" : "Filter graph sections and files") : (isTree ? "Filtruj węzły sekcji i ścieżki plików" : "Filtruj sekcje i pliki w grafie"); searchInput.placeholder = isTree ? (en ? "Filter section nodes and file paths…" : "Filtruj węzły sekcji i ścieżki plików…") : (en ? "Filter sections and files…" : "Filtruj sekcje i pliki w grafie…"); searchInput.setAttribute("aria-label", label); searchInput.dataset.tooltip = label; }
+  if (searchInput) { const label = en ? (isTree ? "Search the headings and files in the tree" : "Search the headings and files on the map") : (isTree ? "Szukaj nagłówków i plików w drzewie" : "Szukaj nagłówków i plików na mapie"); searchInput.placeholder = isTree ? (en ? "Search the tree" : "Szukaj w drzewie") : (en ? "Search the map" : "Szukaj na mapie"); searchInput.setAttribute("aria-label", label); searchInput.dataset.tooltip = label; }
   const searchForm = $("brainSearchForm") as HTMLFormElement;
-  if (searchForm) searchForm.setAttribute("aria-label", en ? (isTree ? "Search section tree" : "Search section graph") : (isTree ? "Wyszukaj w drzewie sekcji" : "Wyszukaj w grafie sekcji"));
+  if (searchForm) searchForm.setAttribute("aria-label", en ? (isTree ? "Search in the tree" : "Search on the map") : (isTree ? "Szukaj w drzewie" : "Szukaj na mapie"));
   const searchClear = $("brainFilterClear") as HTMLButtonElement;
   if (searchClear) { const label = en ? "Clear section search" : "Wyczyść wyszukiwanie sekcji"; searchClear.setAttribute("aria-label", label); searchClear.dataset.tooltip = label; }
   const filterButton = $("brainFilesButton") as HTMLButtonElement;
-  if (filterButton) { filterButton.dataset.tooltip = en ? "Open document and folder filters" : "Otwórz filtry dokumentów i katalogów"; filterButton.removeAttribute("title"); }
+  if (filterButton) { filterButton.dataset.tooltip = en ? "Choose the files and folders on the map" : "Wybierz pliki i foldery na mapie"; filterButton.removeAttribute("title"); }
   const filterPanel = $("brainFilterPanel") as HTMLElement;
-  if (filterPanel) filterPanel.setAttribute("aria-label", en ? "Document and folder filters" : "Filtry dokumentów i katalogów");
+  if (filterPanel) filterPanel.setAttribute("aria-label", en ? "Files and folders on the map" : "Pliki i foldery na mapie");
   const filterPanelTitle = filterPanel?.querySelector<HTMLElement>(".brain-filter-panel-title strong");
-  if (filterPanelTitle) filterPanelTitle.textContent = en ? "Document filters" : "Filtry dokumentów";
-  graph.parentElement?.setAttribute("aria-label", isTree ? (en ? "Section tree view" : "Widok drzewa sekcji") : (en ? "Interactive graph view" : "Interaktywny widok grafu"));
+  if (filterPanelTitle) filterPanelTitle.textContent = en ? "Files on the map" : "Pliki na mapie";
+  graph.parentElement?.setAttribute("aria-label", isTree ? (en ? "Section tree view" : "Widok drzewa sekcji") : (en ? "Map of links" : "Mapa powiązań"));
 }
 export function setGraphVisualMode(mode: GraphVisualMode) {
   if (graphUi.graphVisualMode === mode) { syncGraphVisualModeUI(); return; }

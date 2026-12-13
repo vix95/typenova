@@ -83,7 +83,9 @@ export interface CanvasScene {
   priorityNodeScratch: Array<Node | null>;
   renderEdgeScratch: Edge[];
   edgeSpatialQueryBounds: { left: number; right: number; top: number; bottom: number; };
-  theme: { border: string; accent: string; text: string; editorBg: string; font: string; focus: string; };
+  theme: { border: string; accent: string; text: string; editorBg: string; font: string; focus: string; soft: string; mark: string; };
+  /** The section that stands for the open document (its first heading), marked on the map. */
+  hereId: string | null;
   refreshTheme: () => void;
   /** Gives every node the colour of the colour mode and the theme in use. */
   recolor: () => void;

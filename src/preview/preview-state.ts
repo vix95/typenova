@@ -1,5 +1,4 @@
 /** Shared state of the preview pipeline: worker bookkeeping, block metrics and caches. */
-import { readPreferenceFlag } from "../settings/preferences";
 import MarkdownIt from "markdown-it";
 import type { HiddenRange } from "../documents/section-ranges";
 
@@ -20,11 +19,11 @@ export const previewState = {
   blockOffsets: [0] as number[],
   totalPreviewHeight: 0 as number,
   lastRenderedRange: [-1, -1] as [number, number],
-  previewPreference: readPreferenceFlag("typenova.previewVisible", true) as boolean,
+  /** The document is read in full screen, so the preview is on screen whatever the mode. */
+  readingFullscreen: false as boolean,
   previewVisible: undefined as unknown as boolean,
   renderWorker: null as Worker | null,
   // Markdown parsing/rendering must stay in the worker to keep the UI responsive.
   previewFallbackActive: false as boolean,
   previewFallbackRenderer: null as MarkdownIt | null,
 };
-previewState.previewVisible = previewState.previewPreference;

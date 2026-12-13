@@ -18,27 +18,32 @@ test("the graph colours switch by mode and the tree draws only what is near the 
   const app = await startApp({ projects: [folder] });
   try {
     await app.ready();
-    await app.evaluate(`document.getElementById('sidebarBrainTab').click()`);
+    await app.evaluate(`document.getElementById('sidebarMapTab').click()`);
     await app.waitFor(`/\\d/.test(document.getElementById('brainStatus')?.textContent ?? '') && !!document.querySelector('#brainGraph .brain-canvas')`, { what: "the graph", timeout: 120000 });
 
-    // The colour mode: by level (the default) with a legend of the levels, then by file, then one colour, then back.
+    const pixels = `(() => { const c = document.querySelector('#brainGraph .brain-canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) >>> 0; return h; })()`;
+    const next = () => app.evaluate(`document.getElementById('brainColorModeButton').click()`);
+    // The colour mode: one colour (the default, without a legend), then by level with a legend of the levels, then by file, then back.
     const mode = () => app.evaluate(`({ label: document.getElementById('brainColorModeLabel').textContent, aria: document.getElementById('brainColorModeButton').getAttribute('aria-label'),
       tip: document.getElementById('brainColorModeButton').dataset.tooltip, keys: [...document.querySelectorAll('#brainColorLegend .brain-level-key')].map(k => k.textContent),
       legendHidden: document.getElementById('brainColorLegend').hidden, stored: localStorage.getItem('typenova.graph.colorMode') })`);
+    assert.equal((await mode()).legendHidden, true, "one colour needs no legend");
+    const calm = await app.evaluate(pixels);
+    await next();
     const start = await mode();
+    assert.notEqual(await app.evaluate(pixels), calm, "the map is drawn in the new colours");
     assert.deepEqual(start.keys, ["H1", "H2", "H3", "H4+"], "the legend shows the levels");
-    assert.ok(start.aria && start.aria === start.tip, "the button has a label and the same tooltip");
+    assert.ok(start.label, "the item of the menu names the mode");
     const sizes = await app.evaluate(`[...document.querySelectorAll('#brainColorLegend .brain-level-dot')].map(d => d.getBoundingClientRect().width)`);
     assert.ok(sizes[0] > sizes[1] && sizes[1] > sizes[2], `a higher heading has a larger dot (${sizes})`);
-    const pixel = () => app.evaluate(`(() => { const c = document.querySelector('#brainGraph .brain-canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) >>> 0; return h; })()`);
-    const before = await pixel();
-    await app.evaluate(`document.getElementById('brainColorModeButton').click()`);
+        const byLevel = await app.evaluate(pixels);
+    await next();
     const byFile = await mode();
     assert.equal(byFile.stored, "file"); assert.equal(byFile.keys.length, 0); assert.equal(byFile.legendHidden, false);
-    assert.notEqual(await pixel(), before, "the graph is drawn in the new colours");
-    await app.evaluate(`document.getElementById('brainColorModeButton').click()`);
-    assert.equal((await mode()).legendHidden, true, "one colour needs no legend");
-    await app.evaluate(`document.getElementById('brainColorModeButton').click()`);
+    assert.notEqual(await app.evaluate(pixels), byLevel, "the map is drawn in the colours of the files");
+    await next();
+    assert.equal((await mode()).stored, "uniform");
+    await next();
     assert.equal((await mode()).stored, "level");
 
     // The other language names the mode too.
@@ -48,13 +53,11 @@ test("the graph colours switch by mode and the tree draws only what is near the 
     assert.notEqual(other.label, start.label, "the label follows the language");
     await app.evaluate(`document.documentElement.lang = '${lang}'`);
 
-    // The tree: 1950 sections, a few hundred cards at most, each with the dot of its level.
+    // The tree: 1950 sections, a few hundred cards at most.
     await app.evaluate(`document.getElementById('brainTreeModeButton').click()`);
     await app.waitFor(`${cards} > 0`, { what: "the tree", timeout: 30000 });
-    const first = await app.evaluate(`({ count: ${cards}, dots: document.querySelectorAll('#brainTree .brain-tree-node-dot').length, h1: getComputedStyle(document.querySelector('#brainTree .brain-tree-node.level-1 .brain-tree-node-dot')).width })`);
+    const first = await app.evaluate(`({ count: ${cards} })`);
     assert.ok(first.count < 400, `only the cards near the view are drawn (${first.count})`);
-    assert.equal(first.dots, first.count);
-    assert.equal(first.h1, "9px");
 
     // Panning far down draws the cards that come into view and takes away those left behind.
     const firstIds = await app.evaluate(`[...document.querySelectorAll('#brainTree .brain-tree-node')].map(n => n.dataset.sectionId)`);

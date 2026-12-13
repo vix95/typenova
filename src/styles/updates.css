@@ -6,9 +6,9 @@
 #updateCheckNow.is-checking:disabled { opacity: 1; }
 @keyframes update-spin { to { transform: rotate(360deg); } }
 
-.update-bar { position: relative; height: 4px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--ui-accent) 20%, transparent); }
+.update-bar { position: relative; height: 4px; overflow: hidden; border-radius: 999px; background: var(--line); }
 .update-bar[hidden] { display: none; }
-.update-bar::before { content: ""; position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--ui-accent); }
+.update-bar::before { content: ""; position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--ink); }
 .update-bar[data-state="determinate"]::before { width: var(--progress, 0%); transition: width 160ms linear; }
 .update-bar[data-state="indeterminate"]::before { width: 38%; animation: update-sweep 1.15s ease-in-out infinite; }
 @keyframes update-sweep { from { transform: translateX(-105%); } to { transform: translateX(270%); } }

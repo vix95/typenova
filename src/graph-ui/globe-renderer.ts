@@ -482,13 +482,13 @@ export function renderGlobe() {
   globeScene.visible = graphUi.graphSections.filter(s => (graphUi.graphSelectedFiles === null || graphUi.graphSelectedFiles.has(s.path)) && (!globeScene.filter || s.title.toLocaleLowerCase().includes(globeScene.filter) || s.file.toLocaleLowerCase().includes(globeScene.filter) || s.path.toLocaleLowerCase().includes(globeScene.filter)));
   globeScene.total = globeScene.visible.length;
   globeScene.status = $("brainStatus") as HTMLElement;
-  if (graphUi.graphSections.length) globeScene.status.textContent = langText(`${graphUi.graphSections.length} sekcji · widoczne: ${globeScene.total}`, `${graphUi.graphSections.length} sections · visible: ${globeScene.total}`);
+  if (graphUi.graphSections.length) globeScene.status.textContent = langText(`${graphUi.graphSections.length} nagłówków, widoczne: ${globeScene.total}`, `${graphUi.graphSections.length} headings, visible: ${globeScene.total}`);
   if (!globeScene.visible.length) {
     graphUi.hoveredRelatedSectionId = null;
     if (graphUi.graphAnimationFrame) cancelAnimationFrame(graphUi.graphAnimationFrame); graphUi.graphAnimationFrame = 0; graphUi.graphRenderToken++; graphUi.stopGraphLayout = null;
     const noneSelected = graphUi.graphSelectedFiles !== null && graphUi.graphSelectedFiles.size === 0;
     if (noneSelected) {
-      globeScene.graph.innerHTML = `<div class="brain-empty brain-empty-no-selection"><span class="brain-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.5 15.5 5 5"/></svg></span><strong>${langText("Wszystkie dokumenty są ukryte", "All documents are hidden")}</strong><span>${langText("Włącz dokument lub katalog w panelu Filtry, aby ponownie wyświetlić graf.", "Enable a document or folder in the Filters panel to show the graph again.")}</span></div>`;
+      globeScene.graph.innerHTML = `<div class="brain-empty brain-empty-no-selection"><span class="brain-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.5 15.5 5 5"/></svg></span><strong>${langText("Wszystkie dokumenty są ukryte", "All documents are hidden")}</strong><span>${langText("Włącz plik albo folder w Filtrach, aby znów zobaczyć mapę.", "Turn on a file or a folder in Filters to see the map again.")}</span></div>`;
       globeScene.graph.querySelector<HTMLElement>(".brain-empty-no-selection")?.setAttribute("role", "status");
     } else {
       globeScene.graph.innerHTML = `<div class="brain-empty"><span class="brain-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.5 15.5 5 5"/></svg></span><strong>${langText("Nie znaleziono sekcji", "No sections found")}</strong><span>${langText("Zmień filtr lub wybór plików, albo otwórz projekt zawierający nagłówki Markdown.", "Change the filter or file selection, or open a project containing Markdown headings.")}</span></div>`;
@@ -508,7 +508,7 @@ export function renderGlobe() {
   globeScene.svg.setAttribute("height", String(globeScene.viewportHeight));
   globeScene.svg.setAttribute("preserveAspectRatio", "none");
   globeScene.svg.classList.add("brain-svg");
-  globeScene.svg.setAttribute("aria-label", langText("Interaktywny graf sekcji. Przeciągnij tło, aby przesunąć; użyj kółka myszy, aby przybliżyć.", "Interactive section graph. Drag the background to pan; use the mouse wheel to zoom."));
+  globeScene.svg.setAttribute("aria-label", langText("Mapa powiązań. Przeciągnij tło, aby przesunąć; użyj kółka myszy, aby przybliżyć.", "Map of links. Drag the background to pan; use the mouse wheel to zoom."));
   globeScene.animateEntry = graphUi.graphMotion && graphUi.graphAnimateNextRender;
   globeScene.svg.classList.toggle("no-node-enter", !globeScene.animateEntry);
   globeScene.svg.classList.toggle("no-motion", !graphUi.graphMotion);

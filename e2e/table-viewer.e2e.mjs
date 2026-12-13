@@ -18,7 +18,7 @@ test("a table opens at full size from its icon, shows every column in full and c
     assert.deepEqual(icon, { label: "Show the table at full size", tooltip: "Show the table at full size", svg: true, text: "" });
 
     // A long table scrolls in its own box, never taller than the preview: its horizontal scrollbar can be seen together with the table, not only below the last row.
-    const box = await app.evaluate(`(() => { const t = document.querySelector('#preview .table-frame > table'), r = t.getBoundingClientRect(), p = document.getElementById('preview').getBoundingClientRect();
+    const box = await app.evaluate(`(() => { const t = document.querySelector('#preview .table-frame'), r = t.getBoundingClientRect(), p = document.getElementById('preview').getBoundingClientRect();
       return { wide: t.scrollWidth > t.clientWidth, tall: t.scrollHeight > t.clientHeight, fitsInPane: r.height <= p.height, sticky: getComputedStyle(t.querySelector('thead th')).position }; })()`);
     assert.deepEqual(box, { wide: true, tall: true, fitsInPane: true, sticky: "sticky" });
     const inPane = await app.evaluate(`document.querySelector('#preview table').getBoundingClientRect().width`);
@@ -38,7 +38,7 @@ test("a table opens at full size from its icon, shows every column in full and c
 
     await app.key("Escape", "Escape", 27);
     await app.waitFor(`!document.querySelector('dialog.table-viewer').open`, { what: "Escape to close the window" });
-    assert.equal(await app.evaluate(`document.activeElement.classList.contains('table-expand')`), true, "the focus returns to the icon");
+    await app.waitFor(`document.activeElement.classList.contains('table-expand')`, { what: "the focus to return to the icon" });
     assert.equal(await app.evaluate(`document.querySelector('dialog.table-viewer table')`), null, "the copy of the table is gone");
 
     await app.evaluate(`document.getElementById('languageSelect').value = 'pl'; document.getElementById('languageSelect').dispatchEvent(new Event('change'))`);

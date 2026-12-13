@@ -1,4 +1,4 @@
-/** What is done with a repository as a whole, outside its history: make one in a folder, clone one from the web (as Fork does) and fetch the latest changes of the current branch. */
+/** What is done with a repository as a whole, outside its history: make one in a folder, clone one from the web and fetch the latest changes of the current branch. */
 import { open } from "@tauri-apps/plugin-dialog";
 import { $ } from "../app/dom";
 import { documentState } from "../documents/document-state";
@@ -10,7 +10,7 @@ import { appAlert, appConfirm } from "../ui/dialogs";
 import { showToast } from "../ui/toast";
 import { gitClone, gitInit, gitPull, gitRepoRoot } from "./git-api";
 import { cloneFolderName, isCloneUrl, pullSummary } from "./git-repo-model";
-import { repositoryInUse } from "./git-sync-dialog";
+import { repositoryInUse } from "./repository-in-use";
 
 const CLONE_PARENT_KEY = "typenova.git.cloneParent";
 
@@ -115,7 +115,7 @@ export async function pullChanges(inRepository?: string): Promise<void> {
   } finally { pulling = false; button.removeAttribute("aria-busy"); button.classList.remove("is-busy"); }
 }
 
-const PULL_LABEL = (): string => langText("Pobierz ostatnie zmiany do bieżącej gałęzi (pull)", "Pull the latest changes into the current branch");
+const PULL_LABEL = (): string => langText("Pobierz najnowsze wersje, które wysłali inni (pull)", "Get the latest versions others have sent (pull)");
 
 /** Wires the buttons and the menu items; the labels follow the language. */
 export function installGitRepoActions(): void {
@@ -124,8 +124,6 @@ export function installGitRepoActions(): void {
   label();
   document.addEventListener("typenova:language-changed", label);
   button.addEventListener("click", () => void pullChanges());
-  $("menuGitPull").addEventListener("click", () => void pullChanges());
-  $("menuGitInit").addEventListener("click", () => void createRepository());
-  $("menuGitClone").addEventListener("click", () => void cloneRepository());
-  $("menuGitSync").addEventListener("click", () => $("gitSyncButton").click());
+  $("gitInitButton").addEventListener("click", () => void createRepository());
+  $("gitCloneButton").addEventListener("click", () => void cloneRepository());
 }

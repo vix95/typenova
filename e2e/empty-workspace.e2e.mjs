@@ -6,13 +6,13 @@ import { clickTreeFile, openNote } from "./helpers.mjs";
 
 const skip = !exeExists() && "the end-to-end build is missing (npm run e2e:build)";
 const state = `(() => { const shown = id => { const e = document.getElementById(id) ?? document.querySelector(id); return !!e && e.getClientRects().length > 0; }; return {
-  empty: shown('emptyWorkspace'), editor: shown('editorGroups'), preview: shown('previewPane'), tools: shown('.formatbar'), tabs: document.querySelectorAll('#editorTabList .editor-tab').length,
-  save: document.getElementById('saveButton').disabled, toggle: document.getElementById('togglePreview').disabled, count: document.querySelectorAll('.status-items').length && shown('.status-items') }; })()`;
-const EMPTY = { empty: true, editor: false, preview: false, tools: false, tabs: 0, save: true, toggle: true, count: false };
-const DOCUMENT = { empty: false, editor: true, preview: true, tools: true, tabs: 1, save: false, toggle: false, count: true };
+  empty: shown('emptyWorkspace'), editor: shown('editorGroups'), preview: shown('previewPane'), modes: shown('modeSwitch'), tabs: document.querySelectorAll('#editorTabList .editor-tab').length,
+  count: shown('wordCount'), start: shown('startPage') }; })()`;
+const EMPTY = { empty: true, editor: false, preview: false, modes: false, tabs: 0, count: false, start: true };
+const DOCUMENT = { empty: false, editor: true, preview: true, modes: true, tabs: 1, count: true, start: false };
 const closeLast = app => app.click("#editorTabList .tab-close-button");
 
-test("closing the last document shows the sign of the program, and a document brings the editor and the preview back", { skip }, async () => {
+test("closing the last document shows the start page, and a document brings the editor and the preview back", { skip }, async () => {
   const folder = writeFiles(workspace("empty"), { "note.md": "# Note\n\nText.\n" });
   let app = await startApp({ projects: [folder] });
   try {
@@ -31,6 +31,8 @@ test("closing the last document shows the sign of the program, and a document br
     await app.key("n", "KeyN", 78, 2); await app.sleep(600);
     assert.deepEqual(await app.evaluate(state), DOCUMENT, "Ctrl+N");
     await closeLast(app); await app.sleep(300);
+    // The start page closed: the short offer is under it.
+    await app.click("#sidebarStartTab");
     await app.click("#emptyNew"); await app.sleep(500);
     assert.deepEqual(await app.evaluate(state), DOCUMENT, "the button");
     await closeLast(app); await app.sleep(300);
@@ -54,8 +56,9 @@ test("closing the last document shows the sign of the program, and a document br
     await app.ready(); await app.sleep(800);
     assert.deepEqual(await app.evaluate(state), EMPTY, "the next start is without a document too");
     await app.evaluate(`document.getElementById('languageSelect').value = 'pl'; document.getElementById('languageSelect').dispatchEvent(new Event('change'))`); await app.sleep(300);
+    assert.match(await app.text("#startPage"), /Najczęściej używane/);
+    await app.click("#sidebarStartTab");
     assert.match(await app.text("#emptyWorkspace"), /Nowy dokument/);
-    assert.equal(await app.text("#documentName"), "Brak dokumentu");
     await clickTreeFile(app, "note.md"); await app.sleep(800);
     assert.deepEqual(await app.evaluate(state), DOCUMENT);
   } finally { await app.stop(); }

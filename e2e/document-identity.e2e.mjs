@@ -9,14 +9,13 @@ import { openNote, waitUntil } from "./helpers.mjs";
 const skip = !exeExists() && "the end-to-end build is missing (npm run e2e:build)";
 const FILES = { "alpha.md": "# Alpha\n\ntext of alpha\n", "beta.md": "# Beta\n\ntext of beta\n", "gamma.md": "# Gamma\n\ntext of gamma\n" };
 
-const shown = app => app.evaluate(`({ tab: document.querySelector('.editor-tab.active .editor-tab-label')?.textContent ?? null, name: document.getElementById('documentName').textContent, text: document.querySelector('#editor .cm-content').innerText })`);
+const shown = app => app.evaluate(`({ tab: document.querySelector('.editor-tab.active .editor-tab-label')?.textContent ?? null, text: document.querySelector('#editor .cm-content').innerText })`);
 const clickTab = (app, name) => app.evaluate(`[...document.querySelectorAll('.editor-tab-main')].find(b => b.querySelector('.editor-tab-label').textContent === ${JSON.stringify(name)}).click()`);
 
 async function assertShows(app, stem) {
   await app.sleep(250);
   const now = await shown(app);
   assert.equal(now.tab, `${stem}.md`, "the highlighted tab");
-  assert.equal(now.name, `${stem}.md`, "the name of the document");
   assert.match(now.text, new RegExp(`text of ${stem}`), "the text in the editor");
 }
 
@@ -65,7 +64,7 @@ test("going to another tab while a document is being saved does not mix the two 
     await app.type("EDITED ");
     await app.waitFor(`document.querySelector('.editor-tab.active.dirty')`, { what: "unsaved changes" });
     // The save starts and, before its file operations are over, another tab is chosen.
-    await app.evaluate(`(() => { document.getElementById('saveButton').click(); [...document.querySelectorAll('.editor-tab-main')].find(b => b.textContent.includes('beta.md')).click(); })()`);
+    await app.evaluate(`(() => { document.querySelector('#editor .cm-content').dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', ctrlKey: true, bubbles: true, cancelable: true })); [...document.querySelectorAll('.editor-tab-main')].find(b => b.textContent.includes('beta.md')).click(); })()`);
     await waitUntil(() => readText(path.join(folder, "alpha.md")).includes("EDITED"), { what: "the save of alpha" });
     await app.sleep(800);
     await assertShows(app, "beta");

@@ -29,9 +29,9 @@ export function terminalTheme(): ITheme {
   const token = (name: string, fallback: string): string => styles.getPropertyValue(name).trim() || fallback;
   const background = resolveColor(token("--ui-editor-bg", token("--ui-bg", "#10131b")));
   const foreground = resolveColor(token("--ui-text", "#f1f5ff"));
-  const accent = resolveColor(token("--ui-accent", "#82aaff"));
+  const accent = resolveColor(token("--ink", "#82aaff"));
   const light = luminance(background) > 0.5;
-  const selection = resolveColor(token("--ui-selection", "#304a73"));
+  const selection = resolveColor(token("--ui-selection-solid", "#304a73"));
   const theme: ITheme = {
     background: hex(background),
     foreground: hex(foreground),

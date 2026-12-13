@@ -26,11 +26,9 @@ const clearPointerDragVisuals = () => {
 };
 
 /** Resolves what lies under the pointer into a (possibly invalid) move destination inside the project. */
-function resolveDropTarget(head: HTMLElement | null, clientX: number, clientY: number, sourcePath: string, isDirectory: boolean): TreeDropTarget {
+function resolveDropTarget(clientX: number, clientY: number, sourcePath: string, isDirectory: boolean): TreeDropTarget {
   const target = document.elementFromPoint(clientX, clientY);
   if (!target) return { path: "", row: null, container: null, valid: false, insideProject: false };
-  // The header and the blank area name "the project" only when exactly one folder is open.
-  if (head && head.contains(target)) return { path: documentState.projectRoot || "", row: null, container: null, valid: hasSingleProjectRoot(), insideProject: true };
   if (!target.closest("#projectFiles")) return { path: "", row: null, container: null, valid: false, insideProject: false };
 
   const row = target.closest<HTMLElement>("#projectFiles .tree-entry");
@@ -65,8 +63,7 @@ function paintDropTarget(files: HTMLElement, target: TreeDropTarget): void {
   else files.classList.add("tree-drop-target");
 }
 
-function installTreeContextMenuTriggers(files: HTMLElement, head: HTMLElement | null): void {
-  if (head) head.addEventListener("contextmenu", event => showTreeContextMenu(event as MouseEvent, null, true));
+function installTreeContextMenuTriggers(files: HTMLElement): void {
   files.addEventListener("contextmenu", event => {
     const row = (event.target as Element | null)?.closest<HTMLElement>(".tree-entry");
     if (row) showTreeContextMenu(event as MouseEvent, row);
@@ -79,7 +76,7 @@ function installTreeContextMenuTriggers(files: HTMLElement, head: HTMLElement | 
  * can intermittently lose native drag payloads/targets for draggable buttons.
  * A 6px threshold preserves normal row clicks and folder expansion.
  */
-function installPointerDrag(files: HTMLElement, head: HTMLElement | null): void {
+function installPointerDrag(files: HTMLElement): void {
   let pointerDrag: PointerDragState | null = null;
   let suppressClickAfterDrag = false;
 
@@ -87,7 +84,7 @@ function installPointerDrag(files: HTMLElement, head: HTMLElement | null): void 
     const state = pointerDrag;
     if (!state || event.pointerId !== state.pointerId) return;
     const wasDragging = state.active;
-    const target = wasDragging && !cancelled && !state.isRoot ? resolveDropTarget(head, event.clientX, event.clientY, state.path, state.isDirectory) : null;
+    const target = wasDragging && !cancelled && !state.isRoot ? resolveDropTarget(event.clientX, event.clientY, state.path, state.isDirectory) : null;
     pointerDrag = null;
     // Before the tree opens up again: the place is read from the rows as they are during the drag.
     if (wasDragging && !cancelled && state.isRoot) dropRoot(state.path, event.clientX, event.clientY);
@@ -130,7 +127,7 @@ function installPointerDrag(files: HTMLElement, head: HTMLElement | null): void 
     }
     e.preventDefault();
     if (state.isRoot) { paintRootDrop(state.path, e.clientX, e.clientY); return; }
-    paintDropTarget(files, resolveDropTarget(head, e.clientX, e.clientY, state.path, state.isDirectory));
+    paintDropTarget(files, resolveDropTarget(e.clientX, e.clientY, state.path, state.isDirectory));
   }, true);
 
   document.addEventListener("pointerup", event => finishPointerDrag(event as PointerEvent), true);
@@ -147,7 +144,7 @@ function installPointerDrag(files: HTMLElement, head: HTMLElement | null): void 
   document.addEventListener("click", event => {
     if (suppressClickAfterDrag) {
       const clickedElement = event.target as Element | null;
-      if (clickedElement?.closest("#projectFiles, .project-tree-head")) {
+      if (clickedElement?.closest("#projectFiles")) {
         suppressClickAfterDrag = false;
         event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
         return;
@@ -212,9 +209,8 @@ export function installTreeDragDrop() {
   if (projectTreeState.dragDropInstalled) return;
   projectTreeState.dragDropInstalled = true;
   const files = $("projectFiles") as HTMLElement;
-  const head = document.querySelector<HTMLElement>(".project-tree-head");
-  installTreeContextMenuTriggers(files, head);
-  installPointerDrag(files, head);
+  installTreeContextMenuTriggers(files);
+  installPointerDrag(files);
   installTreeKeyboardShortcuts(files);
   installTreeContextMenuInteractions();
 }

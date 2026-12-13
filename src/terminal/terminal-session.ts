@@ -16,7 +16,7 @@ export interface SessionHooks {
   /** Enter was pressed in a terminal whose shell had ended. */
   onRestartRequest: () => void;
   /** A command was started in it, in this folder (null when the shell does not tell). */
-  onCommand: (command: string, folder: string | null) => void;
+  onCommand: (command: string, folder: string | null, corrects?: string) => void;
   /** What it shows, or the folder it is in, changed. */
   onChange: () => void;
 }
@@ -67,6 +67,8 @@ export class TerminalSession {
   private atPrompt = false;
   /** This shell tells its commands itself, so the screen is not read for them. */
   private tellsCommands = false;
+  /** The command that was read from the screen and that the shell may still tell itself: a slow shell does so only after the waiting was over. */
+  private guess: string | null = null;
   /** Where the line being typed begins: the place of the cursor when its first key was pressed. */
   private lineStart: { row: IMarker; column: number } | null = null;
 
@@ -114,7 +116,14 @@ export class TerminalSession {
   private handleMark(data: string): void {
     const mark = parseMark(data, this.key);
     if (!mark) return;
-    if (mark.kind === "command") { this.tellsCommands = true; this.startCommand(mark.command, this.folder); return; }
+    if (mark.kind === "command") {
+      this.tellsCommands = true;
+      const guess = this.guess;
+      this.guess = null;
+      this.startCommand(mark.command, this.folder, guess !== null && mark.command.startsWith(guess) ? guess : undefined);
+      return;
+    }
+    this.guess = null;
     this.prompts++;
     this.atPrompt = true;
     this.folder = mark.folder;
@@ -122,10 +131,10 @@ export class TerminalSession {
     this.hooks.onChange();
   }
 
-  private startCommand(command: string, folder: string | null): void {
+  private startCommand(command: string, folder: string | null, corrects?: string): void {
     this.running = command;
     this.last = command;
-    this.hooks.onCommand(command, folder);
+    this.hooks.onCommand(command, folder, corrects);
     this.hooks.onChange();
   }
 
@@ -164,6 +173,7 @@ export class TerminalSession {
       const command = read();
       if (!command) return;
       this.startCommand(command, folder);
+      this.guess = command;
       // The prompt is back already: it has ended.
       if (prompts !== this.prompts) this.running = null;
     }, MARK_WAIT_MS);

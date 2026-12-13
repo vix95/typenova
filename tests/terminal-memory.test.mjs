@@ -48,3 +48,13 @@ test("damaged files are treated as empty", () => {
   assert.deepEqual(parseHistory("{}"), []);
   assert.deepEqual(parseHistory('[{"command":"a","at":1},{"command":2,"at":1},null]'), [{ command: "a", folder: null, terminal: "", name: "", at: 1 }]);
 });
+
+test("the beginning of a command that was read too early gives way to the whole one", async () => {
+  const { withCommands } = await import("../.test-build/terminal/terminal-memory-model.js");
+  const entry = (command, terminal = "t") => ({ command, folder: null, terminal, name: "", at: 1 });
+  const commands = list => list.map(item => item.command);
+  const history = withCommands([], [entry("c", "other"), entry("c"), { ...entry("cd inner"), corrects: "c" }]);
+  assert.deepEqual(commands(history), ["cd inner", "c"], "of this terminal only");
+  assert.equal("corrects" in history[0], false, "nothing more is stored");
+  assert.deepEqual(commands(withCommands([entry("ls"), entry("c")], [{ ...entry("cd"), corrects: "c" }])), ["cd", "ls", "c"], "only the newest entry can be such a beginning");
+});

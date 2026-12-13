@@ -45,7 +45,7 @@ test("an image is shown at the size written in its description, in the preview a
       { alt: "vector", w: 40, h: 40, done: true },
     ]);
 
-    await app.evaluate(`document.getElementById('toggleWriter').click()`);
+    await app.evaluate(`document.getElementById('modeWrite').click()`);
     await app.waitFor(`document.body.classList.contains('writer-mode') && ${sizes(".cm-content .cm-writer-image")}.filter(i => i.done).length >= 3`, { what: "the images in the Writer mode" });
     const writer = (await app.evaluate(sizes(".cm-content .cm-writer-image"))).map(i => [i.alt, i.w, i.h]);
     assert.deepEqual(writer.filter(([alt]) => alt === "plain" || alt === "sized" || alt === ""), [["plain", 40, 40], ["sized", 32, 32], ["", 50, 50]]);

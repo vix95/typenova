@@ -33,17 +33,13 @@ export function rootTitle(root: string): string {
   return alias ? `${root} (${alias})` : root;
 }
 
-/** Writes the names again on what is drawn: the rows of the folders, or the heading of a tree with a single folder. */
+/** Writes the names again on the rows of the folders. */
 function paintRootNames(): void {
   for (const row of Array.from($("projectFiles").querySelectorAll<HTMLElement>('.tree-entry[data-project-root="true"]'))) {
     const root = row.dataset.filePath ?? "", label = row.querySelector<HTMLElement>(".tree-entry-label");
     if (label) showRootName(label, root);
     row.title = rootTitle(root);
   }
-  const roots = documentState.projectRoots;
-  if (roots.length !== 1) return;
-  showRootName($("projectName"), roots[0]);
-  $("projectName").title = rootTitle(roots[0]);
 }
 
 /** Reads the aliases of the open folders from their config files (they may have changed outside the program) and shows what is new. A file that cannot be read now changes nothing. */

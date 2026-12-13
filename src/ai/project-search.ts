@@ -15,7 +15,7 @@ export function tokens(text: string): string[] {
   return out;
 }
 
-interface Doc { chunk: Chunk; counts: Map<string, number>; length: number }
+export interface Doc { chunk: Chunk; counts: Map<string, number>; length: number }
 export interface SearchIndex { docs: Doc[]; df: Map<string, number>; average: number }
 export interface Hit { chunk: Chunk; score: number }
 
@@ -23,17 +23,21 @@ const K1 = 1.2, B = 0.75;
 /** A word in the heading counts three times, one in the file name twice: they say what a passage is about. */
 const HEADING_WEIGHT = 3, NAME_WEIGHT = 2;
 
-export function buildSearchIndex(chunks: readonly Chunk[]): SearchIndex {
-  const docs: Doc[] = chunks.map(chunk => {
-    const counts = new Map<string, number>();
-    const add = (word: string, weight: number) => counts.set(word, (counts.get(word) ?? 0) + weight);
-    for (const word of tokens(chunk.text)) add(word, 1);
-    for (const word of tokens(chunk.section)) add(word, HEADING_WEIGHT);
-    for (const word of tokens(chunk.name.replace(/\.[^.]+$/, ""))) add(word, NAME_WEIGHT);
-    let length = 0;
-    for (const count of counts.values()) length += count;
-    return { chunk, counts, length };
-  });
+/** The words of one passage: the slow part of an index, worth keeping while the passage does not change. */
+export function indexChunk(chunk: Chunk): Doc {
+  const counts = new Map<string, number>();
+  const add = (word: string, weight: number) => counts.set(word, (counts.get(word) ?? 0) + weight);
+  for (const word of tokens(chunk.text)) add(word, 1);
+  for (const word of tokens(chunk.section)) add(word, HEADING_WEIGHT);
+  for (const word of tokens(chunk.name.replace(/\.[^.]+$/, ""))) add(word, NAME_WEIGHT);
+  let length = 0;
+  for (const count of counts.values()) length += count;
+  return { chunk, counts, length };
+}
+
+export const buildSearchIndex = (chunks: readonly Chunk[]): SearchIndex => joinDocs(chunks.map(indexChunk));
+
+export function joinDocs(docs: Doc[]): SearchIndex {
   const df = new Map<string, number>();
   for (const doc of docs) for (const word of doc.counts.keys()) df.set(word, (df.get(word) ?? 0) + 1);
   const total = docs.reduce((sum, doc) => sum + doc.length, 0);

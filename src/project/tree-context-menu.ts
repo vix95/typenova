@@ -13,7 +13,7 @@ import { askForName, selectBaseName } from "../ui/name-dialog";
 import { fileNameProblem } from "../editor/image-paste-dialog";
 import { join } from "@tauri-apps/api/path";
 import { $ } from "../app/dom";
-import { activeSidebarTab } from "../app/sidebar";
+import { graphShown } from "../app/sidebar";
 import { documentState } from "../documents/document-state";
 import { openTextInTab } from "../documents/file-actions";
 import { isDataFile, openInDataViewer, openLargeDataFile } from "../data/data-open";
@@ -123,7 +123,7 @@ ${langText(`Zamknięte zostaną też otwarte dokumenty (${unsaved.length}) z nie
   await projectTreeController.remove(path, isDirectory);
   removeTabs(new Set(affected.map(tab => tab.id)));
   await updateProjectTree(); markTreeClipboardState();
-  if (activeSidebarTab === "brain") void buildGraph();
+  if (graphShown()) void buildGraph();
   showToast(`${langText("Usunięto", "Deleted")}: ${itemName}`);
 }
 /** Asks for a name and creates a folder inside `directoryPath` (which must be inside an open project folder). */
@@ -326,7 +326,7 @@ export async function handleTreeContextAction(action: string) {
       try { await updateProjectTree(); }
       catch (error) { showToast(`${langText("Plik utworzono, ale nie udało się odświeżyć drzewa", "File created, but the project tree could not refresh")}: ${String(error)}`); }
       openTextInTab(createdPath, "");
-      if (activeSidebarTab === "brain") void buildGraph();
+      if (graphShown()) void buildGraph();
       showToast(`${langText("Utworzono plik", "Created file")}: ${basename(createdPath)}`);
     }
     else if (action === "new-folder") await promptAndCreateProjectFolder(destinationFolder);

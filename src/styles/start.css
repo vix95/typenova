@@ -1,0 +1,97 @@
+/* The pages in the place of the document, and the start page (src/start). */
+.page { position: relative; z-index: 1; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; border-radius: 8px; background: var(--page); color: var(--ink); outline: none; }
+.page[hidden] { display: none; }
+.page-bar { display: flex; flex: none; align-items: center; gap: 6px 14px; padding: 12px 14px 10px 22px; }
+.page-bar .mode-switch { flex: 0 1 auto; flex-wrap: wrap; margin: 0; }
+.page-bar-gap { flex: 1 1 auto; }
+.page-empty { display: grid; justify-items: start; gap: 14px; max-width: 520px; margin: 14vh auto 0; padding: 0 28px; }
+.page-empty h1 { margin: 0; font-size: 30px; letter-spacing: -.02em; }
+.page-empty p { margin: 0; color: var(--soft); font-size: 15px; line-height: 1.55; }
+.page-empty > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.page-empty button { min-height: 34px; padding: 0 16px; border-radius: 7px; }
+.menu-holder { display: inline-flex; }
+
+.start-inner { display: flex; flex-direction: column; gap: 26px; max-width: 1120px; min-height: 100%; margin: 0 auto; padding: 34px 48px 40px; }
+.start-page.is-searching .start-inner { height: 100%; gap: 14px; padding-bottom: 20px; }
+.start-motto { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; }
+.start-motto > p { max-width: 27em; margin: 0; font-size: 25px; font-weight: 700; line-height: 1.25; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.start-motto-actions { display: flex; gap: 16px; opacity: 0; }
+.start-motto:is(:hover, :focus-within) .start-motto-actions { opacity: 1; }
+.start-search { display: flex; flex: none; align-items: center; gap: 12px; height: 46px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; color: var(--soft); }
+.start-search:focus-within { border-color: var(--ink); }
+.start-search > .ui-icon { flex: none; width: 16px; height: 16px; }
+.start-search > input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; color: var(--ink); font-size: 16px; outline: none; }
+.start-search > input::-webkit-search-cancel-button { filter: grayscale(1) opacity(.7); cursor: pointer; }
+.start-page .note-search { flex: 1 1 auto; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+
+.start-parts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 350px); gap: 32px 56px; align-items: start; }
+.start-parts[hidden] { display: none; }
+.start-column { display: grid; gap: 32px; min-width: 0; }
+.start-part > header { display: flex; min-height: 28px; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.start-part h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.start-part > .muted { margin: 8px 0; }
+.start-row { display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 34px; padding: 6px 8px; border-radius: 6px; text-align: left; }
+.start-notes > .start-row, .start-tasks > .start-row { width: calc(100% + 16px); margin: 0 -8px; }
+.start-row:hover { background: var(--hover); }
+.start-row { position: relative; }
+.start-row + .start-row:not(:hover, :hover + .start-row)::before { content: ""; position: absolute; top: 0; right: 8px; left: 8px; height: 1px; background: var(--line); }
+.start-row > b { flex: 0 1 auto; min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.start-row > small { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--soft); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.start-row > small:empty { display: none; }
+.start-row > .start-beside { flex: none; margin-left: auto; }
+.start-row > .is-late { color: var(--chg); font-weight: 500; }
+.start-priority { flex: 0 0 20px; font-weight: 700; }
+.start-project { display: grid; grid-template-columns: minmax(90px, 130px) minmax(0, 1fr); gap: 0 12px; padding: 4px 0; }
+.start-project + .start-project { border-top: 1px solid var(--line); }
+.start-project > h3 { margin: 0; padding: 6px 0; font-size: 13.5px; font-weight: 500; overflow-wrap: anywhere; }
+.start-project .start-row { min-height: 28px; padding-block: 4px; }
+.start-project .start-row + .start-row::before { display: none; }
+.start-project .start-row > b { font-weight: 400; }
+
+/* ---- Sticky notes: paper of three colours, the same in the light and in the dark ---- */
+.sticky-sheet { --paper: #fff0a3; display: block; box-sizing: border-box; padding: 14px 16px; border-radius: 3px; background: var(--paper); box-shadow: 0 1px 4px rgb(20 32 30 / .18); color: #1b2422; line-height: 1.45; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sticky-sheet[data-colour="mint"] { --paper: #cdf1e2; }
+.sticky-sheet[data-colour="coral"] { --paper: #ffdccf; }
+.sticky-sheet.is-empty { border: 1px dashed var(--soft); background: none; box-shadow: none; color: var(--soft); }
+.sticky-stack { display: grid; justify-items: start; width: 100%; max-width: 290px; margin-top: 8px; padding: 0 22px 22px 0; border-radius: 6px; }
+.sticky-stack:hover { background: none; }
+.sticky-stack > .sticky-sheet { position: relative; grid-area: 1 / 1; width: 100%; height: 128px; overflow: hidden; transition: transform .16s ease-out; }
+.sticky-stack > :last-child { z-index: 1; }
+.sticky-stack > :nth-last-child(2) { transform: translate(9px, 8px) rotate(1deg); color: transparent; }
+.sticky-stack > :nth-last-child(3) { transform: translate(18px, 16px) rotate(2deg); color: transparent; }
+.sticky-stack:hover > :nth-last-child(2) { transform: translate(13px, 9px) rotate(2deg); }
+.sticky-stack:hover > :nth-last-child(3) { transform: translate(26px, 18px) rotate(4deg); }
+.sticky-dialog { width: 100vw; max-width: none; height: calc(100dvh - var(--tn-titlebar-height)); max-height: none; margin: var(--tn-titlebar-height) 0 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.sticky-spread { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 270px)); gap: 20px; align-content: start; justify-content: center; min-height: 100%; padding: 40px 60px; }
+.sticky-spread > .sticky-sheet { position: relative; height: 168px; padding: 0; animation: sticky-in .16s ease-out; }
+@keyframes sticky-in { from { transform: translateY(10px) rotate(-1.5deg); opacity: 0; } }
+.sticky-sheet > textarea { display: block; box-sizing: border-box; width: 100%; height: 100%; padding: 14px 16px 26px; border: 0; border-radius: 3px; background: none; color: inherit; font-size: 15px; line-height: 1.45; resize: none; }
+.sticky-sheet > textarea::placeholder { color: rgb(27 36 34 / .6); }
+.sticky-sheet > textarea:focus { outline: 2px solid #1b2422; outline-offset: 2px; }
+.sticky-sheet > .icon-button { position: absolute; right: 4px; bottom: 4px; width: 28px; height: 28px; color: #1b2422; opacity: 0; }
+.sticky-sheet > .icon-button:hover { background: rgb(27 36 34 / .12); color: #1b2422; }
+.sticky-sheet:is(:hover, :focus-within) > .icon-button { opacity: 1; }
+.sticky-new.sticky-new { display: flex; align-items: center; justify-content: center; gap: 8px; border: 2px dashed #fff; background: rgb(27 36 34 / .35); box-shadow: none; color: #fff; font-size: 15px; font-weight: 500; }
+.sticky-new.sticky-new:hover { background: rgb(27 36 34 / .55); color: #fff; }
+.sticky-close { position: fixed; top: calc(var(--tn-titlebar-height) + 12px); right: 16px; width: 36px; height: 36px; border-radius: 50%; background: var(--pop); color: var(--ink); }
+
+.motto-dialog { width: min(560px, calc(100vw - 32px)); }
+.motto-dialog textarea { padding: 10px 12px; font-size: 15px; line-height: 1.6; resize: vertical; }
+
+/* The room the page has, not the window: the side panel and the assistant take their part of it. */
+.start-page { container-type: inline-size; }
+@container (max-width: 860px) {
+  .start-inner { padding-inline: 28px; }
+  .start-parts { gap: 28px 32px; }
+}
+@container (max-width: 720px) {
+  .start-parts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+  .start-motto-actions, .sticky-sheet > .icon-button { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sticky-stack > .sticky-sheet { transition: none; }
+  .sticky-spread > .sticky-sheet { animation: none; }
+}
+:root[data-contrast="high"] .sticky-sheet { border: 1px solid #1b2422; }

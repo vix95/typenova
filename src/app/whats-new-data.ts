@@ -10,6 +10,8 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.183", date: "2026-12-13", pl: "Start z najważniejszym na wierzchu, szukanie po znaczeniu i tablica zadań.", en: "A start page with what matters, search by meaning and a board of tasks." },
+  { version: "0.5.182", date: "2026-12-13", pl: "Nowy interfejs: jeden pasek, trzy widoki, jedno szukanie i spokojny wygląd.", en: "A new interface: one bar, three views, one search and a calm look." },
   { version: "0.5.181", date: "2026-12-13", pl: "Terminal pamięta ekran, folder i polecenia, a jeden klik otwiera plik do podglądu.", en: "The terminal remembers its screen and commands, and one click previews a file." },
   { version: "0.5.180", date: "2026-12-13", pl: "Nowy układ okna: pionowy pasek widoków, własny pasek tytułu i gałąź na dole.", en: "A new window layout: a vertical bar of views, its own title bar, the branch below." },
   { version: "0.5.179", date: "2026-12-12", pl: "Pisarz: działa kopiowanie i uruchamianie kodu, a puste linie mają więcej miejsca.", en: "Writer: copying and running code works, and empty lines have more room." },

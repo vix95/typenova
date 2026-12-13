@@ -12,9 +12,6 @@ export const gitRepoRoot = (path: string) => invoke<string | null>("git_repo_roo
 export const gitOverview = (repo: string) => invoke<GitOverview>("git_overview", { repo });
 /** One page of the history of `rev`, or of every branch when `rev` is empty. */
 export const gitLog = (repo: string, rev: string, skip: number, limit: number) => invoke<GitCommit[]>("git_log", { repo, rev, skip, limit });
-/** Where the repository stands: its branch, or (with a detached HEAD) the short hash of the commit. */
-export interface GitHead { branch: string | null; commit: string | null }
-export const gitHead = (repo: string) => invoke<GitHead>("git_head", { repo });
 /** Makes a repository (branch main) in an existing folder; resolves with the folder. */
 export const gitInit = (path: string) => invoke<string>("git_init", { path });
 /** Clones `url` into the new folder `name` of `parent`; resolves with the path of the clone. */
@@ -44,16 +41,8 @@ export const gitStashAction = (repo: string, index: number, action: "apply" | "p
 export const gitCommitDetail = (repo: string, hash: string) => invoke<GitCommitDetail>("git_commit_detail", { repo, hash });
 export const gitFileDiff = (repo: string, hash: string, path: string, oldPath: string | null) => invoke<string>("git_file_diff", { repo, hash, path, oldPath });
 
-export interface GitPendingChange { status: string; path: string }
-export interface GitSyncPlan { branch: string | null; upstream: string | null; remote: string | null; changes: GitPendingChange[]; total: number; blocked: string | null }
-export interface GitSyncResult { commit: string | null; pushed: boolean; target: string | null; pushError: string | null }
-/** What a commit and push would take: the changed files of the repository, the branch and where it goes. */
-export const gitSyncPlan = (repo: string) => invoke<GitSyncPlan>("git_sync_plan", { repo });
-/** Stages everything, commits with the message and pushes. */
-export const gitCommitPush = (repo: string, message: string) => invoke<GitSyncResult>("git_commit_push", { repo, message });
-
 // ---- Working with the repository (the Git view and the margin markers)
-export interface GitFileState { path: string; oldPath: string | null; /** Status in the index: A, M, D, R, C, T or empty. */ index: string; /** Status in the working tree: M, D, T, ? (new) or empty. */ worktree: string; conflicted: boolean }
+export interface GitFileState { path: string; oldPath: string | null; /** Status in the index: A, M, D, R, C, T or empty. */ index: string; /** Status in the working tree: M, D, T, ? (new) or empty. */ worktree: string; conflicted: boolean; /** Lines added and deleted since the last commit; null for a new or a binary file. */ added: number | null; deleted: number | null }
 export interface GitWorkState { branch: string | null; upstream: string | null; ahead: number; behind: number; hasCommits: boolean; remote: string | null; files: GitFileState[]; total: number; blocked: string | null }
 export interface GitPushResult { pushed: boolean; target: string | null; error: string | null }
 /** `tracked`: text is the committed text; `new`: not committed yet (every line is an addition); `none`: ignored, binary or too big (no markers). */

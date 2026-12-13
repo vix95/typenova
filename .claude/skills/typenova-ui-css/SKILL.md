@@ -26,15 +26,16 @@ Apply this skill to every task that changes or reviews HTML structure, UI behavi
 
 ## 3. Theme and color rules
 
-- MUST use existing design tokens for component styling: prefer `--ui-bg`, `--ui-panel`, `--ui-panel2`, `--ui-input-bg`, `--ui-border`, `--ui-text`, `--ui-muted`, `--ui-accent`, `--ui-accent-contrast`, `--ui-hover`, `--ui-active`, `--ui-focus-ring`, and the established shadow tokens.
+- MUST use existing design tokens for component styling: prefer `--desk`, `--page`, `--ink`, `--soft`, `--line`, `--hover`, `--mark`, `--markink`, `--link`, `--chg`, `--code`, `--pop` (`src/styles/tokens.css`) and, in older rules, `--ui-bg`, `--ui-panel`, `--ui-panel2`, `--ui-input-bg`, `--ui-border`, `--ui-text`, `--ui-muted`, `--ui-accent`, `--ui-accent-contrast`, `--ui-hover`, `--ui-active`, `--ui-focus-ring`, and the established shadow tokens.
 - MUST NOT introduce fixed theme-specific colors in shared component rules when a token or `color-mix()` can express the state. Hard-coded colors are allowed only where they belong to an existing explicit theme definition or where a documented platform constraint requires them.
-- MUST consider all shipped palettes (including light, dark/Midnight, Newsprint, Terminal/Retro, and high-contrast where present). High-contrast states need a strong border/focus indicator and readable contrast, not only a subtle tint or shadow.
+- MUST consider light, dark and high contrast, each with the three markers (yellow, mint, coral). The marker says only "you are here" (the mode in use, the open file, the chosen option); never use it as decoration. High-contrast states need a strong border/focus indicator and readable contrast, not only a subtle tint or shadow.
 - MUST honor `prefers-reduced-motion`; transitions should be short and restrained. Disable nonessential motion when reduced motion is requested.
 - MUST keep surfaces, text, borders, icons, selected states, disabled states, and focus indicators coherent with the active theme.
 
 ## 4. CSS organization and cascade
 
 - MUST search for duplicate, later, more-specific, or `!important` rules before editing. Confirm which declaration wins. Do not stack a new override blindly at the end of the file as a substitute for understanding the cascade.
+- Know the layers first (`src/style.css`): rules in `content.css` and `graph.css` are layered and lose to every other file, so an override needs no `!important`.
 - Put rules beside the existing component styles where practical. When a later override is genuinely needed to preserve the cascade, document why and use a concise version/change comment.
 - Scope styles to the component or workspace root. Do not use broad selectors that accidentally change unrelated controls or modules.
 - Avoid introducing competing duplicate declarations, unnecessary `!important`, inline style attributes for persistent states, or global resets as incidental cleanup. If `!important` is required by the existing cascade, explain through a nearby comment or a clearly scoped selector.
@@ -60,7 +61,7 @@ Apply this skill to every task that changes or reviews HTML structure, UI behavi
 
 - Graph and Tree are two modes of the same Graph workspace. Any control that belongs to the whole module must behave consistently in both modes.
 - The Graph / Tree switch MUST visibly depress the selected option persistently and synchronize `.is-active` with `aria-pressed`.
-- The editor's top-bar Save and Preview buttons MUST be hidden while `body.graph-mode` is active, including Tree mode. Preserve Save through the File menu and Ctrl+S. Do not hide these controls globally in editor mode.
+- While the map is shown (`body.graph-mode`, also as a tree) none of the view modes is pressed, and choosing a mode, a tab or a file closes the map. Ctrl+S keeps working.
 - Do not break graph/tree node selection, preview, filtering, keyboard navigation, the preview worker, or Tauri filesystem boundaries while working on its presentation.
 
 ## 8. Verification checklist

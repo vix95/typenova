@@ -6,7 +6,7 @@ import type { SyntaxNode } from "@lezer/common";
 import { documentState } from "../documents/document-state";
 import { parseImageAlt } from "../preview/image-size";
 import { BulletWidget, CheckboxWidget, CodeToolbarWidget, ImageWidget, MathWidget, RuleWidget } from "./writer-widgets";
-import { inlineMath, isTaskDone, languageLabel, touches, type Span } from "./writer-model";
+import { inlineMath, isTaskDone, languageLabel, shownLinkName, touches, type Span } from "./writer-model";
 import { imageSource } from "./writer-paths";
 
 export interface WriterDecorations { shown: DecorationSet; /** What the caret must jump over (the hidden syntax). */ atomic: DecorationSet }
@@ -48,8 +48,13 @@ function heading(context: Context, node: SyntaxNode, level: number): void {
 }
 
 function headerMark(context: Context, node: SyntaxNode): void {
-  if (!node.parent?.name.startsWith("ATXHeading") || lineTouched(context, node.from, node.to)) return;
-  hide(context, node.from, withSpace(context.state, node.to));
+  if (!node.parent?.name.startsWith("ATXHeading")) return;
+  const touched = lineTouched(context, node.from, node.to), opening = node.from === node.parent.from;
+  if (!opening) { if (!touched) hide(context, node.from, node.to); return; }
+  // The mark stands in the margin, beside the text, so the line does not move when the caret comes.
+  const range = { from: node.from, to: withSpace(context.state, node.to) };
+  context.shown.push(mark("cm-writer-heading-mark").range(range.from, range.to));
+  if (!touched) context.atomic.push(mark("").range(range.from, range.to));
 }
 
 function inlineMarks(context: Context, node: SyntaxNode): void {
@@ -57,9 +62,20 @@ function inlineMarks(context: Context, node: SyntaxNode): void {
   if (parent && INLINE_CLASS[parent.name] && !touches(context.selection, parent.from, parent.to)) hide(context, node.from, node.to);
 }
 
+/** `[[note]]` and `[[note|text]]`: only the name (or the text) is shown while the caret is elsewhere. */
+function wikiLink(context: Context, node: SyntaxNode): void {
+  const { doc } = context.state, from = node.from - 1, to = node.to + 1;
+  if (from < 0 || doc.sliceString(from, node.from) !== "[" || doc.sliceString(node.to, to) !== "]" || doc.sliceString(from - 1, from) === "!") return;
+  if (touches(context.selection, from, to)) return;
+  const name = shownLinkName(doc.sliceString(node.from + 1, node.to - 1));
+  hide(context, from, node.from + 1 + name.from);
+  hide(context, node.from + 1 + name.to, to);
+}
+
 function link(context: Context, node: SyntaxNode): void {
   const marks = node.getChildren("LinkMark");
-  if (marks.length < 2 || !node.getChild("URL")) return;
+  if (marks.length < 2) return;
+  if (!node.getChild("URL")) { wikiLink(context, node); return; }
   const label = { from: marks[0].to, to: marks[1].from };
   if (label.to > label.from) context.shown.push(mark("cm-writer-link").range(label.from, label.to));
   if (touches(context.selection, node.from, node.to)) { context.shown.push(mark("cm-writer-syntax").range(node.from, node.to)); return; }

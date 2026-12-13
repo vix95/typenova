@@ -1,5 +1,5 @@
 /** Change markers in the margin of the editor: green for added lines, blue for modified lines and a red mark where lines were removed, compared with the committed text (HEAD) of the file in its Git repository. The markers follow the text as it is typed and are computed again shortly after each change. */
-import { gutter, GutterMarker, ViewPlugin, type EditorView, type ViewUpdate } from "@codemirror/view";
+import { Decoration, EditorView, gutter, GutterMarker, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import { RangeSet, RangeSetBuilder, StateEffect, StateField } from "@codemirror/state";
 import { documentState } from "../documents/document-state";
 import { groupsState } from "../documents/groups-state";
@@ -20,6 +20,7 @@ class ChangeMarker extends GutterMarker {
 }
 const MARKERS: Record<ChangeKind, ChangeMarker> = { added: new ChangeMarker("added"), modified: new ChangeMarker("modified"), deleted: new ChangeMarker("deleted") };
 
+const CHANGED_LINE = Decoration.line({ class: "cm-changed-line" });
 const setMarkers = StateEffect.define<RangeSet<GutterMarker>>();
 const markerField = StateField.define<RangeSet<GutterMarker>>({
   create: () => RangeSet.empty,
@@ -85,7 +86,16 @@ async function refresh(target: EditorView): Promise<void> {
   if (pathOfView(target) !== path) return;
   const doc = target.state.doc;
   const markers = base === null || doc.length > MAX_DOCUMENT_CHARS ? RangeSet.empty : toSet(target, changedLines(base, doc.toString()));
-  if (markers.size || target.state.field(markerField).size) target.dispatch({ effects: setMarkers.of(markers) });
+  if (!markers.size && !target.state.field(markerField).size) return;
+  target.dispatch({ effects: setMarkers.of(markers) });
+  document.dispatchEvent(new CustomEvent("typenova:git-markers"));
+}
+
+/** The changed lines of an editor, as its markers show them now. */
+export function changedLinesIn(target: EditorView): { line: number }[] {
+  const lines: { line: number }[] = [], doc = target.state.doc;
+  target.state.field(markerField, false)?.between(0, doc.length, from => { lines.push({ line: doc.lineAt(from).number }); });
+  return lines;
 }
 
 const timers = new WeakMap<EditorView, number>();
@@ -103,7 +113,14 @@ const refresher = ViewPlugin.fromClass(class {
 const spacer = new (class extends GutterMarker { toDOM(): HTMLElement { const mark = document.createElement("div"); mark.className = "cm-git-marker"; return mark; } })();
 
 /** The extension for every editor: put into `editorExtensions`. */
-export const gitGutterExtension = [markerField, gutter({ class: "cm-git-gutter", markers: target => target.state.field(markerField), initialSpacer: () => spacer }), refresher];
+/** The same lines as a class of the line, for the bar beside the text in the Write mode. */
+const changedLineClass = EditorView.decorations.compute([markerField], state => {
+  const builder = new RangeSetBuilder<Decoration>();
+  state.field(markerField).between(0, state.doc.length, from => { builder.add(from, from, CHANGED_LINE); });
+  return builder.finish();
+});
+
+export const gitGutterExtension = [markerField, changedLineClass, gutter({ class: "cm-git-gutter", markers: target => target.state.field(markerField), initialSpacer: () => spacer }), refresher];
 
 /** Reads the committed texts again when the window gets the focus (something may have been committed elsewhere) and when asked to. */
 export function installGitGutter(): void {
