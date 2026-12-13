@@ -19,12 +19,12 @@ import { boardById, boardData, onTasksChanged, tasksReady } from "../tasks/board
 import { openTask } from "../tasks/task-dialog";
 import { dueText, waitingText } from "../tasks/task-texts";
 import { installTasksPage } from "../tasks/tasks-page";
-import { el, textButton } from "../ui/element";
+import { el, skeleton, textButton } from "../ui/element";
 import { ICONS } from "../ui/icons";
 import { showToast } from "../ui/toast";
 import { mottoPart, mottosReady, nextMotto } from "./mottos";
 import { recentCommits, type ProjectCommits } from "./recent-commits";
-import { onStickyChanged, openStickyNotes, stickyCount, stickyStack } from "./sticky-notes";
+import { onStickyChanged, openStickyNotes, stickyCount, stickyReady, stickyStack } from "./sticky-notes";
 import { forgetUse, installUsage, mostUsedNotes, usageReady } from "./usage";
 import type { Usage } from "./usage-model";
 
@@ -36,6 +36,14 @@ let field: HTMLInputElement;
 let notes: Usage[] = [];
 let projects: ProjectCommits[] = [];
 let asked = 0;
+/** What has come once is drawn at once the next time; until then its place is held by a skeleton. */
+const loaded = { own: false, notes: false, commits: false };
+
+function waiting(section: HTMLElement, rows: number, widths: readonly number[]): HTMLElement {
+  section.setAttribute("aria-busy", "true");
+  section.append(skeleton(rows, widths));
+  return section;
+}
 
 const language = (): string => document.documentElement.lang || "en";
 const when = (time: number | string): string => relativeTime(typeof time === "number" ? new Date(time).toISOString() : time, Date.now(), language());
@@ -65,6 +73,7 @@ async function openNote(path: string): Promise<void> {
 
 function notesPart(): HTMLElement {
   const section = part(langText("Najczęściej używane", "Used most"), "start-notes");
+  if (!loaded.notes) return waiting(section, 5, [34, 16]);
   for (const note of notes) {
     const inProject = rootContaining(documentState.projectRoots, note.path), folder = inProject ? displayPath(note.path).split("/").slice(0, -1).join(" › ") || basename(inProject) : basename(parentPath(note.path));
     const button = row(withoutEnding(basename(note.path)), folder, when(note.last), () => void openNote(note.path));
@@ -76,8 +85,9 @@ function notesPart(): HTMLElement {
 }
 
 function commitsPart(): HTMLElement | null {
-  if (!projects.length) return null;
+  if (!projects.length && (loaded.commits || !documentState.projectRoots.length)) return null;
   const section = part(langText("Gdzie skończyłem", "Where I stopped"), "start-commits");
+  if (!projects.length) return waiting(section, Math.min(9, documentState.projectRoots.length * 3), [14, 52, 12]);
   for (const { repo, name, commits } of projects) {
     const project = el("div", "start-project"), list = el("div");
     for (const commit of commits) {
@@ -93,6 +103,7 @@ function commitsPart(): HTMLElement | null {
 
 function tasksPart(): HTMLElement {
   const section = part(langText("Do zajęcia się", "To take up"), "start-tasks", textButton("quiet-button", langText("Wszystkie zadania", "All tasks"), () => showPage("tasks"))), now = Date.now();
+  if (!loaded.own) return waiting(section, TASKS, [8, 56, 18]);
   const tasks = mostUrgent(boardData(), now, TASKS), several = boardData().boards.length > 1;
   for (const task of tasks) {
     const due = dueText(task, now), button = row(task.title, several ? boardById(task.board)?.name ?? "" : "", due?.text ?? waitingText(task, now), () => openTask(task.id), due?.late);
@@ -105,7 +116,7 @@ function tasksPart(): HTMLElement {
 
 function stickyPart(): HTMLElement {
   const count = stickyCount(), section = part(`${langText("Karteczki", "Sticky notes")}${count ? ` (${count})` : ""}`, "start-sticky", textButton("quiet-button", langText("Dodaj", "Add"), () => openStickyNotes(true)));
-  section.append(stickyStack());
+  section.append(loaded.own ? stickyStack() : skeleton(1, [100], "is-sheet"));
   return section;
 }
 
@@ -115,7 +126,7 @@ function draw(): void {
   left.append(notesPart(), ...(commits ? [commits] : []));
   right.append(tasksPart(), stickyPart());
   $("startParts").replaceChildren(left, right);
-  $("startMotto").replaceChildren(mottoPart(draw));
+  $("startMotto").replaceChildren(loaded.own ? mottoPart(draw) : skeleton(1, [46], "is-motto"));
 }
 
 /** Asks the disk which of the notes are still there, and git where the projects stopped. */
@@ -123,16 +134,19 @@ async function refresh(): Promise<void> {
   if (shownPage() !== "start") return;
   const mine = ++asked;
   draw();
-  await Promise.all([usageReady, tasksReady, mottosReady]);
+  await Promise.all([usageReady, tasksReady, mottosReady, stickyReady]);
+  if (!loaded.own) { loaded.own = true; draw(); }
   // Some more than are shown: a note that is gone leaves its place to the next one.
   const candidates = mostUsedNotes(NOTES * 2), there = await Promise.all(candidates.map(note => exists(note.path).catch(() => true)));
   candidates.forEach((note, index) => { if (!there[index]) forgetUse(note.path); });
   if (mine !== asked) return;
   notes = candidates.filter((_, index) => there[index]).slice(0, NOTES);
+  loaded.notes = true;
   draw();
   const found = await recentCommits();
   if (mine !== asked) return;
   projects = found;
+  loaded.commits = true;
   draw();
 }
 

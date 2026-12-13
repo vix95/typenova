@@ -1,4 +1,5 @@
 /** Opening a project folder and rendering the project tree. */
+import { FILE_ICONS, iconKind } from "../ui/file-kinds";
 import { writeFileName } from "../ui/quiet-name";
 import { open } from "@tauri-apps/plugin-dialog";
 import { normalizedFsPath } from "../filesystem/project-tree-operations";
@@ -94,8 +95,7 @@ export async function removeProjectFolder(path: string) {
 /** Closes every folder in the tree. */
 export async function closeProject() { await applyProjectRoots([], { resetGraphSelection: true, resetTransient: true }); }
 const CHEVRON_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m5.5 3.5 4.5 4.5-4.5 4.5"/></svg>';
-const FOLDER_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 4.25a1.25 1.25 0 0 1 1.25-1.25h3l1.5 1.5h5a1.25 1.25 0 0 1 1.25 1.25v5.75A1.25 1.25 0 0 1 12.5 12.75h-9.5a1.25 1.25 0 0 1-1.25-1.25z"/><path d="M1.9 6h11.9"/></svg>';
-const FILE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.75h6l4 4v8.5H3z"/><path d="M9 1.75v4h4M5.25 8.5h5.5M5.25 11h5.5"/></svg>';
+const FOLDER_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.75 4.25a1.25 1.25 0 0 1 1.25-1.25h3l1.5 1.5h5a1.25 1.25 0 0 1 1.25 1.25v5.75A1.25 1.25 0 0 1 12.5 12.75h-9.5a1.25 1.25 0 0 1-1.25-1.25z"/></svg>';
 
 /** Row shown in place of a folder's content when it cannot be read, with a retry (or re-pick) action. */
 function createTreeLoadErrorRow(error: unknown, retryLoad: () => Promise<void>): HTMLElement {
@@ -142,8 +142,8 @@ function createTreeEntryRow(entry: { name: string; isDirectory?: boolean }, full
   if (entry.isDirectory) disclosure.innerHTML = CHEVRON_SVG;
 
   const icon = document.createElement("span");
-  icon.className = `tree-entry-icon ${entry.isDirectory ? "folder-kind-icon" : "file-glyph"}`;
-  icon.innerHTML = entry.isDirectory ? FOLDER_SVG : FILE_SVG;
+  icon.className = `tree-entry-icon ${entry.isDirectory ? "kind-folder" : `kind-${iconKind(entry.name)}`}`;
+  icon.innerHTML = entry.isDirectory ? FOLDER_SVG : FILE_ICONS[iconKind(entry.name)];
   const label = document.createElement("span");
   label.className = "tree-entry-label";
   if (entry.isDirectory) label.textContent = entry.name;

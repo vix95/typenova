@@ -1,7 +1,7 @@
 /* Integrated terminal: the panel under the editor, its tabs, the status bar button, the popup menu, the dialog and the settings list.
    Flat buttons, theme tokens only (the screen's own colours come from the same tokens, see terminal-theme.ts). */
 
-.terminal-panel { position: relative; display: flex; flex: 0 0 var(--terminal-height, 280px); flex-direction: column; min-height: 0; width: 100%; margin-top: 8px; overflow: hidden; border-radius: 8px; background: var(--page); }
+.terminal-panel { position: relative; display: flex; flex: 0 0 var(--terminal-height, 280px); flex-direction: column; min-height: 0; width: 100%; margin-top: 8px; overflow: hidden; border-radius: var(--page-radius); background: var(--page); }
 .terminal-panel[hidden], .focus-mode .terminal-panel { display: none !important; }
 
 /* The strip on the top edge that is dragged to resize the panel. */

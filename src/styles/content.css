@@ -90,8 +90,6 @@ to { transform: translateX(330%); width: 34%; }
 #preview::-webkit-scrollbar-track { background: var(--ui-panel); }
 #preview::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ui-muted) 52%, var(--ui-panel)); border: 3px solid var(--ui-panel); border-radius: 999px; }
 #preview::-webkit-scrollbar-thumb:hover { background: var(--ui-accent); }
-.markdown-body pre.has-language-pill { position: relative; }
-.code-language-pill { position: absolute; top: 4px; right: 8px; z-index: 1; display: inline-flex; align-items: center; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-panel2); color: var(--ui-text); font: 600 10px/1.25 var(--tn-font-ui); letter-spacing: .025em; }
 .toolbar-icon { display: block; width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .toolbar-icon circle { fill: none; }
 dialog button:focus-visible, dialog input:focus-visible, dialog select:focus-visible, dialog textarea:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
@@ -100,32 +98,11 @@ from { opacity: 0; transform: translateY(4px) scale(.99); }
 to { opacity: 1; transform: none; }
 }
 #editor.editor { align-items: stretch; }
-.scroll-arrows { position: absolute; right: 20px; bottom: 14px; z-index: 5; display: flex; flex-direction: column; gap: 4px; opacity: .5; transition: opacity .15s ease; }
-.scroll-arrows[hidden] { display: none; }
-.scroll-arrows:focus-within { opacity: 1; }
-.scroll-arrow { width: 26px; height: 26px; padding: 0; display: grid; place-items: center; line-height: 0; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-panel); color: var(--ui-text); box-shadow: none; cursor: pointer; }
-.scroll-arrow .ui-icon { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.scroll-arrow:hover:not(:disabled) { background: var(--ui-hover); border-color: var(--ui-accent); }
-.scroll-arrow:active:not(:disabled) { background: var(--ui-active); }
-.scroll-arrow:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
-.scroll-arrow:disabled { opacity: .35; cursor: default; }
-@media (prefers-reduced-motion: reduce) {
-.scroll-arrows { transition: none; }
-}
 .large-block-placeholder button { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; min-height: 38px; min-width: 94px; padding: 0 16px; font-family: var(--tn-font-ui); font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; white-space: nowrap; transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
 .large-block-placeholder button:active { transform: translateY(0) scale(.99); }
 .large-block-placeholder button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .large-block-placeholder button:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
 .mermaid-container > svg { display: block; max-width: 100%; height: auto; margin-inline: auto; }
-#preview pre.has-code-copy { position: relative; }
-#preview .code-block-toolbar { position: sticky; left: 0; z-index: 3; display: flex; align-items: flex-start; justify-content: flex-end; box-sizing: border-box; width: 100%; height: 0; margin: 0; padding: 0 6px; gap: 5px; min-width: 0; transform: translateY(-29px); pointer-events: none; }
-#preview .code-block-toolbar .code-language-pill { top: auto; right: auto; z-index: auto; display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: calc(100% - 82px); padding: 3px 8px; overflow: hidden; pointer-events: auto; text-overflow: ellipsis; white-space: nowrap; }
-#preview .code-copy-button { position: static; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; min-height: 24px; padding: 3px 8px; border: 1px solid var(--ui-border); border-radius: 6px; pointer-events: auto; background: var(--ui-panel2); color: var(--ui-text); font: 600 10px/1.2 var(--tn-font-ui); cursor: pointer; }
-#preview .code-run-button .ui-icon { display: block; width: 13px; height: 13px; flex: 0 0 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-#preview .code-copy-icon { display: block; width: 13px; height: 13px; flex: 0 0 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-#preview .code-copy-label { white-space: nowrap; }
-#preview .code-copy-button:hover, #preview .code-copy-button:focus-visible { border-color: var(--ui-accent); background: var(--ui-hover); color: var(--ui-text); }
-#preview .code-copy-button.copied { border-color: var(--ui-accent); }
 .preview-context-menu { min-width: 205px; }
 .preview-context-menu .context-menu-hint { margin: 4px 8px 6px; padding-top: 7px; border-top: 1px solid var(--ui-border); color: var(--ui-muted); font-size: 11px; line-height: 1.4; }
 .image-hover-preview { position: fixed; z-index: 20000; display: flex; flex-direction: column; gap: 7px; max-width: calc(100vw - 16px); padding: 9px; overflow: hidden; color: var(--ui-text); background: var(--ui-panel); border: 1px solid var(--ui-border); border-radius: 10px; box-shadow: var(--ui-shadow-popover, none); pointer-events: none; contain: layout paint style; }
@@ -408,7 +385,6 @@ body.booting #app { visibility: hidden; }
 .large-block-placeholder button { border-color: var(--ui-accent); }
 .preview-worker-error p { color: var(--ui-muted); }
 #preview { overflow-x: hidden; overflow-y: scroll; }
-.markdown-body pre.has-language-pill { padding-top: 27px; }
 #editor.editor { display: flex; }
 .large-block-placeholder button { border: 1px solid var(--ink); border-radius: 11px; background: var(--ink); color: var(--onink); }
 .large-block-placeholder button:hover { border-color: var(--ink); background: var(--ink); color: var(--onink); }
@@ -420,8 +396,6 @@ body.booting #app { visibility: hidden; }
 .mermaid-container .background { fill: transparent; }
 #preview { font-size: var(--preview-font-size, 13px); }
 #preview .notebook-code code, #preview .notebook-output-text { font-size: calc(var(--preview-font-size, 13px) - 1px); }
-#preview pre.has-code-copy { padding-top: 34px; }
-#preview .code-block-toolbar .code-language-pill { position: static; }
 .image-hover-preview[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) {
 .image-hover-preview { transition: none; }

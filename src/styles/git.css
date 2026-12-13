@@ -39,7 +39,7 @@ dialog.git-dialog > .git-content { flex: 1 1 auto; gap: 14px; width: auto; min-w
 .git-branch.current .git-branch-name { font-weight: 700; }
 .git-branch-icon { display: inline-flex; flex: 0 0 14px; color: var(--soft); }
 .git-branch-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.git-branch[aria-pressed="true"] .git-branch-name { padding: 1px 6px; margin-left: -6px; border-radius: 2px; background: var(--mark); color: var(--markink); }
+.git-branch[aria-pressed="true"] .git-branch-name { padding: 1px 6px; margin-left: -6px; border-radius: 4px; background: var(--mark); color: var(--markink); }
 .git-badge { display: inline-flex; flex: none; align-items: center; gap: 2px; margin-left: auto; color: var(--soft); font-size: 12px; }
 .git-badge + .git-badge { margin-left: 0; }
 .git-badge .ui-icon { width: 11px; height: 11px; }
@@ -47,7 +47,7 @@ dialog.git-dialog > .git-content { flex: 1 1 auto; gap: 14px; width: auto; min-w
 .git-commits:focus-visible { outline-offset: -2px; }
 .git-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 120px 110px 64px; align-items: center; gap: 10px; height: 28px; padding-right: 12px; cursor: pointer; }
 .git-row:hover { background: var(--hover); }
-.git-row.selected { background: var(--mark); color: var(--markink); }
+.git-row.selected { background: var(--here); color: var(--hereink); }
 .git-row.selected :is(.git-author, .git-date, .git-hash) { color: inherit; }
 .git-graph { display: block; flex: none; }
 .git-subject { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }

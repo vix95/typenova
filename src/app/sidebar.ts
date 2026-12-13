@@ -106,6 +106,7 @@ function labels(): void {
   label("sidebarDocumentTab", langText("Dokument: spis treści, zakładki i linki", "Document: table of contents, bookmarks and links"));
   label("sidebarChangesTab", langText("Zmiany: zapisz wersję i wyślij", "Changes: save a version and send it"));
   label("sidebarMapTab", langText("Mapa powiązań między notatkami", "Map of the links between the notes"));
+  label("sidebarGitHistory", langText("Historia Git: graf wersji, gałęzie i szczegóły", "Git history: the graph of versions, branches and details"));
   label("viewMore", langText("Więcej poleceń tego widoku", "More commands of this view"));
   $("viewMoreMenu").setAttribute("aria-label", langText("Więcej poleceń tego widoku", "More commands of this view"));
   syncViews();

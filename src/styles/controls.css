@@ -44,16 +44,16 @@
 .quiet-button > .ui-icon { width: 13px; height: 13px; }
 
 /* A row of a panel, a menu or a list: an icon, a name, and something small at the right end. */
-.side-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 29px; padding: 0 8px; border-radius: 6px; text-align: left; white-space: nowrap; }
+.side-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 31px; padding: 0 8px; border-radius: 7px; text-align: left; white-space: nowrap; }
 .side-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .side-row :is(.ui-icon, .icon) { color: var(--soft); }
 .side-label { padding: 16px 8px 5px; color: var(--soft); font-size: 12.5px; }
 .side-count { margin-left: auto; padding-left: 10px; color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
 
-/* The marker: "you are here". */
-.side-row[aria-current] > span:first-of-type, .tree-entry.active .tree-entry-label, .outline-item.active > span, .mode-switch button[aria-pressed="true"] > span, .choice [aria-checked="true"] > .choice-text, .side-foot .side-row[aria-pressed="true"] > span {
-  margin: 0 -6px; padding: 1px 6px; border-radius: 2px; background: var(--mark); color: var(--markink);
-}
+/* "You are here": the whole row has a wash of the marker; a choice in a group has the marker itself. */
+.side-row[aria-current], .tree-entry.active, .outline-row:has(> .outline-item.active), .side-foot .side-row[aria-pressed="true"] { background: var(--here); color: var(--hereink); font-weight: 600; }
+:is(.side-row[aria-current], .tree-entry.active, .side-foot .side-row[aria-pressed="true"]) :is(.icon, .ui-icon, small, .name-ending, .tree-entry-icon) { color: inherit; }
+.choice [aria-checked="true"] > .choice-text { margin: 0 -6px; padding: 1px 6px; border-radius: 4px; background: var(--mark); color: var(--markink); }
 
 /* Menus. */
 .pop-menu { position: fixed; z-index: 9000; min-width: 200px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); padding: 6px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; background: var(--pop); box-shadow: var(--ui-shadow-popover); color: var(--ink); }
@@ -123,8 +123,6 @@ input.switch::after { display: none; }
 .app-toast-action:hover { background: var(--onink); color: var(--ink); }
 .app-toast-action:focus-visible { outline-color: var(--onink); }
 
-.scroll-arrows { opacity: 0; transition: opacity .12s ease; }
-:is(.preview-pane, .editor):hover > .scroll-arrows, .scroll-arrows:focus-within { opacity: 1; }
 
 /* Scroll bars are quiet: a thin handle, without a track or arrows. */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -136,7 +134,19 @@ input.switch::after { display: none; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 @media (forced-colors: active) {
-  .side-row[aria-current] > span:first-of-type, .tree-entry.active .tree-entry-label, .outline-item.active > span, .mode-switch button[aria-pressed="true"] > span, .choice [aria-checked="true"] > .choice-text { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .mode-switch button[aria-pressed="true"], .side-row[aria-current], .tree-entry.active, .outline-item.active, .side-foot .side-row[aria-pressed="true"], .choice [aria-checked="true"] > .choice-text { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .switch:checked::before { background: CanvasText; }
   .typenova-tooltip, .app-toast, .primary, .primary-flat { border: 1px solid CanvasText; }
 }
+
+/* ---- What is still loading: bars in its place, with a light that runs over all of them at once ---- */
+.skeleton { display: grid; }
+.skeleton-row { display: flex; align-items: center; gap: 14px; min-height: 34px; }
+.skeleton-row > span { height: 12px; border-radius: 4px; background: linear-gradient(90deg, var(--bar) 35%, var(--light) 50%, var(--bar) 65%) 0 0 / 250vw 100% fixed; animation: skeleton-light 1.4s linear infinite; }
+.skeleton { --bar: color-mix(in srgb, var(--soft) 18%, transparent); --light: color-mix(in srgb, var(--soft) 42%, transparent); }
+.skeleton-row > span:last-child:not(:first-child) { margin-left: auto; }
+.skeleton.is-results .skeleton-row { display: grid; justify-items: start; gap: 8px; padding: 12px 18px; }
+.skeleton.is-results .skeleton-row > span { margin-left: 0; }
+@keyframes skeleton-light { from { background-position-x: 100vw; } to { background-position-x: -150vw; } }
+@media (prefers-reduced-motion: reduce) { .skeleton-row > span { animation: none; background: var(--bar); } }
+@media (forced-colors: active) { .skeleton-row > span { border: 1px solid GrayText; } }

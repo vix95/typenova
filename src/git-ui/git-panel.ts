@@ -264,7 +264,7 @@ export function showBranchChooser(): void {
 export function installGitPanel(): void {
   $("gitViewRefresh").addEventListener("click", () => void loadGitPanel());
   $("gitBranchButton").addEventListener("click", () => showBranchChooser());
-  $("gitHistoryButton").addEventListener("click", () => void openGitHistory());
+  for (const id of ["gitHistoryButton", "sidebarGitHistory"]) $(id).addEventListener("click", () => void openGitHistory());
   $("sidebarChangesTab").addEventListener("click", () => void loadGitPanel());
   let timer = 0;
   const later = (): void => { window.clearTimeout(timer); timer = window.setTimeout(() => { if (visible() && !state.busy) void loadGitPanel(); }, 300); };

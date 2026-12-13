@@ -25,3 +25,18 @@ export function notesOfSections(headings: readonly number[], changed: readonly n
   for (const line of bookmarks) { const at = sectionOf(line); if (at >= 0) notes[at].bookmark = true; }
   return notes;
 }
+
+export interface MarginHeading { /** Where it stands, in pixels from the top. */ top: number; level: number; here: boolean }
+
+/** Which headings are written out on the margin: the one the caret is under first, then the higher ones, each only where its line does not touch one that is written already. */
+export function headingsWithRoom(headings: readonly MarginHeading[], lineHeight: number, height: number): boolean[] {
+  const written = headings.map(() => false), taken: number[] = [];
+  const order = headings.map((_, index) => index).sort((a, b) => Number(headings[b].here) - Number(headings[a].here) || headings[a].level - headings[b].level || a - b);
+  for (const index of order) {
+    const top = Math.min(headings[index].top, height - lineHeight);
+    if (top < 0 || taken.some(other => Math.abs(other - top) < lineHeight)) continue;
+    taken.push(top);
+    written[index] = true;
+  }
+  return written;
+}

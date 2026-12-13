@@ -63,18 +63,8 @@ body.writer-mode .cm-activeLine { background: transparent !important; }
 .cm-writer-diagram { overflow-x: auto; overflow-y: hidden; text-align: center; }
 .cm-writer-diagram .mermaid-container { display: inline-block; max-width: 100%; margin: 0; }
 .cm-writer-diagram svg { max-width: 100%; height: auto; }
-.cm-writer-code-widget pre.has-code-copy { position: relative; padding: 12px 14px !important; }
-.cm-writer-code-widget .code-block-toolbar {
-  position: sticky; left: 0; z-index: 3; display: flex; align-items: flex-start; justify-content: flex-end; box-sizing: border-box;
-  width: 100%; height: 0; margin: 0; padding: 0; gap: 2px; min-width: 0; transform: translateY(-2px); pointer-events: none;
-}
 /* Inline, as wide as the line: a block here would leave an empty row above and under it. */
 .cm-writer-code-tools { display: inline-block; width: 100%; vertical-align: top; }
-.cm-writer-code-tools .code-block-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 5px; min-width: 0; padding-bottom: 4px; }
-:is(.cm-writer-code-widget, .cm-writer-code-tools) .code-block-toolbar .code-language-pill { position: static !important; display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: calc(100% - 82px); padding: 3px 8px; overflow: hidden; pointer-events: auto; text-overflow: ellipsis; white-space: nowrap; }
-:is(.cm-writer-code-widget, .cm-writer-code-tools) .code-copy-button { position: static; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px; pointer-events: auto; cursor: pointer; }
-:is(.cm-writer-code-widget, .cm-writer-code-tools) :is(.code-run-button .ui-icon, .code-copy-icon) { display: block; width: 13px; height: 13px; flex: 0 0 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-:is(.cm-writer-code-widget, .cm-writer-code-tools) .code-copy-label { white-space: nowrap; }
 
 /* A table edited in place: its cells take the keyboard; the row of buttons under it shows when the pointer or the focus is in the table. */
 .cm-writer-table-edit { position: relative; }

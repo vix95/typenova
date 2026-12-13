@@ -18,7 +18,7 @@ test("a new file is proposed as Untitled.md with only 'Untitled' selected, and t
     await app.waitFor(`[...document.querySelectorAll('button')].some(b => /Nowy plik|New file/.test(b.textContent) && b.offsetParent)`, { what: "the New file command" });
     await app.evaluate(`[...document.querySelectorAll('button')].find(b => /Nowy plik|New file/.test(b.textContent) && b.offsetParent).click()`);
     await app.waitFor(`document.getElementById('newProjectFileDialog').open`, { what: "the dialog" });
-    await app.sleep(300);
+    await app.waitFor(`(() => { const i = document.getElementById('newProjectFileInput') || document.querySelector('#newProjectFileDialog input'); return i.selectionEnd > i.selectionStart; })()`, { what: "the selected name" });
     const selection = await app.evaluate(`(() => { const i = document.getElementById('newProjectFileInput') || document.querySelector('#newProjectFileDialog input'); return { value: i.value, start: i.selectionStart, end: i.selectionEnd, focused: document.activeElement === i }; })()`);
     assert.deepEqual(selection, { value: "Untitled.md", start: 0, end: "Untitled".length, focused: true });
     await app.type("ideas");
