@@ -284,14 +284,6 @@ to { opacity: 1; }
 .brain-graph-breadcrumb-row .brain-preview-breadcrumb-link:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: 3px; }
 .brain-graph-breadcrumb-row .brain-preview-breadcrumb-separator { flex: 0 0 auto; color: var(--ui-muted); opacity: .65; }
 .brain-graph-breadcrumb-row .brain-preview-breadcrumb-current { flex: 0 1 auto; min-width: 0; max-width: min(340px, 38vw); overflow: hidden; color: var(--ui-text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.brain-preview-body pre.has-code-copy, .brain-preview-body pre.has-language-pill { position: relative; box-sizing: border-box; }
-.brain-preview-body .code-block-toolbar { position: sticky; left: 0; width: 100%; height: 0; box-sizing: border-box; padding: 0 7px; transform: translateY(-32px); z-index: 3; display: flex; align-items: flex-start; justify-content: flex-end; gap: 5px; min-width: 0; pointer-events: none; }
-.brain-preview-body .code-block-toolbar .code-language-pill { z-index: auto; display: inline-flex; align-items: center; flex: 0 1 auto; width: auto; min-width: 0; max-width: calc(100% - 82px); margin: 0; padding: 3px 8px; overflow: hidden; box-sizing: border-box; pointer-events: auto; font: 600 10px/1.2 var(--tn-font-ui); text-overflow: ellipsis; white-space: nowrap; }
-.brain-preview-body .code-block-toolbar .code-copy-button { align-items: center; justify-content: center; gap: 5px; flex: 0 0 auto; margin: 0; box-sizing: border-box; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-panel2); color: var(--ui-text); box-shadow: none; font: 600 10px/1.2 var(--tn-font-ui); text-transform: none; pointer-events: auto; cursor: pointer; }
-.brain-preview-body .code-copy-icon { display: block; flex: 0 0 13px; max-width: 13px; max-height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.brain-preview-body .code-copy-label { display: inline; white-space: nowrap; }
-.brain-preview-body .code-copy-button:hover, .brain-preview-body .code-copy-button:focus-visible { border-color: var(--ui-accent); background: var(--ui-hover); color: var(--ui-text); }
-.brain-preview-body .code-copy-button.copied { border-color: var(--ui-accent); }
 .brain-related-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid var(--ui-border); background: var(--ui-panel); color: var(--ui-text); }
 .brain-related-panel-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; padding: 13px 12px 10px; border-bottom: 1px solid var(--ui-border); background: var(--ui-panel2); }
 .brain-related-panel-title { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
@@ -330,9 +322,6 @@ to { opacity: 1; }
 }
 #brainPreviewBody.uses-shared-preview { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 #brainPreviewBody.uses-shared-preview > #preview.graph-preview-shared { position: relative; line-height: 1.7; }
-#brainPreviewBody.uses-shared-preview #preview.graph-preview-shared .preview-content .code-block-toolbar { z-index: 4; transform: translateY(-35px); }
-#brainPreviewBody.uses-shared-preview #preview.graph-preview-shared .preview-content .code-block-toolbar > .code-language-pill { align-items: center; }
-#brainPreviewBody.uses-shared-preview #preview.graph-preview-shared .preview-content .code-block-toolbar > .code-copy-button { cursor: pointer; }
 .brain-svg .brain-edge, .brain-svg .brain-edge.link-edge, .brain-svg .brain-edge.tree-edge, .brain-svg .brain-edge.section-edge { stroke-linecap: round; }
 .brain-svg .brain-node.related .brain-node-dot { stroke: color-mix(in srgb,var(--brain-node-color,var(--ui-accent)) 60%,var(--ui-text)); stroke-width: 1.35; }
 .brain-files-search-wrap { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; min-width: 0; height: 34px; margin: 10px 11px 2px; padding: 0 9px; border: 1px solid var(--ui-border); border-radius: 7px; background: var(--ui-input-bg); color: var(--ui-muted); }
@@ -438,7 +427,6 @@ to { opacity: 1; }
 
 @layer strong {
 .brain-view, .brain-toolbar, .brain-preview, .brain-graph-controls { font-family: var(--tn-font-ui); }
-.code-language-pill { font-family: var(--tn-font-mono); }
 .brain-node:focus-visible rect { outline: 2px solid var(--ui-focus-ring); }
 ::selection { background: var(--ui-selection); color: var(--ui-text); }
 .large-block-placeholder button, .brain-preview-head button { background: var(--ui-accent); border: 1px solid var(--ui-accent); text-shadow: none; }
@@ -519,10 +507,6 @@ to { opacity: 1; }
 .brain-empty-no-selection { place-items: center; }
 .brain-graph-breadcrumb-row[hidden] { display: none; }
 .brain-graph-breadcrumb-row .brain-preview-breadcrumb-link { border: 0; background: transparent; box-shadow: none; }
-.brain-preview-body pre.has-code-copy, .brain-preview-body pre.has-language-pill { padding-top: 38px; }
-.brain-preview-body .code-block-toolbar .code-language-pill { position: static; inset: auto; }
-.brain-preview-body .code-block-toolbar .code-copy-button { position: static; inset: auto; display: inline-flex; width: auto; min-width: 0; max-width: none; height: 25px; min-height: 25px; padding: 3px 8px; }
-.brain-preview-body .code-copy-icon { width: 13px; height: 13px; }
 @media (prefers-reduced-motion: reduce) {
 .brain-filter-expand > svg { transition: none; }
 }
@@ -530,13 +514,6 @@ to { opacity: 1; }
 #brainPreviewBody.uses-shared-preview { padding: 0; font-size: var(--preview-font-size,13px); }
 #brainPreviewBody.uses-shared-preview > #preview.graph-preview-shared { display: block; flex: 1 1 auto; width: 100%; min-width: 0; min-height: 0; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; overflow: auto; box-sizing: border-box; background: transparent; color: var(--ui-text); font-size: var(--preview-font-size,13px); }
 #brainPreviewBody.uses-shared-preview > #preview.graph-preview-shared > .preview-content { display: flow-root; width: 100%; min-width: 0; max-width: none; margin: 0; padding: 16px 18px 28px; box-sizing: border-box; }
-#brainPreviewBody.uses-shared-preview #preview.graph-preview-shared .preview-content pre.has-code-copy, #brainPreviewBody.uses-shared-preview #preview.graph-preview-shared .preview-content pre.has-language-pill { position: relative; padding-top: 41px; }
-#brainPreviewBody.uses-shared-preview #preview.graph-preview-shared .preview-content .code-block-toolbar { position: sticky; inset: auto auto auto 0; display: flex; flex-direction: row; flex-wrap: nowrap; align-items: flex-start; justify-content: flex-end; gap: 5px; box-sizing: border-box; width: 100%; height: 0; min-width: 0; padding: 0 7px; margin: 0; pointer-events: none; }
-#brainPreviewBody.uses-shared-preview #preview.graph-preview-shared .preview-content .code-block-toolbar > .code-language-pill { position: static; inset: auto; display: inline-flex; flex: 0 1 auto; width: auto; min-width: 0; max-width: calc(100% - 82px); height: 24px; margin: 0; padding: 3px 8px; overflow: hidden; box-sizing: border-box; font: 600 10px/1.2 var(--tn-font-ui); text-overflow: ellipsis; white-space: nowrap; pointer-events: auto; }
-#brainPreviewBody.uses-shared-preview #preview.graph-preview-shared .preview-content .code-block-toolbar > .code-copy-button { position: static; inset: auto; display: inline-flex; flex-direction: row; align-items: center; justify-content: center; flex: 0 0 auto; width: auto; min-width: 64px; max-width: none; height: 25px; min-height: 25px; gap: 5px; margin: 0; padding: 3px 8px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-panel2); color: var(--ui-text); box-shadow: none; font: 600 10px/1.2 var(--tn-font-ui); text-transform: none; pointer-events: auto; }
-#brainPreviewBody.uses-shared-preview #preview.graph-preview-shared .preview-content .code-block-toolbar .code-copy-icon { display: block; flex: 0 0 13px; width: 13px; height: 13px; max-width: 13px; max-height: 13px; }
-#brainPreviewBody.uses-shared-preview #preview.graph-preview-shared .preview-content .code-copy-label { display: inline; white-space: nowrap; }
-#brainPreviewBody.uses-shared-preview #preview.graph-preview-shared .preview-content .code-copy-button:hover, #brainPreviewBody.uses-shared-preview #preview.graph-preview-shared .preview-content .code-copy-button:focus-visible { border-color: var(--ui-accent); background: var(--ui-hover); color: var(--ui-text); }
 .editor-tab-context-menu { z-index: 7000; }
 .brain-svg .brain-edge, .brain-svg .brain-edge.link-edge, .brain-svg .brain-edge.tree-edge, .brain-svg .brain-edge.section-edge { stroke-dasharray: none; }
 .brain-svg .brain-node.dimmed .brain-node-label { opacity: 0; }

@@ -84,3 +84,13 @@ export function introduction(passage: Chunk, question: string): Piece[] {
   if (shown.length && shown[shown.length - 1] !== parts[parts.length - 1]) out.push({ text: "…", hit: false });
   return out;
 }
+
+/** Which of the waiting files the model reads next: the notes the person uses first, then the shorter ones, so that most notes are known soon and the huge files come last. `use` is the share of a file, as in the ranking. */
+export function nextToRead(waiting: ReadonlyMap<string, readonly string[]>, use: (path: string) => number): string | undefined {
+  let best: string | undefined, bestUse = 0, bestSize = 0;
+  for (const [path, passages] of waiting) {
+    const used = use(path);
+    if (best === undefined || used > bestUse || (used === bestUse && passages.length < bestSize)) { best = path; bestUse = used; bestSize = passages.length; }
+  }
+  return best;
+}

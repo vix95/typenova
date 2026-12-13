@@ -43,7 +43,7 @@ test("the rendered text hides its syntax, shows it under the caret, and its chec
     assert.equal(await app.evaluate(`document.querySelectorAll('.cm-writer-checkbox').length`), 2);
     assert.equal(await app.evaluate(`document.querySelectorAll('.cm-writer-quote').length`), 1);
     assert.equal(await app.evaluate(`document.querySelectorAll('.cm-writer-rule').length`), 1);
-    assert.deepEqual(await text(app, ".cm-writer-code-widget .code-language-pill"), ["javascript"], "the code block is labelled with its language");
+    assert.deepEqual(await text(app, ".cm-writer-code-widget .code-language-pill"), ["JavaScript"], "the code block is labelled with its language");
     await app.waitFor(`document.querySelectorAll('.cm-writer-image img').length === 1`, { what: "the image" });
     await app.waitFor(`(document.querySelector('.cm-writer-image img')?.src ?? '').startsWith('http://asset.localhost')`, { what: "the image to be served" });
 

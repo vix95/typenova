@@ -2,15 +2,15 @@
 body.page-mode .layout { position: absolute; inset: 0 8px 0 0; visibility: hidden; }
 
 /* The map of links: it takes the place of the document, with one quiet bar on top. The structure of its parts (panels, splitters, narrow windows) is in graph.css. */
-#brainView.graph-workspace { position: relative; inset: auto; z-index: 1; flex: 1 1 auto; border: 0; border-radius: 8px; background: var(--page); color: var(--ink); }
+#brainView.graph-workspace { position: relative; inset: auto; z-index: 1; flex: 1 1 auto; border: 0; border-radius: var(--page-radius); background: var(--page); color: var(--ink); }
 #brainView .brain-toolbar { flex-wrap: nowrap; gap: 4px; min-height: 48px; padding: 8px 8px 4px 16px; border: 0; background: none; }
 #brainView .brain-toolbar button { min-width: 0; height: 30px; min-height: 0; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--soft); font-size: 13.5px; }
 #brainView .brain-toolbar button:is(:hover, [aria-expanded="true"]) { background: var(--hover); color: var(--ink); }
 #brainView .brain-toolbar button.icon-button { flex: 0 0 32px; width: 32px; padding: 0; }
-#brainView .brain-toolbar .mode-switch { margin: 0 auto 0 4px; padding: 0; border: 0; background: none; }
-#brainView .brain-toolbar .mode-switch button { box-shadow: none; transform: none; }
-#brainView .brain-toolbar .mode-switch button:hover { background: none; }
-#brainView .brain-toolbar .mode-switch button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+#brainView .brain-toolbar .mode-switch { margin: 0 auto 0 4px; border: 0; }
+#brainView .brain-toolbar .mode-switch button { height: 26px; border-radius: 7px; box-shadow: none; transform: none; }
+#brainView .brain-toolbar .mode-switch button:not([aria-pressed="true"]):hover { background: none; }
+#brainView .brain-toolbar .mode-switch button[aria-pressed="true"] { background: var(--mark); color: var(--markink); font-weight: 600; }
 #brainView .brain-search-form { flex: 0 1 240px; max-width: none; }
 #brainView .brain-filter-wrap { height: 32px; border: 1px solid var(--line); border-radius: 7px; background: var(--page); }
 #brainView .brain-filter-wrap:focus-within { border-color: var(--ink); outline: none; box-shadow: none; }

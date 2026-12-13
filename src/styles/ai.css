@@ -1,7 +1,7 @@
 /* The AI: the pane at the right of the document, the "Ask AI" window, its options, and the parts that show an answer. */
 
 /* ---- The pane ---- */
-.ai-pane { display: flex; flex: 0 0 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: 8px; background: var(--page); }
+.ai-pane { display: flex; flex: 0 0 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--page-radius); background: var(--page); }
 .layout .ai-splitter { position: relative; z-index: 4; flex: 0 0 8px; width: 8px; cursor: col-resize; touch-action: none; user-select: none; }
 .layout .ai-splitter::after { content: ""; position: absolute; inset: 0 3px; border-radius: 1px; }
 .layout .ai-splitter:is(:hover, :active, :focus-visible)::after, body.resizing-panels .ai-splitter::after { background: var(--soft); }

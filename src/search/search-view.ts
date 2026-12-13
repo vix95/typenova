@@ -7,7 +7,7 @@ import { openGraphSection } from "../graph-ui/selection";
 import { langText } from "../i18n/language";
 import { resolveLocalImages } from "../preview/code-blocks";
 import { ensurePreviewFallbackRenderer } from "../preview/preview-fallback";
-import { el } from "../ui/element";
+import { el, skeleton } from "../ui/element";
 import { onReading, prepareSearch, readingState, searchNotes, textAround, type NotePart, type NoteResult } from "./notes-search";
 
 export interface NoteSearchView { element: HTMLElement; /** Searches for what is in the field now. */ update: () => void }
@@ -19,7 +19,7 @@ export interface NoteSearchOptions {
   onActive?: (active: boolean) => void;
 }
 
-const TYPING_MS = 45, AGAIN_MS = 900;
+const TYPING_MS = 45, AGAIN_MS = 900, SLOW_MS = 150;
 let views = 0;
 
 export const withoutEnding = (name: string): string => name.replace(/\.(?:md|markdown|mdown|mkd)$/i, "");
@@ -66,6 +66,16 @@ function readingPage(result: NoteResult, parts: readonly NotePart[]): HTMLElemen
   page.addEventListener("click", event => { if (event.target instanceof Element && event.target.closest("a, input, button")) event.preventDefault(); event.stopPropagation(); });
   resolveLocalImages(page, result.path);
   return page;
+}
+
+/** Shows that an answer is on its way. Most answers are faster than `SLOW_MS`, and bars that only flash would disturb. */
+function waitingBars(element: HTMLElement, list: HTMLElement, nothingYet: () => boolean): (on: boolean) => void {
+  let slow = 0;
+  return on => {
+    window.clearTimeout(slow);
+    element.setAttribute("aria-busy", String(on));
+    if (on && nothingYet()) slow = window.setTimeout(() => { if (nothingYet()) list.replaceChildren(skeleton(5, [44, 86, 70], "is-results")); }, SLOW_MS);
+  };
 }
 
 export function createNoteSearch({ field, onOpen, onActive }: NoteSearchOptions): NoteSearchView {
@@ -117,7 +127,12 @@ export function createNoteSearch({ field, onOpen, onActive }: NoteSearchOptions)
     }));
   };
 
+  const wait = waitingBars(element, list, () => !results.length);
+
   const take = (next: NoteResult[], complete: boolean): void => {
+    const done = next.length > 0 || (complete && !readingState().reading);
+    if (!done) { results = []; choose(-1); if (!list.querySelector(".skeleton")) { list.replaceChildren(); wait(true); } return; }
+    wait(false);
     const before = picked ? results[chosen] : undefined;
     results = next;
     draw();
@@ -125,10 +140,10 @@ export function createNoteSearch({ field, onOpen, onActive }: NoteSearchOptions)
     const again = before ? results.findIndex(result => result.path === before.path && result.index === before.index) : 0;
     choose(Math.max(0, again));
     element.classList.toggle("is-empty", !results.length);
-    if (!results.length) list.replaceChildren(...(complete && !readingState().reading ? [el("p", "muted", documentState.projectRoots.length ? langText("Nic nie pasuje. Spróbuj opisać to inaczej.", "Nothing fits. Try to describe it in another way.") : langText("Dodaj folder z notatkami, a będzie można w nim szukać.", "Add a folder with your notes to search in it."))] : []));
+    if (!results.length) list.replaceChildren(el("p", "muted", documentState.projectRoots.length ? langText("Nic nie pasuje. Spróbuj opisać to inaczej.", "Nothing fits. Try to describe it in another way.") : langText("Dodaj folder z notatkami, a będzie można w nim szukać.", "Add a folder with your notes to search in it.")));
   };
 
-  const ask = (): void => { const mine = ++asked; void searchNotes(field.value.trim(), () => mine !== asked, take); };
+  const ask = (): void => { const mine = ++asked; wait(true); void searchNotes(field.value.trim(), () => mine !== asked, take); };
   const update = (): void => {
     window.clearTimeout(timer);
     const active = field.value.trim().length > 1;
@@ -136,7 +151,7 @@ export function createNoteSearch({ field, onOpen, onActive }: NoteSearchOptions)
     picked = false;
     field.setAttribute("aria-expanded", String(active));
     onActive?.(active);
-    if (!active) { results = []; draw(); choose(-1); return; }
+    if (!active) { wait(false); results = []; draw(); choose(-1); return; }
     timer = window.setTimeout(ask, TYPING_MS);
   };
 

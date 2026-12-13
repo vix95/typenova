@@ -1,13 +1,13 @@
 /* The panel on the left: Files, Document, Changes. One view at a time, each with its last rows at the bottom. */
 .side-panel { display: flex; flex: 0 0 var(--side-width, 264px); flex-direction: column; width: var(--side-width, 264px); min-height: 0; padding: 12px 12px 8px; }
 body.side-hidden :is(.side-panel, .side-splitter) { display: none; }
-.views { display: flex; flex: none; align-items: center; gap: 20px; padding: 0 8px 12px; }
-.views > button[data-view] { height: 25px; padding: 0; border-radius: 0; color: var(--soft); }
+.views { display: flex; flex: none; align-items: center; gap: 2px; margin-bottom: 10px; padding: 3px; border-radius: 10px; background: var(--hover); }
+.views > button[data-view] { flex: 1 1 auto; height: 26px; padding: 0 6px; border-radius: 7px; color: var(--soft); }
 .views > button[data-view]:hover { background: none; color: var(--ink); }
-.views > button[data-view][aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--ink); color: var(--ink); font-weight: 600; }
-.view-more { flex: 0 0 24px; width: 24px; height: 24px; margin-right: -6px; margin-left: auto; }
+.views > button[data-view][aria-pressed="true"] { background: var(--page); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-weight: 600; }
+.view-more { flex: 0 0 24px; width: 24px; height: 24px; margin: 0 2px; }
 .sidebar-view { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
-.side-foot { flex: none; margin-top: auto; padding-top: 6px; border-top: 1px solid var(--line); }
+.side-foot { flex: none; margin-top: auto; padding-top: 10px; }
 .side-foot .side-row { color: var(--soft); }
 .side-foot .side-row:is(:hover, [aria-pressed="true"]) { color: var(--ink); }
 .side-back { flex: none; margin-bottom: 6px; font-weight: 600; }
@@ -17,17 +17,28 @@ body.side-hidden :is(.side-panel, .side-splitter) { display: none; }
 .file-empty-state { padding: 4px 8px 16px; color: var(--soft); line-height: 1.5; }
 .file-empty-state p { margin: 0 0 12px; }
 .project-tree { flex: 1 1 auto; min-height: 0; overflow: auto; scrollbar-gutter: stable; }
-.tree-entry { position: relative; display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; height: 29px; padding-right: 8px; text-align: left; white-space: nowrap; }
+.tree-entry { position: relative; display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; height: 30px; padding-right: 8px; border-radius: 7px; text-align: left; white-space: nowrap; }
 .tree-entry:focus-visible { outline-offset: -2px; }
-.tree-entry-icon { display: none; }
+.tree-entry-icon { flex: 0 0 16px; width: 16px; height: 16px; color: var(--soft); }
+.tree-entry-icon > svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+/* The kind of a file has a colour of its own, the same as the code has; notes, the files used most, are the plain ones. */
+.kind-folder > svg { fill: color-mix(in srgb, currentColor 22%, transparent); }
+.kind-note { color: var(--ink); }
+.kind-code { color: var(--syn-name); }
+.kind-data { color: var(--syn-number); }
+.kind-table, .kind-notebook { color: var(--syn-type); }
+.kind-image, .kind-media { color: var(--syn-keyword); }
+.kind-pdf { color: var(--ui-deleted); }
+.tree-file-unsupported > .tree-entry-icon { opacity: .7; }
 .tree-entry-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tree-disclosure { display: grid; flex: 0 0 14px; place-items: center; width: 14px; height: 14px; color: var(--soft); }
 .tree-disclosure svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform .1s ease; }
 .tree-disclosure.expanded svg { transform: rotate(90deg); }
 .tree-file-unsupported { color: var(--soft); }
 .tree-project-root { font-weight: 600; }
-/* The ending of a note says nothing new, so it is not shown; it stays in the name for searching and renaming. */
+/* The ending of a note is shown where files of all kinds stand together, in the tree; on a tab it says nothing new. It stays in the name for searching and renaming. */
 .name-ending { display: none; }
+.tree-entry .name-ending { display: inline; color: var(--soft); }
 .tree-root-alias { margin-left: auto; overflow: hidden; color: var(--soft); font-size: 12px; font-weight: 400; text-overflow: ellipsis; }
 .tree-root-remove { display: grid; flex: none; place-items: center; width: 0; height: 20px; margin-left: auto; overflow: hidden; border-radius: 5px; color: var(--soft); }
 .tree-root-alias + .tree-root-remove { margin-left: 0; }

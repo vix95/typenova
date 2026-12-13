@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildNotesIndex, introduction, plainText, rankPassages } from "../.test-build/search/note-ranking.js";
+import { buildNotesIndex, introduction, nextToRead, plainText, rankPassages } from "../.test-build/search/note-ranking.js";
 
 const passage = (path, index, section, text) => ({ path, name: path, index, section, line: index * 10 + 1, text });
 const notes = [
@@ -42,4 +42,11 @@ test("the introduction is plain text around the matching words", () => {
   assert.ok(pieces[0].text.startsWith("…") && pieces.at(-1).text.endsWith("…"));
   assert.ok(pieces.map(piece => piece.text).join("").length < 260);
   assert.equal(introduction(notes[3], "zupełnie co innego")[0].text, "Kopia bazy powstaje co noc.");
+});
+
+test("the model reads the notes in use first, then the short ones, and the huge files last", () => {
+  const waiting = new Map([["log.md", Array(400).fill("x")], ["b.md", ["x", "x"]], ["a.md", ["x"]], ["used.md", Array(30).fill("x")]]);
+  const order = [];
+  for (let path = nextToRead(waiting, p => (p === "used.md" ? .5 : 0)); path; path = nextToRead(waiting, p => (p === "used.md" ? .5 : 0))) { order.push(path); waiting.delete(path); }
+  assert.deepEqual(order, ["used.md", "a.md", "b.md", "log.md"]);
 });

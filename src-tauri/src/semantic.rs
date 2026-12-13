@@ -23,7 +23,10 @@ const MODEL: &str = "multilingual-e5-base-qint8-1";
 const SIZE: usize = 768;
 /// Longer passages are cut: the interface makes them shorter than this anyway.
 const MAX_TOKENS: usize = 384;
-const MAX_PASSAGES: usize = 4000;
+/// A longer file (a log, an export) is read by the model this far, about a book of two hundred pages; its words are searched to the end.
+const MAX_PASSAGES: usize = 400;
+/// After a passage the reading rests this many times as long as the passage took. The first reading of a big project takes hours, and the computer belongs to the person meanwhile.
+const REST: u32 = 2;
 const MAX_QUERY_CHARS: usize = 600;
 /// Vectors no note has asked for in this many days are removed from the database.
 const KEEP_DAYS: i64 = 60;
@@ -223,10 +226,12 @@ pub async fn semantic_index(app: AppHandle, path: String, passages: Vec<String>)
         Some(vector) => vector,
         None => {
           while QUESTIONS.load(Ordering::Acquire) > 0 { std::thread::sleep(Duration::from_millis(4)); }
-          let vector = packed(&engine(&app)?.vector("passage", text)?);
+          let engine = engine(&app)?;
+          let started = Instant::now();
+          let vector = packed(&engine.vector("passage", text)?);
+          let took = started.elapsed();
           remember(&*store.lock().map_err(text_of)?, &key, &vector)?;
-          // A short rest between two passages: reading the notes may take longer, the computer stays free.
-          std::thread::sleep(Duration::from_millis(8));
+          std::thread::sleep(took * REST);
           vector
         }
       };

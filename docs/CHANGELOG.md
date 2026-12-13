@@ -2,6 +2,28 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.184] - 2026-12-14
+
+### Changed
+
+- **The dark look is really dark**: neutral greys without a green tint, a page a step lighter than the window around it, and blue for links, focus and selected text. The colours of code are set for the new background.
+- **Write, Source and Split have icons.** In a narrow window only the icons are left.
+- **A block of code has a header**: its language at the left, "Run" and "Copy" at the right. The buttons no longer lie on the code.
+- **The tree of files shows icons and endings**: folders, notes, code, data, tables, images and the rest are told apart at a glance.
+- **A fresher look**: rounded tabs that stand apart, switches on a shared ground, the whole row in use is marked and not only its name, the start page is made of cards, and the light look has neutral greys too.
+- **Git history** has its own row at the bottom of the files.
+- **The scroll arrows no longer lie on the text**: they have a narrow column of their own at the right edge.
+
+### Added
+
+- **The map of the document** at the right edge is wider and says more: the shape of the text, the names of the headings, bookmarks, highlights and changes. A click goes to the place. In a narrow pane it stays a thin strip.
+- **What is still loading** on the start page and in the search is shown by shimmering bars in its place.
+
+### Fixed
+
+- **The first reading of the notes for the search no longer keeps the processor busy.** It uses about a third of the power it did, starts with the notes in use and the short ones, and stops after 400 passages of a huge file (its words are still searched to the end).
+- On the start page a note in a folder with a long name widened its column, which then lay on the tasks and the sticky notes.
+
 ## [0.5.183] - 2026-12-13
 
 ### Added

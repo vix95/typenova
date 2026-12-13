@@ -8,6 +8,7 @@ import { addNote, changeNote, emptySticky, putBack, readSticky, removeNote, type
 const ON_STACK = 3;
 const store = createStore("sticky-notes", emptySticky, readSticky);
 export const onStickyChanged = store.onChange;
+export const stickyReady = store.ready;
 export const stickyCount = (): number => store.get().notes.length;
 
 /** The stack: the newest note on top, the next two behind it. One press spreads them all. */

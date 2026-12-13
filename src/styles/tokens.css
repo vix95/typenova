@@ -1,28 +1,30 @@
 /*
  * The look of the program: a sheet of paper and a marker. The page is the brightest plane and everything around it is the quiet, frameless desk.
- * One colour says one thing: the marker (--mark) is only ever "you are here". Every other file takes its colours from here and has none of its own.
+ * One colour says one thing: the marker (--mark) is only ever "you are here"; a whole row in use has a light wash of it (--here). Every other file takes its colours from here and has none of its own.
  */
 :root {
   color-scheme: light;
   --marker-yellow: #ffdf43; --marker-mint: #a9e8cf; --marker-coral: #ffc2ae;
-  --desk: #e6eae8; --page: #fff; --ink: #1b2422; --soft: #56635f; --line: #cfd6d3; --hover: #d9dfdc;
-  --mark: var(--marker-yellow); --markink: #1b2422; --link: #12685a; --chg: #a8660a; --code: #f2f5f4; --pop: #fff; --onink: #fff;
+  --desk: #f1f2f2; --page: #fff; --ink: #191c1c; --soft: #586060; --line: #d9dcdc; --hover: #e5e7e7;
+  --mark: var(--marker-yellow); --markink: #191c1c; --link: #12685a; --chg: #a8660a; --code: #f6f7f7; --pop: #fff; --onink: #fff;
   --ui-added: #24784a; --ui-deleted: #b3372f; --ui-info: #2f62b5; --ui-special: #7c3f96;
   --syn-keyword: #8c2f6b; --syn-string: #24784a; --syn-number: #6d3fa5; --syn-name: #2f62b5; --syn-type: #12685a;
   --ui-shadow-popover: 0 6px 22px rgb(20 32 30 / .16);
   --ui-scrim: rgb(20 32 30 / .28);
 }
+/* The dark look is made of plain greys without a tint, as in the editors people work in all day: the desk darker than the page, menus a step lighter. Blue is for links, focus and selected text only. */
 :root[data-theme="dark"] {
-  color-scheme: dark; --selection-share: 32%;
-  --desk: #222b2b; --page: #2b3535; --ink: #e6ecea; --soft: #a3b1ad; --line: #465453; --hover: #344140;
-  --mark: #f0d04a; --markink: #1b2422; --link: #8fd3c1; --chg: #e3ab55; --code: #252e2e; --pop: #344040; --onink: #1b2422;
-  --ui-added: #7fcf9d; --ui-deleted: #f09a92; --ui-info: #94b9f2; --ui-special: #d5a6ea;
-  --syn-keyword: #f0a3cf; --syn-string: #a5dba6; --syn-number: #c9b1f5; --syn-name: #94b9f2; --syn-type: #8fd3c1;
-  --ui-shadow-popover: 0 6px 22px rgb(0 0 0 / .34);
-  --ui-scrim: rgb(8 12 12 / .5);
+  color-scheme: dark;
+  --desk: #181818; --page: #1f1f1f; --ink: #dcdcdc; --soft: #9d9d9d; --line: #363636; --hover: #2e2e2e;
+  --mark: #f0cd4a; --markink: #1f1f1f; --link: #4daafc; --chg: #e2a84f; --code: #181818; --pop: #282828; --onink: #1f1f1f;
+  --ui-added: #73c991; --ui-deleted: #f48771; --ui-info: #75beff; --ui-special: #d2a8ff;
+  --syn-keyword: #cf8ecb; --syn-string: #ce9b80; --syn-number: #b5cea8; --syn-name: #7cc4ff; --syn-type: #59c9b5;
+  --ui-selection: rgb(38 79 120 / .8); --ui-selection-solid: #264f78; --ui-active: #444;
+  --ui-shadow-popover: 0 8px 24px rgb(0 0 0 / .5);
+  --ui-scrim: rgb(0 0 0 / .5);
 }
 :root[data-marker="mint"] { --mark: var(--marker-mint); }
-:root[data-marker="mint"][data-theme="dark"] { --mark: #8fdcc0; }
+:root[data-marker="mint"][data-theme="dark"] { --mark: #86d9ba; }
 :root[data-marker="coral"] { --mark: var(--marker-coral); }
 :root[data-marker="coral"][data-theme="dark"] { --mark: #ffab92; }
 
@@ -32,12 +34,14 @@
   --ui-added: #00531f; --ui-deleted: #9b0000; --ui-info: #003f9e; --ui-special: #5b1a7a;
 }
 :root[data-contrast="high"][data-theme="dark"] {
+  --ui-active: #555;
   --desk: #000; --page: #000; --ink: #fff; --soft: #e2e2e2; --line: #fff; --hover: #2e2e2e; --link: #7fe8ff; --chg: #ffc25c; --code: #141414; --pop: #000; --onink: #000;
   --ui-added: #7dffab; --ui-deleted: #ffa39b; --ui-info: #a9cbff; --ui-special: #ecc2ff;
 }
 
 /* What a part of the interface is made of, in terms of the palette above. */
 :root {
+  --here: color-mix(in srgb, var(--mark) 38%, var(--page)); --hereink: var(--ink); --page-radius: 12px;
   --tn-font-ui: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
   --tn-font-reading: var(--tn-font-ui);
   --tn-font-mono: "IBM Plex Mono", Consolas, monospace;
@@ -57,3 +61,5 @@
   --tn-titlebar-height: 44px; --tn-statusbar-height: 30px;
   --editor-font-size: 14px; --preview-font-size: 16.5px;
 }
+:root[data-theme="dark"] { --here: color-mix(in srgb, var(--mark) 22%, var(--page)); }
+:root[data-contrast="high"] { --here: var(--mark); --hereink: var(--markink); }

@@ -1,4 +1,5 @@
 /** Code-block toolbar (language label, copy action) and local image resolution. */
+import { codeLanguageName } from "./code-language";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { fileKind } from "../filesystem/file-types.js";
 import { normalizeLocalImagePath } from "../filesystem/path-utils";
@@ -86,18 +87,14 @@ export function decorateCodeBlocks(root: HTMLElement) {
 
     if (pre.dataset.languagePill === "yes") continue;
     const languageClass = Array.from(code.classList).find(cls => cls.startsWith("language-"));
-    if (!languageClass) continue;
-    const language = languageClass.slice("language-".length).replace(/[^a-z0-9_+#.-]/gi, "");
-    if (!language) continue;
+    const language = (languageClass ?? "").slice("language-".length).replace(/[^a-z0-9_+#.-]/gi, "");
     const pill = document.createElement("span");
     pill.className = "code-language-pill";
-    const lower = language.toLowerCase();
-    pill.textContent = lower === "js" ? "javascript" : lower === "ts" ? "typescript" : lower;
-    pill.setAttribute("aria-label", langText(`Język kodu: ${language}`, `Code language: ${language}`));
+    pill.textContent = language ? codeLanguageName(language) : langText("Kod", "Code");
+    if (language) pill.setAttribute("aria-label", langText(`Język kodu: ${codeLanguageName(language)}`, `Code language: ${codeLanguageName(language)}`));
     toolbar.insertBefore(pill, copy);
-    pre.classList.add("has-language-pill");
     pre.dataset.languagePill = "yes";
-    if (languageFamily(language) && copy) toolbar.insertBefore(runButton(code, language), copy);
+    if (language && languageFamily(language)) toolbar.insertBefore(runButton(code, language), copy);
   }
 }
 

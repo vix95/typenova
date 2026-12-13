@@ -20,10 +20,10 @@
   // The desktop app passes {title, hint, colors} in the URL fragment and later updates through window.setGhost.
   window.setGhost = function (data) {
     var root = document.documentElement.style, colors = data.colors || {};
-    root.setProperty("--panel", colors.panel || "#1a2434");
-    root.setProperty("--text", colors.text || "#e4e7ef");
-    root.setProperty("--muted", colors.muted || "#9fb0c8");
-    root.setProperty("--accent", colors.accent || "#4f8cff");
+    root.setProperty("--panel", colors.panel || "#282828");
+    root.setProperty("--text", colors.text || "#dcdcdc");
+    root.setProperty("--muted", colors.muted || "#9d9d9d");
+    root.setProperty("--accent", colors.accent || "#4daafc");
     document.getElementById("title").textContent = data.title || "";
     document.getElementById("hint").textContent = data.hint || "";
   };

@@ -5,12 +5,14 @@
 .topbar { display: flex; align-items: center; gap: 4px; min-width: 0; padding-left: 8px; user-select: none; -webkit-user-select: none; }
 .logo { flex: none; height: 30px; padding: 0 10px; font-weight: 700; letter-spacing: -.01em; }
 .logo[aria-expanded="true"] { background: var(--hover); }
-.top-tabs { display: flex; flex: 1 1 auto; align-self: flex-end; min-width: 0; height: 36px; margin-left: 8px; }
-.mode-switch { display: flex; flex: none; gap: 4px; margin: 0 12px; }
-.mode-switch button { height: 30px; padding: 0 10px; color: var(--soft); }
+.top-tabs { display: flex; flex: 1 1 auto; align-self: center; min-width: 0; height: 32px; margin-left: 8px; }
+/* A few choices of which one is on: they share a ground, so that they read as one control. */
+.mode-switch { display: flex; flex: none; gap: 2px; margin: 0 12px; padding: 3px; border-radius: 10px; background: var(--hover); }
+.mode-switch button { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px; border-radius: 7px; color: var(--soft); }
+.mode-switch button > .icon { width: 15px; height: 15px; }
 .mode-switch button:hover { background: none; }
 .mode-switch button:not([aria-disabled="true"]):hover { color: var(--ink); }
-.mode-switch button[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+.mode-switch button[aria-pressed="true"], .mode-switch button[aria-pressed="true"]:hover { background: var(--mark); color: var(--markink); font-weight: 600; }
 .window-controls { display: flex; flex: none; align-self: stretch; }
 .window-controls button { display: grid; place-items: center; width: 44px; padding: 0; border-radius: 0; color: var(--soft); }
 .window-controls button:hover { color: var(--ink); }
@@ -19,18 +21,20 @@
 .window-controls .icon { width: 14px; height: 14px; }
 
 /* ---- Tabs ---- */
-.editor-tabs { display: flex; flex: 0 1 auto; align-items: center; gap: 2px; min-width: 0; height: 36px; }
-.editor-tab-list { display: flex; flex: 0 1 auto; align-items: stretch; min-width: 0; height: 36px; overflow: auto hidden; scrollbar-width: none; }
-.editor-tab { position: relative; display: flex; flex: 0 0 auto; max-width: 220px; border-radius: 8px 8px 0 0; color: var(--soft); user-select: none; }
-.editor-tab-main { min-width: 0; padding: 0 30px 0 14px; overflow: hidden; border-radius: 8px 8px 0 0; text-align: left; }
+.editor-tabs { display: flex; flex: 0 1 auto; align-items: center; gap: 4px; min-width: 0; height: 32px; }
+.editor-tab-list { display: flex; flex: 0 1 auto; align-items: stretch; gap: 4px; min-width: 0; height: 32px; overflow: auto hidden; scrollbar-width: none; }
+.editor-tab { position: relative; display: flex; flex: 0 0 auto; max-width: 220px; border-radius: 8px; background: color-mix(in srgb, var(--hover) 65%, transparent); color: var(--soft); user-select: none; }
+.editor-tab-main { min-width: 0; padding: 0 30px 0 14px; overflow: hidden; border-radius: 8px; text-align: left; }
 .editor-tab-main:hover { background: none; color: var(--ink); }
 .editor-tab-main:focus-visible { outline-offset: -3px; }
 .editor-tab-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.editor-tab.active { background: var(--page); color: var(--ink); font-weight: 500; }
+/* Every tab is a piece of its own; the one in use has the colour of the page and a thin frame. */
+.editor-tab:not(.active):hover { background: var(--hover); }
+.editor-tab.active { background: var(--page); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-weight: 600; }
 .editor-tab.preview .editor-tab-label { font-style: italic; }
 /* A round dot says "not saved yet"; the cross takes its place under the pointer. */
-.tab-dirty-mark { position: absolute; top: 15px; right: 13px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
-.tab-close-button { position: absolute; top: 8px; right: 6px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; opacity: 0; }
+.tab-dirty-mark { position: absolute; top: 13px; right: 13px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.tab-close-button { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; opacity: 0; }
 .editor-tab:is(:hover, :focus-within) .tab-close-button { opacity: 1; }
 .editor-tab:is(:hover, :focus-within) .tab-dirty-mark { display: none; }
 .tab-close-icon { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
@@ -45,18 +49,18 @@
 .editor-tab.drop-before { box-shadow: inset 2px 0 0 var(--ink); }
 .editor-tab.drop-after { box-shadow: inset -2px 0 0 var(--ink); }
 .editor-tab.is-dragging.will-detach { outline: 2px dashed var(--ink); outline-offset: -2px; opacity: .55; }
-.editor-tab.tab-skeleton { align-items: center; padding: 0 14px; border: 1px dashed var(--soft); border-bottom: 0; pointer-events: none; }
+.editor-tab.tab-skeleton { align-items: center; padding: 0 14px; border: 1px dashed var(--soft); pointer-events: none; }
 
 /* ---- The middle ---- */
 .workbench { position: relative; display: flex; min-width: 0; min-height: 0; }
 .workbench-main { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; padding-right: 8px; }
 body.side-hidden .workbench-main { padding-left: 8px; }
 .layout { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; }
-.editor-pane, .preview-pane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: 8px; background: var(--page); }
+.editor-pane, .preview-pane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--page-radius); background: var(--page); }
 .editor-pane { flex: var(--editor-share, .5) 1 0; }
 .preview-pane { flex: var(--preview-share, .5) 1 0; }
-.layout:not(.preview-hidden) > .editor-pane { border-radius: 8px 0 0 8px; }
-.layout:not(.preview-hidden) > .preview-pane { border-radius: 0 8px 8px 0; }
+.layout:not(.preview-hidden) > .editor-pane { border-radius: var(--page-radius) 0 0 var(--page-radius); }
+.layout:not(.preview-hidden) > .preview-pane { border-radius: 0 var(--page-radius) var(--page-radius) 0; }
 .layout.preview-hidden > :is(.preview-pane, .splitter[data-split="preview"]) { display: none; }
 .layout.preview-hidden > .editor-pane { flex: 1 1 0; }
 .preview-pane:is(.page-mode, .tree-mode) > #preview { display: none; }
@@ -82,23 +86,52 @@ body.resizing-panels { cursor: col-resize; user-select: none; -webkit-user-selec
 .editor-group { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .editor { position: relative; display: flex; flex: 1 1 auto; align-items: stretch; min-width: 0; min-height: 0; overflow: hidden; background: var(--page); }
 .editor-pane:has(> .editor-groups.is-multi) { border-radius: 0; background: none; }
-.editor-groups.is-multi .editor { border-radius: 8px; }
-.editor-groups.is-multi .editor-tabs { padding-left: 8px; }
+.editor-groups.is-multi .editor { border-radius: var(--page-radius); }
+.editor-groups.is-multi .editor-tabs { margin-bottom: 4px; padding-left: 4px; }
 .editor-groups.is-multi .editor-group:not(.is-focused) .editor-tab.active { color: var(--soft); font-weight: 400; }
 .editor-groups.is-multi .editor-group.is-focused .editor-tab.active .editor-tab-label { text-decoration: underline 2px; text-underline-offset: 6px; }
 .group-drop-overlay { position: fixed; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 8px; border: 2px dashed var(--ink); border-radius: 8px; background: color-mix(in srgb, var(--soft) 22%, transparent); text-align: center; pointer-events: none; }
 
 /* ---- The margin of the document ---- */
-.document-margin { position: relative; flex: 0 0 26px; width: 26px; padding: 0; overflow: hidden; border-radius: 0; }
+.document-margin { position: relative; flex: 0 0 26px; width: 26px; margin-bottom: 64px; padding: 0; overflow: hidden; border-radius: 0; }
 .document-margin:hover { background: var(--code); }
 .document-margin:focus-visible { outline-offset: -2px; }
-.margin-viewport { position: absolute; right: 0; width: 100%; background: color-mix(in srgb, var(--soft) 13%, transparent); }
-.margin-marks { position: absolute; inset: 0; }
+/* The scroll arrows have a narrow column of their own at the right edge, under the margin of the document, so that they never lie on the text. Where the margin is not shown the column is kept free. */
+.editor > .cm-editor { overflow: visible; }
+.editor:not(:has(> .document-margin:not([hidden]))) > .cm-editor, body.focus-mode .editor > .cm-editor { margin-right: 26px; }
+#previewPane > #preview { margin-right: 26px; }
+.scroll-arrows { position: absolute; z-index: 5; right: -26px; bottom: 6px; display: grid; width: 26px; }
+#previewPane > .scroll-arrows { right: 0; }
+.scroll-arrows[hidden] { display: none; }
+.scroll-arrow { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; color: var(--soft); }
+.scroll-arrow > .ui-icon { width: 14px; height: 14px; }
+.scroll-arrow:hover:not(:disabled) { color: var(--ink); }
+.scroll-arrow:focus-visible { outline-offset: -2px; }
+.scroll-arrow:disabled { opacity: .35; }
+.document-margin.is-wide { --margin-text: color-mix(in srgb, var(--soft) 42%, transparent); --margin-code: color-mix(in srgb, var(--syn-name) 60%, transparent); flex-basis: 132px; width: 132px; border-left: 1px solid var(--line); }
+.document-margin.is-wide:hover { background: none; }
+.margin-shape, .margin-marks { position: absolute; inset: 0; }
+.margin-shape { width: 100%; height: 100%; }
+.margin-shape[hidden] { display: none; }
+.margin-viewport { position: absolute; right: 0; width: 100%; background: color-mix(in srgb, var(--soft) 16%, transparent); }
+.margin-viewport[hidden] { display: none; }
+.is-wide:hover > .margin-viewport { background: color-mix(in srgb, var(--soft) 24%, transparent); }
 .margin-heading { position: absolute; right: 8px; width: 11px; height: 2px; border-radius: 1px; background: var(--soft); }
 .margin-heading[data-level="1"] { width: 14px; }
 .margin-heading.is-here { height: 3px; background: var(--ink); }
-.margin-bookmark { position: absolute; right: 8px; width: 11px; height: 8px; border: 1px solid var(--ink); background: var(--mark); }
-.margin-change { position: absolute; right: 2px; width: 3px; min-height: 3px; background: var(--chg); }
+.is-wide .margin-heading { right: auto; left: 10px; width: 22px; }
+.is-wide .margin-heading.is-written { right: 10px; left: 6px; z-index: 1; width: auto; height: 15px; background: none; color: var(--soft); font-size: 11px; line-height: 15px; text-align: left; }
+.margin-heading > span { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; padding: 0 4px; overflow: hidden; border-radius: 3px; text-overflow: ellipsis; white-space: nowrap; }
+.margin-heading[data-level="1"].is-written { color: var(--ink); font-weight: 600; }
+.margin-heading[data-level="3"].is-written > span { margin-left: 8px; }
+.margin-heading.is-here.is-written > span { background: var(--mark); color: var(--markink); }
+.is-wide .margin-heading.is-written:hover > span { color: var(--ink); text-decoration: underline; }
+.is-wide .margin-heading.is-here.is-written:hover > span { color: var(--markink); }
+.margin-bookmark { position: absolute; right: 5px; z-index: 2; width: 14px; height: 14px; color: var(--ink); }
+.margin-bookmark > svg { width: 14px; height: 14px; fill: var(--mark); }
+.margin-highlight { position: absolute; right: 10px; width: 32px; height: 3px; border-radius: 1px; background: var(--hl-solid); }
+.margin-change { position: absolute; right: 1px; width: 3px; min-height: 3px; background: var(--chg); }
+.is-wide .margin-change { width: 4px; }
 .margin-list { width: 240px; max-height: min(420px, 70vh); }
 .margin-list .side-row { padding-left: calc(8px + var(--depth, 0) * 14px); }
 
@@ -147,7 +180,6 @@ body.focus-mode .workbench-main { padding: 0; }
 /* Drawn over the content: the text area and the terminal would cover an ordinary border. */
 :root[data-contrast="high"] :is(.editor-pane:not(:has(> .editor-groups.is-multi)), .preview-pane, .editor-groups.is-multi .editor, #brainView, .page, .ai-pane, .terminal-panel) { position: relative; }
 :root[data-contrast="high"] :is(.editor-pane:not(:has(> .editor-groups.is-multi)), .preview-pane, .editor-groups.is-multi .editor, #brainView, .page, .ai-pane, .terminal-panel)::after { content: ""; position: absolute; z-index: 40; inset: 0; border: 1px solid var(--line); border-radius: inherit; pointer-events: none; }
-:root[data-contrast="high"] .editor-tab.active { box-shadow: inset 1px 1px 0 var(--line), inset -1px 0 0 var(--line); }
 
 /* ---- Narrow windows ---- */
 @media (max-width: 900px) {
@@ -156,6 +188,8 @@ body.focus-mode .workbench-main { padding: 0; }
   .splitter[data-split="outline"] { display: none; }
   .mode-switch { gap: 0; margin: 0 4px; }
   .mode-switch button { padding: 0 8px; }
+  /* The names make room for the tabs; the icons and the tooltips say the same. */
+  #modeSwitch button > span { display: none; }
   .editor-tab { max-width: 150px; }
 }
 @media (max-width: 640px) {

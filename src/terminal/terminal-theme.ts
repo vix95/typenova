@@ -1,7 +1,7 @@
 /** The terminal's colours: taken from the theme of the program (so every theme has a matching terminal), with an ANSI palette for dark and for light backgrounds. */
 import type { ITheme } from "@xterm/xterm";
 
-const DARK_ANSI = ["#1e2430", "#f2777a", "#8fd18a", "#e6c46a", "#6ea8ff", "#c792ea", "#5fd3d3", "#c9d1e0", "#5b667a", "#ff8f92", "#a6e3a1", "#f2d68a", "#8fbcff", "#dba8f5", "#82e6e6", "#f4f7ff"];
+const DARK_ANSI = ["#1e1e1e", "#f2777a", "#8fd18a", "#e6c46a", "#6ea8ff", "#c792ea", "#5fd3d3", "#cccccc", "#767676", "#ff8f92", "#a6e3a1", "#f2d68a", "#8fbcff", "#dba8f5", "#82e6e6", "#f4f7ff"];
 const LIGHT_ANSI = ["#1e2430", "#c2323f", "#2c7a3f", "#946200", "#1f5fc4", "#8b3fb8", "#0e7c86", "#5d6b82", "#6b778c", "#d44b58", "#3a9250", "#a87400", "#3b78e0", "#a459cf", "#1a98a3", "#2b384e"];
 const NAMES = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white", "brightBlack", "brightRed", "brightGreen", "brightYellow", "brightBlue", "brightMagenta", "brightCyan", "brightWhite"] as const;
 

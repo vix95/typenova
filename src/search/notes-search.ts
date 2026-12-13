@@ -11,7 +11,7 @@ import { indexedFilesNow } from "../documents/project-index";
 import { isMarkdownPath } from "../filesystem/path-utils";
 import { onProjectRootsChanged } from "../project/project-roots";
 import { usageShares } from "../start/usage";
-import type { Meaning } from "./note-ranking";
+import { nextToRead, type Meaning } from "./note-ranking";
 import type { FromWorker, NotePart, NoteResult, ToWorker } from "./notes.worker";
 
 export type { NotePart, NoteResult } from "./notes.worker";
@@ -52,8 +52,9 @@ const ask = <T extends FromWorker>(message: (id: number) => ToWorker): Promise<T
 async function feedModel(): Promise<void> {
   if (modelBusy || state.problem) return;
   modelBusy = true;
-  for (let next = forModel.entries().next(); !next.done; next = forModel.entries().next()) {
-    const [path, passages] = next.value;
+  const use = usageShares(), next = (): string | undefined => nextToRead(forModel, path => use[path.replace(/\\/g, "/").toLowerCase()] ?? 0);
+  for (let path = next(); path !== undefined; path = next()) {
+    const passages = forModel.get(path) ?? [];
     forModel.delete(path);
     try { await invoke("semantic_index", { path, passages }); }
     catch (error) { console.warn("Searching by meaning is not available:", error); forModel.clear(); changed({ waiting: 0, problem: String(error) }); break; }
