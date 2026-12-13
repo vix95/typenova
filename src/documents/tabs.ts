@@ -20,7 +20,8 @@ import { flushHeadingRename } from "../editor/heading-rename";
 import { warmProject } from "./project-index";
 import { view } from "../editor/editor-view";
 import { queuePreviewAnchorRestore } from "../preview/preview-scroll-memory";
-import { focusedGroup, groupOf, groupsState, tabIdInView } from "./groups-state";
+import { focusedGroup, groupOf, groupsState, noteTabInView, tabIdInView } from "./groups-state";
+import { previewNote, settlePreview } from "./preview-tab";
 import { applyEmptyWorkspace, settlePlaceholder } from "./empty-workspace";
 import { detachTabsFromGroups, focusGroup, mergeGroups, noteTabShown, orderTabs, persistGroups, reconcileGroups, reorderInGroup, splitWithTab } from "./groups";
 import { refreshGroupsUi } from "./groups-dom";
@@ -41,8 +42,9 @@ export function persistOpenSession(): void {
   if (isDetachedWindow || !documentState.startupSessionReady) return;
   try {
     const paths = deduplicateSessionPaths(documentState.tabs.flatMap(tab => tab.path ? [tab.path] : []));
+    const previews = documentState.tabs.flatMap(tab => tab.path && tab.preview ? [tab.path] : []);
     const selectedPath = activeTab()?.path || null;
-    localStorage.setItem(OPEN_SESSION_STORAGE_KEY, serializeOpenSession(paths, selectedPath, viewPositionsForSession()));
+    localStorage.setItem(OPEN_SESSION_STORAGE_KEY, serializeOpenSession(paths, selectedPath, viewPositionsForSession(), previews));
     persistGroups();
   } catch (error) {
     console.warn("Could not persist the open-document session", error);
@@ -74,7 +76,7 @@ function revealActiveEditorTab() {
 /** The button of one tab (with its close button) in a strip; `active` is the tab its group shows. */
 function createTabElement(tab: DocumentTab, active: boolean): HTMLElement {
   const wrapper = document.createElement("div");
-  wrapper.className = `editor-tab${active ? " active" : ""}${tab.dirty ? " dirty" : ""}`;
+  wrapper.className = `editor-tab${active ? " active" : ""}${tab.dirty ? " dirty" : ""}${tab.preview ? " preview" : ""}`;
   wrapper.setAttribute("role", "presentation");
   wrapper.dataset.tabId = tab.id;
   const activate = document.createElement("button");
@@ -83,7 +85,7 @@ function createTabElement(tab: DocumentTab, active: boolean): HTMLElement {
   activate.setAttribute("role", "tab");
   activate.setAttribute("aria-selected", String(active));
   activate.dataset.tabId = tab.id;
-  activate.title = tab.path || tab.label;
+  activate.title = `${tab.path || tab.label}${tab.preview ? `\n(${previewNote()})` : ""}`;
   const mark = document.createElement("span");
   mark.className = "tab-mark";
   mark.textContent = iconForPath(tab.path || tab.label);
@@ -94,7 +96,7 @@ function createTabElement(tab: DocumentTab, active: boolean): HTMLElement {
   dirtyMark.className = "tab-dirty-mark";
   dirtyMark.hidden = !tab.dirty;
   dirtyMark.setAttribute("aria-hidden", "true");
-  activate.setAttribute("aria-label", `${tab.label}${tab.dirty ? ` — ${langText("niezapisane zmiany", "unsaved changes")}` : ""}`);
+  activate.setAttribute("aria-label", `${tab.label}${tab.dirty ? ` — ${langText("niezapisane zmiany", "unsaved changes")}` : ""}${tab.preview ? ` (${previewNote()})` : ""}`);
   activate.append(mark, label, dirtyMark);
   const close = document.createElement("button");
   close.type = "button";
@@ -150,6 +152,8 @@ function showEditorTabContextMenu(event: MouseEvent) {
   if (closeAll) closeAll.disabled = documentState.tabs.length === 0;
   editorTabContextMenu.dataset.contextActive = String(targetIsActive);
   // Merging the groups is offered only when there are several.
+  const keep = editorTabContextMenu.querySelector<HTMLButtonElement>('[data-tab-action="keep"]');
+  if (keep) keep.hidden = !documentState.tabs.find(tab => tab.id === editorTabContextTargetId)?.preview;
   const merge = editorTabContextMenu.querySelector<HTMLButtonElement>('[data-tab-action="merge-groups"]');
   if (merge) merge.hidden = groupsState.groups.length < 2;
   requestAnimationFrame(() => {
@@ -165,7 +169,7 @@ async function closeTabsInBatch(ids: string[], desiredActiveId: string | null = 
   if (!closeIds.size) return;
   const current = activeTab();
   if (current) rememberViewPosition(current);
-  if (current) { current.state = view.state; current.path = documentState.currentPath; current.savedText = documentState.savedText; current.dirty = documentState.dirty; current.label = documentState.currentPath ? basename(documentState.currentPath) : documentState.untitledLabel; }
+  saveActiveTab();
   const dirtyCount = documentState.tabs.filter(tab => closeIds.has(tab.id) && tab.dirty).length;
   if (dirtyCount > 0) {
     const message = dirtyCount === 1
@@ -173,17 +177,18 @@ async function closeTabsInBatch(ids: string[], desiredActiveId: string | null = 
       : langText(`Odrzucić niezapisane zmiany w ${dirtyCount} kartach?`, `Discard unsaved changes in ${dirtyCount} tabs?`);
     if (!await appConfirm(message, { confirmLabel: langText("Odrzuć", "Discard"), primaryAction: "cancel" })) return;
   }
-  detachTabsFromGroups(closeIds);
+  removeTabs(closeIds, desiredActiveId);
+}
+/** Takes tabs out of their groups and out of the list without asking, and shows a tab that is left (`wantedId` when it is among them) or the window without a document. Every way of closing a document ends here, so that the groups, the editors and the list always agree. */
+export function removeTabs(ids: ReadonlySet<string>, wantedId: string | null = null): void {
+  if (!documentState.tabs.some(tab => ids.has(tab.id))) return;
+  detachTabsFromGroups(ids);
   const oldIndex = Math.max(0, documentState.tabs.findIndex(tab => tab.id === documentState.activeTabId));
-  const removedActive = closeIds.has(documentState.activeTabId);
-  documentState.tabs = documentState.tabs.filter(tab => !closeIds.has(tab.id));
-  if (!documentState.tabs.length) {
-    documentState.activeTabId = "";
-    showNoDocument();
-    return;
-  }
-  const nextId = desiredActiveId && documentState.tabs.some(tab => tab.id === desiredActiveId)
-    ? desiredActiveId
+  const removedActive = ids.has(documentState.activeTabId);
+  documentState.tabs = documentState.tabs.filter(tab => !ids.has(tab.id));
+  if (!documentState.tabs.length) { documentState.activeTabId = ""; showNoDocument(); return; }
+  const nextId = wantedId && documentState.tabs.some(tab => tab.id === wantedId)
+    ? wantedId
     : removedActive ? documentState.tabs[Math.min(oldIndex, documentState.tabs.length - 1)].id : documentState.activeTabId;
   if (nextId && nextId !== documentState.activeTabId) switchToTab(nextId);
   else renderTabs();
@@ -193,21 +198,23 @@ export function saveActiveTab(): void {
   // The document is about to be swapped or closed: a heading rename that is still pending is taken as finished.
   flushHeadingRename();
   const current = activeTab();
-  if (current) { current.state = view.state; current.path = documentState.currentPath; current.savedText = documentState.savedText; current.dirty = documentState.dirty; current.label = documentState.currentPath ? basename(documentState.currentPath) : documentState.untitledLabel; }
+  if (!current) return;
+  const held = tabIdInView(view);
+  if (!held || held === current.id) current.state = view.state;
+  current.path = documentState.currentPath; current.savedText = documentState.savedText; current.dirty = documentState.dirty; current.label = documentState.currentPath ? basename(documentState.currentPath) : documentState.untitledLabel;
 }
+/** Makes a preview tab stay open and draws the tabs again. */
+export function keepTab(id: string): void { if (settlePreview(documentState.tabs.find(tab => tab.id === id))) renderTabs(); }
 /** An empty document added as a tab without switching to it (for the right pane of a split editor). */
 export function addTabInBackground(label: string): DocumentTab {
   const tab: DocumentTab = { id: `tab-${documentState.tabSequence++}`, path: null, label, state: createEditorState(""), savedText: "", dirty: false };
   documentState.tabs.push(tab);
   return tab;
 }
-/** Which tab's state each editor was last given. The strip and the document in use follow `documentState.activeTabId`; this tells what the editor really holds, so that a disagreement can be caught before it is saved over the wrong file. */
-const editorHolds = new WeakMap<EditorView, string>();
-
 /** Puts a tab's state into an editor and remembers that the editor now holds that tab. */
 export function loadTabIntoView(target: EditorView, tab: DocumentTab): void {
   target.setState(tab.state);
-  editorHolds.set(target, tab.id);
+  noteTabInView(target, tab.id);
 }
 
 /**
@@ -215,7 +222,7 @@ export function loadTabIntoView(target: EditorView, tab: DocumentTab): void {
  * Returns the name of that tab when it had to be repaired, else null.
  */
 export function repairEditorTabMismatch(): string | null {
-  const holds = editorHolds.get(view);
+  const holds = tabIdInView(view);
   if (!holds || holds === documentState.activeTabId) return null;
   const owner = documentState.tabs.find(tab => tab.id === holds);
   if (!owner) return null;
@@ -226,7 +233,10 @@ export function repairEditorTabMismatch(): string | null {
 export function switchToTab(id: string) {
   if (graphPreviewOwnsPreview && document.body.classList.contains("graph-mode")) setSidebarTab(previousSidebarTab);
   const target = documentState.tabs.find(tab => tab.id === id);
-  if (!target || target.id === documentState.activeTabId) return;
+  if (!target) return;
+  // The text in the editor goes to the document it belongs to before anything else is shown.
+  repairEditorTabMismatch();
+  if (target.id === documentState.activeTabId && focusedGroup().activeTabId === target.id) return;
   // A document belongs to one group and is shown only there: the group that holds it becomes the one in use.
   const owner = groupOf(target.id);
   if (owner && owner.id !== groupsState.focusId) { focusGroup(owner.id); if (owner.activeTabId === target.id) return; }
@@ -313,10 +323,11 @@ export function createNewTab(initialText = "", label = "Untitled.md") {
   if (graphPreviewOwnsPreview && document.body.classList.contains("graph-mode")) setSidebarTab(previousSidebarTab);
   const newState = createEditorState(initialText);
   const tab: DocumentTab = { id: `tab-${documentState.tabSequence++}`, path: null, label, state: newState, savedText: initialText, dirty: false };
-  documentState.tabs.push(tab);
   const previous = activeTab();
   if (previous) rememberViewPosition(previous);
-  if (previous) { previous.state = view.state; previous.path = documentState.currentPath; previous.savedText = documentState.savedText; previous.dirty = documentState.dirty; previous.label = documentState.currentPath ? basename(documentState.currentPath) : documentState.untitledLabel; }
+  repairEditorTabMismatch();
+  saveActiveTab();
+  documentState.tabs.push(tab);
   const previousId = documentState.activeTabId;
   documentState.activeTabId = tab.id;
   noteTabShown(tab.id);
@@ -366,32 +377,16 @@ export function adoptDocumentTab(doc: DetachedDocument, index?: number): void {
   restoreViewPosition(doc.position);
 }
 /** Takes a tab out of the strip without asking, for a document that now lives elsewhere (another window). */
-export function removeTabWithoutPrompt(id: string): void {
-  const index = documentState.tabs.findIndex(item => item.id === id);
-  if (index < 0) return;
-  detachTabsFromGroups(new Set([id]));
-  const wasActive = id === documentState.activeTabId;
-  documentState.tabs = documentState.tabs.filter(item => item.id !== id);
-  if (wasActive) {
-    if (documentState.tabs.length) switchToTab(documentState.tabs[Math.min(index, documentState.tabs.length - 1)].id);
-    else showNoDocument();
-  } else renderTabs();
-}
+export function removeTabWithoutPrompt(id: string): void { removeTabs(new Set([id])); }
 export async function closeTab(id: string) {
   const tab = documentState.tabs.find(item => item.id === id);
   if (!tab || tab.placeholder) return;
-  if (tab.id === documentState.activeTabId) { tab.state = view.state; tab.dirty = documentState.dirty; tab.savedText = documentState.savedText; }
+  if (tab.id === documentState.activeTabId) saveActiveTab();
   if (tab.dirty && !await appConfirm(langText(`Odrzucić niezapisane zmiany w „${tab.label}”?`, `Discard unsaved changes in “${tab.label}”?`), {
     confirmLabel: langText("Odrzuć", "Discard"),
     primaryAction: "cancel"
   })) return;
-  detachTabsFromGroups(new Set([id]));
-  const index = documentState.tabs.findIndex(item => item.id === id);
-  documentState.tabs = documentState.tabs.filter(item => item.id !== id);
-  if (tab.id === documentState.activeTabId) {
-    if (documentState.tabs.length) switchToTab(documentState.tabs[Math.min(index, documentState.tabs.length - 1)].id);
-    else showNoDocument();
-  } else renderTabs();
+  removeTabs(new Set([id]));
 }
 
 export function initTabs(): void {
@@ -418,6 +413,7 @@ export function initTabs(): void {
     const action = button.dataset.tabAction || "";
     hideEditorTabContextMenu();
     if (action === "split-right" || action === "split-down") { const group = groupOf(targetId); if (group) splitWithTab(targetId, group.id, action === "split-right" ? "right" : "bottom"); return; }
+    if (action === "keep") { keepTab(targetId); return; }
     if (action === "merge-groups") { mergeGroups(); return; }
     if (action === "close") { void closeTab(targetId); return; }
     if (action === "close-all") { void closeTabsInBatch(documentState.tabs.map(tab => tab.id)); return; }
@@ -434,6 +430,9 @@ export function installTabStrip(list: HTMLElement): void {
     const close = target.closest<HTMLElement>("[data-close-tab]");
     if (close) { event.stopPropagation(); void closeTab(close.dataset.closeTab || ""); return; }
     const activate = target.closest<HTMLElement>("[data-tab-id]");
-    if (activate?.dataset.tabId) switchToTab(activate.dataset.tabId);
+    if (!activate?.dataset.tabId) return;
+    switchToTab(activate.dataset.tabId);
+    // The second click of a double click: the strip may have been drawn again after the first one, so its count is used instead of the dblclick event.
+    if (event.detail >= 2) keepTab(activate.dataset.tabId);
   });
 }

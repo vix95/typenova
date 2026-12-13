@@ -5,7 +5,7 @@ import { Decoration, type DecorationSet, type WidgetType } from "@codemirror/vie
 import type { SyntaxNode } from "@lezer/common";
 import { documentState } from "../documents/document-state";
 import { parseImageAlt } from "../preview/image-size";
-import { BulletWidget, CheckboxWidget, ImageWidget, LanguageWidget, MathWidget, RuleWidget } from "./writer-widgets";
+import { BulletWidget, CheckboxWidget, CodeToolbarWidget, ImageWidget, MathWidget, RuleWidget } from "./writer-widgets";
 import { inlineMath, isTaskDone, languageLabel, touches, type Span } from "./writer-model";
 import { imageSource } from "./writer-paths";
 
@@ -114,14 +114,15 @@ function fencedCode(context: Context, node: SyntaxNode, from: number, to: number
     const at = doc.line(number);
     const fence = number === first.number || (closed && number === last.number);
     const edge = number === first.number ? " cm-writer-code-first" : number === last.number && closed ? " cm-writer-code-last" : "";
-    const bare = !open && number === first.number && !label ? " cm-writer-no-label" : "";
-    lineClass(context, at.from, `cm-writer-code${edge}${open || !fence ? "" : " cm-writer-fence-hidden"}${bare}`);
+    lineClass(context, at.from, `cm-writer-code${edge}${open || !fence ? "" : " cm-writer-fence-hidden"}`);
     // The code of a block inside a quote: the marks of the quote are not code.
     const marks = !open && !fence ? /^(?:\s*>)+ ?/.exec(at.text) : null;
     if (marks) hide(context, at.from, at.from + marks[0].length);
   }
   if (open) return;
-  if (first.to > first.from) replaceWith(context, first.from, first.to, new LanguageWidget(label));
+  // The parser gives the code without the marks of the quote and the indentation of the list it is in: that is what "Copy" and "Run" take.
+  const source = node.getChildren("CodeText").map(part => context.state.sliceDoc(part.from, part.to)).join("");
+  if (first.to > first.from) replaceWith(context, first.from, first.to, new CodeToolbarWidget(label, source));
   if (closed && last.to > last.from) hide(context, last.from, last.to);
 }
 
@@ -148,16 +149,19 @@ function table(context: Context, node: SyntaxNode, from: number, to: number): vo
   }
 }
 
-/** An empty line between blocks is a short gap, not a whole text line (a loose list or two paragraphs would be spread out otherwise); inside a code block, and on the line of the caret, it keeps its height. */
+/** An empty line has the height of a text line, as it has when the caret is on it. Only between the items of a list it is lower (a loose list would be spread out otherwise), except on the line of the caret and inside a code block. */
 function blankLines(context: Context, from: number, to: number): void {
   const { doc } = context.state;
   const tree = syntaxTree(context.state);
   for (let number = doc.lineAt(from).number; number <= doc.lineAt(to).number; number++) {
     const row = doc.line(number);
     if (row.text.trim() !== "" || lineTouched(context, row.from, row.to)) continue;
-    let inCode = false;
-    for (let node: SyntaxNode | null = tree.resolveInner(row.from, 1); node && !inCode; node = node.parent) inCode = node.name === "FencedCode" || node.name === "CodeBlock";
-    if (!inCode) lineClass(context, row.from, "cm-writer-blank");
+    let inCode = false, inList = false;
+    for (let node: SyntaxNode | null = tree.resolveInner(row.from, 1); node && !inCode; node = node.parent) {
+      inCode = node.name === "FencedCode" || node.name === "CodeBlock";
+      inList ||= node.name === "BulletList" || node.name === "OrderedList";
+    }
+    if (inList && !inCode) lineClass(context, row.from, "cm-writer-list-gap");
   }
 }
 

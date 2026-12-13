@@ -1,0 +1,90 @@
+/* The frame of the window: the title bar (the window has none of the system), the slim bar with the Git actions, the vertical bar of views and the branch in the status bar.
+   Imported last. The ids are there to win over the rules for all buttons and bars of the older stylesheets, which are `!important`. */
+:root { --tn-titlebar-height: 40px; --tn-quickbar-height: 28px; --tn-activity-width: 46px; }
+
+.workbench { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; }
+.workbench-main { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
+
+/* Title bar: one row at every width. */
+#topbar { flex: 0 0 var(--tn-titlebar-height); flex-wrap: nowrap; gap: 8px; height: var(--tn-titlebar-height); min-height: 0; padding: 0 0 0 12px; user-select: none; -webkit-user-select: none; }
+#topbar .brand { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; order: 0; color: var(--ui-text); font-size: 13px; font-weight: 650; }
+#topbar .brand img { display: block; width: 18px; height: 18px; pointer-events: none; }
+#topbar .hamburger-button { flex: 0 0 30px; width: 30px; height: 28px; background: transparent; }
+#topbar .menubar { left: 8px; }
+#topbar .breadcrumb { flex: 0 1 200px; gap: 7px; min-width: 60px; max-width: none; height: 100%; }
+#topbar .breadcrumb-chevron { display: none; }
+#topbar .document-name { display: block; font-size: 12.5px; }
+#topbar .command-center { position: static; flex: 0 1 520px; order: 0; width: auto; min-width: 150px; max-width: none; height: 28px !important; min-height: 0 !important; margin: 0 auto; padding: 0 8px 0 12px !important; transform: none; border-radius: 7px !important; box-shadow: none; }
+#topbar .top-actions { flex: 0 0 auto; order: 0; width: auto; gap: 4px; margin: 0; }
+#topbar .top-action { flex: 0 0 auto; width: auto; min-width: 0 !important; height: 28px !important; min-height: 0 !important; padding: 0 9px !important; box-shadow: none !important; }
+@media (max-width: 1350px) {
+  #topbar .top-action { width: 32px; padding: 0 !important; }
+  #topbar .top-action > span, #topbar .top-action > kbd { display: none; }
+}
+
+.window-controls { display: flex; flex: 0 0 auto; align-self: stretch; margin-left: 4px; }
+.window-controls[hidden] { display: none; }
+#windowControls button { display: grid; place-items: center; width: 44px; height: 100%; padding: 0; border: 0 !important; border-radius: 0; background: transparent !important; color: var(--ui-text); box-shadow: none; }
+#windowControls button:hover { background: var(--ui-hover) !important; }
+#windowControls #windowClose:hover { background: #c42b1c !important; color: #fff !important; }
+#windowControls button:focus-visible { outline-offset: -3px; }
+#windowControls svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The second bar: quiet text buttons. */
+.quick-bar { display: flex; flex: 0 0 var(--tn-quickbar-height); align-items: center; gap: 2px; height: var(--tn-quickbar-height); min-width: 0; padding: 0 12px 0 6px; box-sizing: border-box; border-bottom: 1px solid var(--ui-border); background: var(--ui-panel2); }
+#quickBar .quick-action { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border: 0 !important; border-radius: 5px; background: transparent !important; color: var(--ui-muted) !important; font-size: 11.5px; box-shadow: none; }
+#quickBar .quick-action:hover, #quickBar .quick-action:focus-visible { background: var(--ui-hover) !important; color: var(--ui-text) !important; }
+#quickBar .quick-action:focus-visible { outline-offset: -2px; }
+#quickBar .quick-action svg { flex: 0 0 auto; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.quick-bar-repo { min-width: 0; margin-left: 6px; overflow: hidden; color: var(--ui-muted); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+.quick-bar-repo[hidden] { display: none; }
+
+/* The bar of views, at the left edge of the window. */
+.activity-bar { display: flex; flex: 0 0 var(--tn-activity-width); flex-direction: column; justify-content: space-between; width: var(--tn-activity-width); min-height: 0; padding: 4px 0; box-sizing: border-box; overflow: hidden auto; scrollbar-width: none; border-right: 1px solid var(--ui-border); background: var(--ui-panel); }
+.activity-bar::-webkit-scrollbar { display: none; }
+.activity-group { display: flex; flex: 0 0 auto; flex-direction: column; }
+#activityBar .activity-item { position: relative; display: grid; place-items: center; flex: 0 0 40px; width: 100%; height: 40px; padding: 0; border: 0 !important; border-radius: 0; background: transparent !important; color: var(--ui-muted) !important; box-shadow: none; }
+#activityBar .activity-item:hover { color: var(--ui-text) !important; }
+#activityBar .activity-item.active { background: color-mix(in srgb, var(--ui-accent) 12%, transparent) !important; color: var(--ui-text) !important; }
+#activityBar .activity-item.active::before { content: ""; position: absolute; inset: 6px auto 6px 0; width: 3px; border-radius: 0 2px 2px 0; background: var(--ui-accent); }
+#activityBar .activity-item:focus-visible { outline-offset: -3px; }
+#activityBar .activity-item svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+html[data-theme="contrast"] #activityBar .activity-item.active { color: var(--ui-accent) !important; }
+
+/* The branch in use, on the left of the status bar. */
+.statusbar .branch-status { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 5px; min-width: 0; max-width: 260px; height: 20px; }
+.statusbar .branch-status[hidden] { display: none; }
+.statusbar .branch-status .ui-icon { flex: 0 0 auto; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.branch-status > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status-separator { flex: 0 0 1px; width: 1px; height: 14px; background: var(--ui-border); }
+.status-separator[hidden] { display: none; }
+/* The details of the document, on the right: a thin line in the middle of every gap. It belongs to the item after it, so an item that is hidden takes its line along. */
+.status-items { --status-gap: 5px; --status-pad: 6px; }
+.status-items > *, .statusbar .status-items > .status-button { position: relative; padding: 0 var(--status-pad); }
+.status-items > * + *::before { content: ""; position: absolute; top: 50%; left: calc((var(--status-gap) + 1px) / -2); width: 1px; height: 12px; background: var(--ui-border); transform: translateY(-50%); pointer-events: none; }
+@media (max-width: 1080px) { .status-items { --status-gap: 3px; --status-pad: 4px; } }
+@media (max-width: 760px) { .status-items { --status-gap: 1px; --status-pad: 4px; } }
+
+/* A document opened only to be looked at (the next one takes its place). */
+.editor-tab.preview .editor-tab-label, .open-document.preview .open-document-name { font-style: italic; }
+
+/* The path of the section under the editor toolbar: plain text. A step can be clicked, which shows only under the pointer and with the focus of the keyboard. */
+#headingBreadcrumbs { gap: 10px; }
+#headingBreadcrumbs .heading-breadcrumb-prefix { flex: 0 0 auto; color: var(--ui-muted); font-size: 11px; }
+#headingBreadcrumbs .heading-breadcrumb-trail { scrollbar-width: none; }
+#headingBreadcrumbs .heading-breadcrumb-item { flex: 0 0 auto; width: auto; height: auto; padding: 0; border: 0 !important; border-radius: 2px; background: transparent !important; color: var(--ui-muted) !important; box-shadow: none !important; font-size: 12px; font-weight: 400; line-height: 1.5; white-space: nowrap; cursor: pointer; }
+#headingBreadcrumbs .heading-breadcrumb-item.current { color: var(--ui-text) !important; font-weight: 600; }
+#headingBreadcrumbs .heading-breadcrumb-item:hover { color: var(--ui-text) !important; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Focus mode keeps what the window needs: its name, the document and the three buttons. */
+body.focus-mode #topbar { display: flex !important; }
+body.focus-mode #topbar :is(.hamburger-button, .command-center, .top-actions), body.focus-mode #quickBar, body.focus-mode #activityBar { display: none !important; }
+body.focus-mode #topbar .window-controls { margin-left: auto; }
+body.focus-mode #layout { width: 100% !important; height: auto !important; }
+body.focus-mode #layout #editor { height: auto !important; min-height: 0 !important; max-height: none !important; }
+body.focus-mode #focusHint { top: calc(var(--tn-titlebar-height) + 10px); }
+
+/* What covers the window leaves the title bar (and, for the graph, the bars around it) in view. */
+#brainView.graph-workspace { bottom: 28px; left: var(--tn-activity-width); }
+body.graph-mode #topbar.menu-open .menubar { top: calc(var(--tn-titlebar-height) + 4px) !important; max-height: calc(100vh - var(--tn-titlebar-height) - 12px) !important; }
+.terminal-panel.is-fullscreen { inset: var(--tn-titlebar-height) 0 0; height: auto; }

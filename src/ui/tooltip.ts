@@ -58,7 +58,7 @@ export function hideAppTooltip() {
   tooltipTarget = null;
   tooltipPreviousDescribedBy = null;
 }
-export function showAppTooltip(target: HTMLElement, delay = 420, preferredPlacement: "auto" | "right" = "auto") {
+export function showAppTooltip(target: HTMLElement, delay = 420, preferredPlacement: "auto" | "right" = target.closest("#activityBar") ? "right" : "auto") {
   const text = (target.dataset.tooltip || "").trim();
   if (!text || target.matches(":disabled,[hidden]") || target.closest("[hidden]")) return;
   if (window.matchMedia("(pointer: coarse)").matches && document.activeElement !== target) return;

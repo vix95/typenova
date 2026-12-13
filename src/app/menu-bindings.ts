@@ -2,7 +2,8 @@
 import { undo, redo } from "@codemirror/commands";
 import { openSearchPanel } from "@codemirror/search";
 import { $ } from "./dom";
-import { openDocument, saveDocument, saveDocumentAs } from "../documents/file-actions";
+import { openDocument } from "../documents/file-actions";
+import { saveDocument, saveDocumentAs } from "../documents/save-document";
 import { createNewTab } from "../documents/tabs";
 import { prefixLine, wrapSelection } from "../editor/editing-commands";
 import { view } from "../editor/editor-view";

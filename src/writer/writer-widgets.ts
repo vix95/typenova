@@ -1,4 +1,4 @@
-/** The few widgets of the Writer mode: a bullet, a checkbox, a rule, a language label and an image. Each stands in for Markdown syntax that is hidden while the caret is elsewhere; clicking one puts the caret into its element, which shows the syntax again. */
+/** The few widgets of the Writer mode: a bullet, a checkbox, a rule, the toolbar of a code block and an image. Each stands in for Markdown syntax that is hidden while the caret is elsewhere; clicking one puts the caret into its element, which shows the syntax again. */
 import { EditorView, WidgetType } from "@codemirror/view";
 import katex from "katex";
 import { decorateCodeBlocks, localImageUrl, sizeUnsizedSvg } from "../preview/code-blocks";
@@ -37,11 +37,34 @@ export class RuleWidget extends WidgetType {
   toDOM(view: EditorView): HTMLElement { const rule = document.createElement("span"); rule.className = "cm-writer-rule"; rule.addEventListener("mousedown", event => { event.preventDefault(); caretInto(view, rule); }); return rule; }
 }
 
-/** The language of a rendered code block, shown small on the right where its opening fence was. */
-export class LanguageWidget extends WidgetType {
-  constructor(private readonly label: string) { super(); }
-  eq(other: WidgetType): boolean { return other instanceof LanguageWidget && other.label === this.label; }
-  toDOM(): HTMLElement { const tag = document.createElement("span"); tag.className = "cm-writer-language"; tag.textContent = this.label; return tag; }
+/** Whether an event belongs to a button or a link of a drawn block. The editor must leave it alone: it would put the caret in the block on the press, and the block (with the button) would be gone before the click. */
+const onControl = (event: Event): boolean => event.target instanceof Element && !!event.target.closest("button, a");
+
+/** A fenced block as the preview has it (`pre > code`, with the language, "Run" and "Copy" above the code). */
+function codeBlock(source: string, label: string): { pre: HTMLPreElement; code: HTMLElement; language: string } {
+  const pre = document.createElement("pre"), code = document.createElement("code");
+  const language = label.replace(/[^a-z0-9_+#.-]/gi, "");
+  code.className = `hljs${language ? ` language-${language}` : ""}`;
+  code.textContent = source;
+  pre.append(code);
+  return { pre, code, language };
+}
+
+/** What stands where the opening fence of a block inside a list or a quote was: its language and the buttons every code block has (the code itself stays text of the editor). */
+export class CodeToolbarWidget extends WidgetType {
+  constructor(private readonly label: string, private readonly source: string) { super(); }
+  eq(other: WidgetType): boolean { return other instanceof CodeToolbarWidget && other.label === this.label && other.source === this.source; }
+  toDOM(): HTMLElement {
+    const host = document.createElement("span");
+    host.className = "cm-writer-code-tools";
+    const block = document.createElement("div");
+    const { pre } = codeBlock(this.source, this.label);
+    block.append(pre);
+    decorateCodeBlocks(block);
+    host.append(...Array.from(pre.querySelectorAll(".code-block-toolbar")));
+    return host;
+  }
+  ignoreEvent(event: Event): boolean { return onControl(event); }
 }
 
 export class ImageWidget extends WidgetType {
@@ -103,7 +126,7 @@ export class MathWidget extends WidgetType {
 /** A click on a button or a link of a rendered block works as it is; a click anywhere else in it puts the caret in the block, which shows its Markdown. */
 function enterOnClick(view: EditorView, host: HTMLElement): void {
   host.addEventListener("mousedown", event => {
-    if ((event.target as Element | null)?.closest("button, a")) return;
+    if (onControl(event)) return;
     event.preventDefault();
     caretInto(view, host);
   });
@@ -147,19 +170,15 @@ export class CodeBlockWidget extends WidgetType {
   toDOM(view: EditorView): HTMLElement {
     const host = document.createElement("div");
     host.className = "markdown-body cm-writer-code-widget";
-    const pre = document.createElement("pre");
-    const code = document.createElement("code");
-    const language = this.language.replace(/[^a-z0-9_+#.-]/gi, "");
-    code.className = `hljs${language ? ` language-${language}` : ""}`;
-    code.textContent = this.source || " ";
-    pre.append(code); host.append(pre);
+    const { pre, code, language } = codeBlock(this.source || " ", this.language);
+    host.append(pre);
     decorateCodeBlocks(host);
     void highlightInto(code, this.source, language.toLowerCase());
     enterOnClick(view, host);
     return host;
   }
   get estimatedHeight(): number { return this.rows * 22 + 34; }
-  ignoreEvent(): boolean { return false; }
+  ignoreEvent(event: Event): boolean { return onControl(event); }
 }
 
 let diagramCount = 0;
@@ -199,5 +218,5 @@ export class DiagramWidget extends WidgetType {
     }
   }
   get estimatedHeight(): number { return Math.max(120, this.rows * 24); }
-  ignoreEvent(): boolean { return false; }
+  ignoreEvent(event: Event): boolean { return onControl(event); }
 }

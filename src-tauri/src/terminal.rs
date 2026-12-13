@@ -14,6 +14,8 @@ use std::sync::{Arc, Mutex, MutexGuard, TryLockError};
 use std::time::{Duration, Instant};
 use tauri::{ipc::Channel, AppHandle, Manager, State};
 
+use crate::terminal_marks;
+
 /// Most a single write to a terminal may carry (a paste), so that one call cannot flood the shell.
 const MAX_WRITE_BYTES: usize = 1 << 20;
 
@@ -196,26 +198,40 @@ fn valid_id(id: &str) -> bool {
   !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
-fn start_dir(cwd: Option<&str>) -> PathBuf {
-  cwd.map(PathBuf::from).filter(|path| path.is_dir()).or_else(|| std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from)).unwrap_or_else(std::env::temp_dir)
+/// The first of the wanted folders that is there (a remembered folder may be gone by now), else the home folder.
+fn start_dir(wanted: &[String]) -> PathBuf {
+  wanted.iter().map(PathBuf::from).find(|path| path.is_dir()).or_else(|| std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from)).unwrap_or_else(std::env::temp_dir)
 }
 
 fn pty_size(cols: u16, rows: u16) -> PtySize {
   PtySize { rows: rows.clamp(1, 500), cols: cols.clamp(1, 1000), pixel_width: 0, pixel_height: 0 }
 }
 
-/// Starts `path` in a pseudo terminal. Output goes to `emit`, from a thread of its own. When the shell has ended and its last output was passed on,
+/// What to start: the shell, the folders to start in (the first that exists) and the size of the screen.
+struct Launch<'a> {
+  path: &'a str,
+  args: &'a [String],
+  folders: &'a [String],
+  cols: u16,
+  rows: u16,
+  /// The key for the marks of the shell (see `terminal_marks`); none starts it as it is.
+  marks: Option<&'a str>,
+}
+
+/// Starts a shell in a pseudo terminal. Output goes to `emit`, from a thread of its own. When the shell has ended and its last output was passed on,
 /// `emit` gets the exit and then `on_exit` is called: the pseudo terminal must be closed by the caller then (on Windows its output only ends when it is closed).
-fn start_session(path: &str, args: &[String], cwd: Option<&str>, cols: u16, rows: u16, emit: impl Fn(TerminalEvent) + Send + Sync + 'static, on_exit: impl FnOnce() + Send + 'static) -> Result<(Session, u32), String> {
+fn start_session(launch: Launch, emit: impl Fn(TerminalEvent) + Send + Sync + 'static, on_exit: impl FnOnce() + Send + 'static) -> Result<(Session, u32), String> {
+  let Launch { path, args, folders, cols, rows, marks } = launch;
   let shell = Path::new(path);
   if !is_executable_file(shell) { return Err(format!("the shell was not found: {path}")); }
   let pair = native_pty_system().openpty(pty_size(cols, rows)).map_err(|error| format!("cannot open a terminal: {error}"))?;
   let mut command = CommandBuilder::new(shell);
   command.args(args);
-  command.cwd(start_dir(cwd));
+  command.cwd(start_dir(folders));
   command.env("TERM", "xterm-256color");
   command.env("COLORTERM", "truecolor");
   command.env("TERM_PROGRAM", "TypeNova");
+  if let Some(key) = marks { terminal_marks::add_marks(&mut command, path, args, key); }
   let mut child = pair.slave.spawn_command(command).map_err(|error| format!("cannot start the shell: {error}"))?;
   drop(pair.slave);
   let pid = child.process_id().unwrap_or(0);
@@ -246,7 +262,7 @@ fn start_session(path: &str, args: &[String], cwd: Option<&str>, cols: u16, rows
 // The commands below are `async` so that they run off the main thread: a blocked terminal must never freeze the window.
 #[tauri::command(async)]
 #[allow(clippy::too_many_arguments)]
-pub fn terminal_spawn(terminals: State<Terminals>, id: String, shell: String, args: Vec<String>, cwd: Option<String>, cols: u16, rows: u16, on_event: Channel<TerminalEvent>) -> Result<u32, String> {
+pub fn terminal_spawn(terminals: State<Terminals>, id: String, shell: String, args: Vec<String>, folders: Vec<String>, marks: Option<String>, cols: u16, rows: u16, on_event: Channel<TerminalEvent>) -> Result<u32, String> {
   if !valid_id(&id) { return Err("invalid terminal id".into()); }
   // The window starts a terminal only when it believes none runs under this id (a first start, a restart, a start after the shell ended).
   // One that is still listed is therefore a leftover, such as a shell that hung while the computer slept: it is ended and replaced, so that a restart always works.
@@ -256,7 +272,7 @@ pub fn terminal_spawn(terminals: State<Terminals>, id: String, shell: String, ar
   let all = terminals.inner().0.clone();
   let own_id = id.clone();
   // Starting a shell takes a moment: the list of terminals is not locked meanwhile.
-  let (session, pid) = start_session(&shell, &args, cwd.as_deref(), cols, rows, move |event| { let _ = on_event.send(event); }, move || {
+  let (session, pid) = start_session(Launch { path: &shell, args: &args, folders: &folders, cols, rows, marks: marks.as_deref() }, move |event| { let _ = on_event.send(event); }, move || {
     // The shell is over: forgetting the session closes its pseudo terminal (unless a newer session already took the id).
     if let Ok(mut sessions) = all.lock() { if sessions.get(&own_id).map(|entry| entry.generation) == Some(generation) { sessions.remove(&own_id); } }
   })?;
@@ -356,14 +372,16 @@ mod tests {
 
   #[test]
   fn a_missing_start_folder_falls_back_to_the_home_folder() {
-    let home = start_dir(Some("/definitely/not/a/folder"));
+    let gone = "/definitely/not/a/folder".to_string();
+    let home = start_dir(&[gone.clone()]);
     assert!(home.is_dir());
-    assert_eq!(start_dir(Some(std::env::temp_dir().to_str().unwrap())), std::env::temp_dir());
+    let there = std::env::temp_dir().to_str().unwrap().to_string();
+    assert_eq!(start_dir(&[gone, there]), std::env::temp_dir());
   }
 
   #[test]
   fn a_missing_shell_is_refused_and_a_path_is_found_in_path() {
-    assert!(start_session("/no/such/shell", &[], None, 80, 24, |_| {}, || {}).is_err());
+    assert!(start_session(launch("/no/such/shell", &[]), |_| {}, || {}).is_err());
     let dir = std::env::temp_dir().join(format!("typenova-path-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let name = if cfg!(windows) { "typenova-tool.exe" } else { "typenova-tool" };
@@ -376,6 +394,35 @@ mod tests {
     std::env::set_var("PATH", before);
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(found.map(|path| path.file_name().unwrap().to_owned()), Some(std::ffi::OsString::from(name)));
+  }
+
+  fn launch<'a>(path: &'a str, args: &'a [String]) -> Launch<'a> { Launch { path, args, folders: &[], cols: 100, rows: 30, marks: None } }
+
+  /// Every shell of this computer that can print marks says its folder, then the command it was told to run, then its folder again (it went to another one).
+  #[test]
+  fn shells_tell_their_folder_and_their_commands() {
+    const KEY: &str = "testkey123";
+    let base = std::env::temp_dir().join(format!("typenova-marks-{}", std::process::id()));
+    std::fs::create_dir_all(base.join("inner")).unwrap();
+    for shell in detect_shells().into_iter().filter(|shell| ["pwsh", "powershell", "cmd", "gitbash", "bash"].contains(&shell.id.as_str())) {
+      let folders = [base.to_string_lossy().into_owned()];
+      let (sender, receiver) = mpsc::channel();
+      let (mut session, _pid) = start_session(Launch { folders: &folders, marks: Some(KEY), ..launch(&shell.path, &shell.args) }, move |event| { let _ = sender.send(event); }, || {}).expect("the shell starts");
+      let (mut text, mut answered, mut typed) = (Vec::new(), false, false);
+      let folder_mark = format!("]6973;{KEY};D;");
+      let deadline = Instant::now() + Duration::from_secs(40);
+      let mut done = false;
+      while Instant::now() < deadline && !done {
+        if let Ok(TerminalEvent::Data { data }) = receiver.recv_timeout(Duration::from_millis(200)) { text.extend(STANDARD.decode(data).unwrap()); }
+        answer_cursor_request(&mut session, &text, &mut answered);
+        let shown = String::from_utf8_lossy(&text).into_owned();
+        if !typed && shown.contains(&folder_mark) { typed = true; session.writer.write_all(b"cd inner\r").unwrap(); session.writer.flush().unwrap(); }
+        done = shown.split(&folder_mark).skip(2).any(|part| part.split(['\x07', '\x1b']).next().unwrap().ends_with("inner")) && (shell.id == "cmd" || shown.contains(&format!("]6973;{KEY};C;cd inner\x07")));
+      }
+      let _ = session.killer.lock().unwrap().kill();
+      assert!(done, "{} printed: {:?}", shell.id, String::from_utf8_lossy(&text));
+    }
+    let _ = std::fs::remove_dir_all(&base);
   }
 
   /// What a terminal emulator does for the shell: Windows' ConPTY asks where the cursor is (ESC [ 6 n) and waits for the answer before it goes on.
@@ -391,7 +438,7 @@ mod tests {
   fn run_to_end(shell: &str, args: &[&str]) -> (String, Option<u32>) {
     let (sender, receiver) = mpsc::channel();
     let args: Vec<String> = args.iter().map(|item| item.to_string()).collect();
-    let (mut session, _pid) = start_session(shell, &args, None, 100, 30, move |event| { let _ = sender.send(event); }, || {}).expect("the shell starts");
+    let (mut session, _pid) = start_session(launch(shell, &args), move |event| { let _ = sender.send(event); }, || {}).expect("the shell starts");
     let mut text = Vec::new();
     let mut answered = false;
     let deadline = Instant::now() + Duration::from_secs(20);
@@ -425,7 +472,7 @@ mod tests {
       ("/bin/sh".into(), vec![])
     };
     let (sender, receiver) = mpsc::channel();
-    let (mut session, _pid) = start_session(&shell, &args, None, 100, 30, move |event| { let _ = sender.send(event); }, || {}).expect("the shell starts");
+    let (mut session, _pid) = start_session(launch(&shell, &args), move |event| { let _ = sender.send(event); }, || {}).expect("the shell starts");
     session.writer.write_all(b"echo typenova-typed-input\r\n").unwrap();
     session.writer.flush().unwrap();
     session.master.resize(pty_size(120, 40)).expect("the terminal resizes");

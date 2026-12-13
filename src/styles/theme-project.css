@@ -80,12 +80,7 @@ html[data-theme="contrast"] {
   --ui-focus-ring: #ffff00;
 }
 
-html, body, button, input, select, textarea, dialog, summary,
-.topbar, .formatbar, .sidebar-tabs, .sidebar-tab, .project-tree-head,
-.outline-section-heading, .pane-title, .toolbar-overflow-menu,
-.preview-quick-menu, .menu-pop, .command-center, .command-results,
-.statusbar, .typenova-tooltip, .brain-view, .brain-toolbar,
-.brain-preview, .brain-graph-controls {
+html, body, button, input, select, textarea, dialog, summary, .topbar, .formatbar, .project-tree-head, .outline-section-heading, .pane-title, .toolbar-overflow-menu, .preview-quick-menu, .menu-pop, .command-center, .command-results, .statusbar, .typenova-tooltip, .brain-view, .brain-toolbar, .brain-preview, .brain-graph-controls {
   font-family: var(--tn-font-ui) !important;
 }
 button, input, select, textarea { font-size: var(--tn-control-font-size); }
@@ -94,16 +89,12 @@ kbd, .shortcut-pill, .code-language-pill { font-family: var(--tn-font-mono) !imp
 html[data-theme="newsprint"] #preview .markdown-body { font-family: var(--tn-font-reading-paper); }
 
 /* Main shell: avoid different fixed Midnight colors leaking into other themes. */
-.topbar, .formatbar, .sidebar-tabs, .outline-pane, .editor-tabs,
-.editor-pane, .preview-pane, .preview-toolbar, .pane-title,
-.project-tree, .project-tree-head, .outline-tools, .outline-section-heading,
-.recent-files, .recent-files-title, .statusbar, .heading-breadcrumbs {
+.topbar, .formatbar, .outline-pane, .editor-tabs, .editor-pane, .preview-pane, .preview-toolbar, .pane-title, .project-tree, .project-tree-head, .outline-tools, .outline-section-heading, .recent-files, .recent-files-title, .statusbar, .heading-breadcrumbs {
   background-color: var(--ui-panel) !important;
   color: var(--ui-text) !important;
   border-color: var(--ui-border) !important;
 }
-.formatbar, .sidebar-tabs, .preview-toolbar, .pane-title,
-.outline-tools, .editor-tabs { background-color: var(--ui-panel2) !important; }
+.formatbar, .preview-toolbar, .pane-title, .outline-tools, .editor-tabs { background-color: var(--ui-panel2) !important; }
 .project-tree-head, .sidebar-section-heading, .outline-section-heading,
 .recent-files-title, .recent-empty, .file-empty-state p {
   color: var(--ui-muted) !important;
@@ -121,55 +112,23 @@ html[data-theme="newsprint"] #preview .markdown-body { font-family: var(--tn-fon
 }
 
 /* Selected sidebar tab: theme accent tint, not a hard-coded blue outline. */
-.sidebar-tab {
-  background: transparent !important;
-  border: 1px solid transparent !important;
-  color: var(--ui-muted) !important;
-  box-shadow: none !important;
-}
-.sidebar-tab:hover {
-  background: var(--ui-hover) !important;
-  border-color: var(--ui-border) !important;
-  color: var(--ui-text) !important;
-}
-.sidebar-tab.active, html[data-theme] .sidebar-tab.active {
-  background: color-mix(in srgb, var(--ui-accent) 13%, var(--ui-panel2)) !important;
-  border: 1px solid color-mix(in srgb, var(--ui-accent) 62%, var(--ui-border)) !important;
-  color: var(--ui-text) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-accent) 12%, transparent) !important;
-}
-.sidebar-tab.active svg, .sidebar-tab.active svg * {
-  color: currentColor !important;
-  stroke: currentColor !important;
-}
-html[data-theme="contrast"] .sidebar-tab.active {
-  background: #161616 !important;
-  border: 2px solid var(--ui-accent) !important;
-  color: var(--ui-accent) !important;
-  box-shadow: none !important;
-}
 
 /* Global interactions and active controls. */
-button, select, input, textarea, .editor-tab, .tree-entry,
-.outline-item, .sidebar-tab, .heading-breadcrumb-item {
+button, select, input, textarea, .editor-tab, .tree-entry, .outline-item {
   color: var(--ui-text);
   border-color: var(--ui-border);
 }
-button:hover, select:hover, .tree-entry:hover, .outline-item:hover,
-.editor-tab-main:hover, .heading-breadcrumb-item:hover {
+button:hover, select:hover, .tree-entry:hover, .outline-item:hover, .editor-tab-main:hover {
   background-color: var(--ui-hover) !important;
   border-color: var(--ui-hover-border, var(--ui-accent)) !important;
   color: var(--ui-text) !important;
 }
-button.selected, .outline-item.active, .tree-entry.active {
+button.selected, .tree-entry.active {
   background: var(--ui-active) !important;
   color: var(--ui-text) !important;
   border-color: var(--ui-hover-border, var(--ui-accent)) !important;
 }
-button:focus-visible, summary:focus-visible, input:focus-visible,
-select:focus-visible, textarea:focus-visible, .tree-entry:focus-visible,
-.outline-item:focus-visible, .sidebar-tab:focus-visible,
-.brain-node:focus-visible rect {
+button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .tree-entry:focus-visible, .outline-item:focus-visible, .brain-node:focus-visible rect {
   outline: 2px solid var(--ui-focus-ring) !important;
   outline-offset: 2px;
 }
@@ -288,9 +247,7 @@ kbd, .shortcut-pill {
 html[data-theme="contrast"] .tab-close-button:hover { background: #000 !important; color: var(--ui-danger) !important; border-color: var(--ui-danger-border) !important; }
 
 /* Stronger edges in high-contrast mode; shadows are intentionally disabled. */
-html[data-theme="contrast"] button, html[data-theme="contrast"] input,
-html[data-theme="contrast"] select, html[data-theme="contrast"] textarea,
-html[data-theme="contrast"] .sidebar-tab, html[data-theme="contrast"] .brain-node rect {
+html[data-theme="contrast"] button, html[data-theme="contrast"] input, html[data-theme="contrast"] select, html[data-theme="contrast"] textarea, html[data-theme="contrast"] .brain-node rect {
   border-color: var(--ui-border) !important;
 }
 html[data-theme="contrast"] .primary, html[data-theme="contrast"] .top-action.primary,
@@ -378,8 +335,7 @@ html[data-theme] .top-actions .top-action.primary:hover {
 #settingsDialog #settingsClose:active {
   transform: scale(.99);
 }
-html[data-theme] .tree-entry.active,
-html[data-theme] .outline-item.active {
+html[data-theme] .tree-entry.active {
   background: var(--ui-active) !important;
   color: var(--ui-text) !important;
   border-color: var(--ui-hover-border, var(--ui-accent)) !important;
@@ -410,14 +366,6 @@ html[data-theme="contrast"] { --ui-shadow-primary: none; }
 #togglePreview.top-action.primary:active,
 #togglePreview.top-action.primary.selected:active {
   box-sizing: border-box !important;
-  flex: 0 0 112px !important;
-  width: 112px !important;
-  min-width: 112px !important;
-  max-width: 112px !important;
-  height: 38px !important;
-  min-height: 38px !important;
-  max-height: 38px !important;
-  padding: 0 10px !important;
   margin: 0 !important;
   transform: none !important;
   translate: none !important;
@@ -426,18 +374,6 @@ html[data-theme="contrast"] { --ui-shadow-primary: none; }
 }
 #togglePreview.top-action .action-icon { flex: 0 0 17px; width: 17px; height: 17px; }
 #togglePreview.top-action span { flex: 0 0 auto; min-width: 0; max-width: none; overflow: visible; text-overflow: clip; }
-@media (max-width: 760px) {
-  #togglePreview.top-action,
-  #togglePreview.top-action.primary,
-  #togglePreview.top-action.primary.selected,
-  #togglePreview.top-action.primary:hover,
-  #togglePreview.top-action.primary.selected:hover {
-    flex: 1 1 0% !important;
-    width: auto !important;
-    min-width: 0 !important;
-    max-width: none !important;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   #togglePreview.top-action { transition: none !important; }
 }
@@ -692,13 +628,11 @@ html[data-theme] .outline-row .outline-item:hover {
   color: var(--ui-text) !important;
   box-shadow: none !important;
 }
-html[data-theme] .outline-row .outline-item.active {
-  background: color-mix(in srgb, var(--ui-accent) 13%, var(--ui-panel)) !important;
-  border: 0 !important;
-  border-color: transparent !important;
-  color: var(--ui-text) !important;
-  box-shadow: inset 2px 0 var(--ui-accent) !important;
-  font-weight: 600 !important;
+/* The heading the caret is in is told by its text alone (colour and weight): no box, bar or tint behind it. */
+html[data-theme] .outline-row .outline-item.active,
+html[data-theme] .outline-row .outline-item.active:hover {
+  color: var(--ui-link) !important;
+  font-weight: 700 !important;
 }
 html[data-theme] .outline-row .outline-item:focus-visible {
   outline: 2px solid var(--ui-focus-ring, var(--ui-accent)) !important;
@@ -728,11 +662,7 @@ html[data-theme] .outline-tools button:hover {
   color: var(--ui-text) !important;
 }
 html[data-theme="contrast"] .outline-tools button { border-width: 0 !important; }
-html[data-theme="contrast"] .outline-row .outline-item.active {
-  background: #161616 !important;
-  color: var(--ui-accent) !important;
-  box-shadow: inset 3px 0 var(--ui-accent) !important;
-}
+html[data-theme="contrast"] .outline-row .outline-item.active { color: var(--ui-accent) !important; text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   .outline-row .outline-fold,
   .outline-row .outline-fold svg,
@@ -889,13 +819,6 @@ html[data-theme="contrast"] .open-document.active { border: 2px solid var(--ui-a
 body.ai-disabled #toggleAi, body.ai-disabled #aiPane, body.ai-disabled #aiSplitter, body.ai-disabled .ai-feature, body.ai-disabled [data-context="askClaude"] { display: none !important; }
 
 /* The views of the sidebar that do not fit move into the same "more" menu as the Project icons (src/layout/project-actions-overflow.ts): a tab there is its icon and its name. */
-.sidebar-tabs .project-actions-more { display: grid; place-items: center; flex: 0 0 28px; width: 28px; height: 31px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--ui-muted); box-shadow: none; cursor: pointer; }
-.sidebar-tabs .project-actions-more:hover { background: var(--ui-hover); color: var(--ui-text); }
-.sidebar-tabs .project-actions-more .button-icon { width: 16px; height: 16px; fill: currentColor; stroke: none; }
-.project-actions-menu button.sidebar-tab { justify-content: flex-start !important; text-align: left; min-width: 0 !important; width: 100% !important; height: 32px !important; padding: 0 10px !important; border-color: transparent; background: transparent; color: var(--ui-text); font-size: 12px !important; }
-.project-actions-menu button.sidebar-tab > span { display: none !important; }
-.project-actions-menu button.sidebar-tab.active { background: var(--ui-active) !important; color: var(--ui-text) !important; box-shadow: none; }
-.project-actions-menu button.sidebar-tab svg { width: 16px; height: 16px; }
 /* A file-type badge wider than two letters (PHP, </>) grows instead of spilling out of its square. */
 .open-document .tab-mark { flex: 0 0 auto; min-width: 20px; width: auto; padding: 0 4px; box-sizing: border-box; font-size: 10.5px; }
 .spell-repo-auto { cursor: pointer; }

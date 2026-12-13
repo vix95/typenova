@@ -2,6 +2,52 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.181] - 2026-12-13
+
+### Added
+
+- **A terminal comes back as it was left.** After the program is started again it shows what was on its screen, its shell opens in the folder it was last in, and the command that was running when the program closed is offered above the screen ("Run again"); nothing runs by itself except an approved startup command. Terminals without a project come back too.
+- **A history of the commands run in the terminals**, kept between starts of the program: a button in the terminal heading, its menus and the command palette. A click types the command, the triangle or Ctrl+Enter runs it. It can be searched, limited to one terminal and cleared.
+- **A setting "Remember the screen, the folder and the command history"** (on by default). The data stays in the application data of the computer, outside the project; switching it off removes it.
+- **One click opens a file only to look at it**: its name is in italics on its tab and the next file looked at takes its place. A double click (in the tree or on the tab), an edit, or "Keep the tab open" in the menu of the tab keeps it.
+
+### Changed
+
+- **Thin separators between the details in the status bar** (line and column, encoding, line ends and the rest).
+- **The heading in use in the table of contents is marked by its text alone**, without a box around it.
+
+### Fixed
+
+- **A file could be overwritten with the text of another one.** After a restart with several documents open, the tab bar could mark one document while the editor held another; the marked tab could not be chosen, and a change of its file from outside landed in the other document. The tab, the editor and the file now always agree.
+- **Going to another tab while a document is being saved** no longer gives the other document the path of the saved one.
+- **A document shown in another editor group** that is changed or closed elsewhere no longer affects the document in use.
+- **The status bar of the newsprint theme** has the colour of the theme.
+
+## [0.5.180] - 2026-12-13
+
+### Added
+
+- **The branch in use is shown at the bottom left**, before a separator. It follows the open document's repository and a branch switched anywhere else; a click opens the Git view. A detached HEAD shows the short hash of its commit.
+- **A button in the Preview heading shows the file in the file explorer**, beside the full-screen and refresh buttons.
+
+### Changed
+
+- **The views of the side panel are on a vertical bar at the left edge of the window**: files, table of contents, open documents, bookmarks, highlights, Git changes, Git history and the graph. A click on the view that is shown hides the panel, and another one brings it back.
+- **The window has one bar at the top instead of two**: the name of the program is on its left and the minimize, maximize and close buttons are on its right. Its empty places move the window, and a double click maximizes it.
+- **"Commit and push" and "Pull changes" are on a slim second bar** at the top, with the name of the repository they work on, instead of among the icons of the Project heading.
+- **The section path over the editor is plain text**, without a frame around each step.
+
+## [0.5.179] - 2026-12-12
+
+### Changed
+
+- **An empty line in the Writer mode is as high as a line of text** (it was less than half of it), so paragraphs have room between them and nothing moves when the caret enters the line. Between the items of a list the gap is a little smaller.
+
+### Fixed
+
+- **"Copy" and "Run" on a code block work in the Writer mode.** A click opened the Markdown of the block instead, and the button was gone before it could do anything.
+- **Code blocks inside a list or a quote have these buttons in the Writer mode too**, and take the code without the marks of the quote and the indentation of the list.
+
 ## [0.5.178] - 2026-12-12
 
 ### Changed
@@ -308,7 +354,7 @@ All notable changes to TypeNova are recorded here, newest first. Every entry cor
 
 ### Added
 
-- **Writer** ("Pisarz"), a mode in the style of Typora. The editor itself shows the rendered Markdown and edits it in place: headings, bold, italic, strikethrough, inline code, links, quotes, lists with dots, task lists with working checkboxes, rules, code blocks (labelled with their language), images, and tables styled as aligned text. The syntax of the element under the caret (`**`, `#`, `[](…)`, the fences) is shown, and hidden again when the caret leaves it; the caret jumps over hidden syntax. It is the same text as in the source mode, so saving, search, undo, bookmarks, the Git markers and the AI chat work as before. The top-bar button (or Ctrl+/, as in Typora's source mode) switches it on and off, and the choice is remembered. While it is on the preview pane, the gutters and the minimap are hidden and the text sits in a readable column; Ctrl+click on a link opens it. Only what is on screen is decorated, and in a 28 000-line note a keystroke, a caret move and a scroll step cost no more than in the source mode.
+- **Writer** ("Pisarz"), a mode in which the editor itself shows the rendered Markdown and edits it in place: headings, bold, italic, strikethrough, inline code, links, quotes, lists with dots, task lists with working checkboxes, rules, code blocks (labelled with their language), images, and tables styled as aligned text. The syntax of the element under the caret (`**`, `#`, `[](…)`, the fences) is shown, and hidden again when the caret leaves it; the caret jumps over hidden syntax. It is the same text as in the source mode, so saving, search, undo, bookmarks, the Git markers and the AI chat work as before. The top-bar button (or Ctrl+/) switches it on and off, and the choice is remembered. While it is on the preview pane, the gutters and the minimap are hidden and the text sits in a readable column; Ctrl+click on a link opens it. Only what is on screen is decorated, and in a 28 000-line note a keystroke, a caret move and a scroll step cost no more than in the source mode.
 
 ## [0.5.145] - 2026-11-15
 

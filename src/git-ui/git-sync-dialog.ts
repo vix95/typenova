@@ -1,7 +1,7 @@
 /** "Commit and push": one button that takes everything changed in the Git repository of the document in use (new, modified, deleted files), shows it with a proposed message, commits it and pushes the branch. */
 import { $ } from "../app/dom";
 import { documentState } from "../documents/document-state";
-import { saveDocument } from "../documents/file-actions";
+import { saveDocument } from "../documents/save-document";
 import { basename } from "../filesystem/path-utils";
 import { normalizedFsPath, parentPath } from "../filesystem/project-tree-operations";
 import { langText } from "../i18n/language";
@@ -121,7 +121,7 @@ function labelButton(button: HTMLElement): void {
   button.dataset.tooltip = text; button.setAttribute("aria-label", text);
 }
 
-/** Wires the button of the project panel; the labels follow the language. */
+/** Wires the button of the bar at the top; the labels follow the language. */
 export function installGitSync(): void {
   const button = $("gitSyncButton");
   labelButton(button);

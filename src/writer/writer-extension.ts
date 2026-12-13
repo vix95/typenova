@@ -46,7 +46,7 @@ const linkClicks = EditorView.domEventHandlers({
   },
 });
 
-/** Called when the shortcut that switches the mode is pressed (Ctrl+/, as in Typora's source mode). */
+/** Called when the shortcut that switches the mode is pressed (Ctrl+/). */
 let toggleHandler: () => void = () => undefined;
 export function setWriterToggleHandler(handler: () => void): void { toggleHandler = handler; }
 /** In every editor, also when the mode is off, so that the same key switches it on and off. */

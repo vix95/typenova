@@ -9,7 +9,8 @@ body.writer-mode .cm-activeLine { background: transparent; }
 /* The text: a readable column, proportional type, generous line height. */
 .cm-editor .cm-content.cm-writer-content { box-sizing: border-box; width: min(100%, 840px) !important; flex: 0 1 auto !important; margin: 0 auto !important; padding: 36px 28px 40vh !important; font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif !important; font-size: 16px !important; line-height: 1.75 !important; color: var(--ui-text); caret-color: var(--ui-accent); }
 .cm-writer-content .cm-line { padding: 0 2px; }
-.cm-writer-content .cm-line.cm-writer-blank { line-height: .7 !important; }
+/* An empty line between the items of a list; every other empty line is as high as a line of text. */
+.cm-writer-content .cm-line.cm-writer-list-gap { line-height: 1.2 !important; }
 .cm-writer-heading { font-weight: 700; line-height: 1.35; color: var(--ui-text); }
 .cm-writer-h1 { padding-top: .5em; font-size: 2em; border-bottom: 1px solid var(--ui-border); }
 .cm-writer-h2 { padding-top: .4em; font-size: 1.6em; border-bottom: 1px solid var(--ui-border); }
@@ -32,14 +33,12 @@ body.writer-mode .cm-activeLine { background: transparent; }
 .cm-writer-image img { display: block; max-width: 100%; max-height: 520px; margin: 4px 0; border-radius: 5px; }
 .cm-writer-image-missing { padding: 2px 8px; border: 1px dashed var(--ui-border); border-radius: 5px; color: var(--ui-muted); font-size: .9em; }
 
-/* Code blocks: the fences are replaced by the language label (and a thin closing edge) until the caret is inside. */
+/* Code blocks inside a list or a quote: the fences are replaced by the row of language and buttons (and a thin closing edge) until the caret is inside. */
 .cm-writer-code { padding: 0 14px !important; background: var(--ui-panel2); font-family: Consolas, "JetBrains Mono", monospace !important; font-size: .9em; line-height: 1.6; }
 .cm-writer-code-first { padding-top: 8px !important; border-radius: 8px 8px 0 0; }
 .cm-writer-code-last { padding-bottom: 8px !important; border-radius: 0 0 8px 8px; }
-.cm-writer-fence-hidden.cm-writer-code-first { text-align: right; line-height: 1.2; }
+.cm-writer-fence-hidden.cm-writer-code-first { line-height: 1.2; }
 .cm-writer-fence-hidden.cm-writer-code-last { min-height: 8px; line-height: 8px; font-size: 0; }
-.cm-writer-fence-hidden.cm-writer-no-label { min-height: 8px; line-height: 8px; font-size: 0; }
-.cm-writer-language { color: var(--ui-muted); font-size: 11px; letter-spacing: .04em; text-transform: lowercase; }
 
 /* Tables and formulas: drawn as a table and as KaTeX output (the same as the preview) until the caret is in them; the Markdown of a table in the source is styled as text. */
 .cm-writer-table { margin: .5em 0; overflow-x: auto; overflow-y: hidden; cursor: default; }
@@ -73,16 +72,19 @@ html[data-theme="contrast"] .cm-writer-code, html[data-theme="contrast"] .cm-wri
   position: sticky; left: 0; z-index: 3; display: flex; align-items: flex-start; justify-content: flex-end; box-sizing: border-box;
   width: 100%; height: 0; margin: 0; padding: 0 6px; gap: 5px; min-width: 0; transform: translateY(-29px); pointer-events: none;
 }
-.cm-writer-code-widget .code-block-toolbar .code-language-pill { position: static !important; display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: calc(100% - 82px); padding: 3px 8px; overflow: hidden; pointer-events: auto; text-overflow: ellipsis; white-space: nowrap; }
-.cm-writer-code-widget .code-copy-button, .cm-writer-code-widget .code-run-button {
+/* Inline, as wide as the line: a block here would leave an empty row above and under it. */
+.cm-writer-code-tools { display: inline-block; width: 100%; vertical-align: top; }
+.cm-writer-code-tools .code-block-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 5px; min-width: 0; padding-bottom: 4px; }
+:is(.cm-writer-code-widget, .cm-writer-code-tools) .code-block-toolbar .code-language-pill { position: static !important; display: inline-flex; align-items: center; flex: 0 1 auto; min-width: 0; max-width: calc(100% - 82px); padding: 3px 8px; overflow: hidden; pointer-events: auto; text-overflow: ellipsis; white-space: nowrap; }
+:is(.cm-writer-code-widget, .cm-writer-code-tools) .code-copy-button {
   position: static; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: 5px;
   min-height: 24px; padding: 3px 8px; border: 1px solid var(--ui-border); border-radius: 6px; pointer-events: auto;
   background: var(--ui-panel2); color: var(--ui-text); font: 600 10px/1.2 Inter, "Segoe UI", sans-serif; cursor: pointer;
 }
-.cm-writer-code-widget .code-run-button .ui-icon, .cm-writer-code-widget .code-copy-icon { display: block; width: 13px; height: 13px; flex: 0 0 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.cm-writer-code-widget .code-copy-label { white-space: nowrap; }
-.cm-writer-code-widget .code-copy-button:hover, .cm-writer-code-widget .code-copy-button:focus-visible, .cm-writer-code-widget .code-run-button:hover { border-color: var(--ui-accent); background: var(--ui-hover); color: var(--ui-text); }
-.cm-writer-code-widget .code-copy-button.copied { border-color: var(--ui-accent); }
+:is(.cm-writer-code-widget, .cm-writer-code-tools) :is(.code-run-button .ui-icon, .code-copy-icon) { display: block; width: 13px; height: 13px; flex: 0 0 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+:is(.cm-writer-code-widget, .cm-writer-code-tools) .code-copy-label { white-space: nowrap; }
+:is(.cm-writer-code-widget, .cm-writer-code-tools) .code-copy-button:is(:hover, :focus-visible) { border-color: var(--ui-accent); background: var(--ui-hover); color: var(--ui-text); }
+:is(.cm-writer-code-widget, .cm-writer-code-tools) .code-copy-button.copied { border-color: var(--ui-accent); }
 
 /* A table edited in place: its cells take the keyboard; the row of buttons under it shows when the pointer or the focus is in the table. */
 .cm-writer-table-edit th, .cm-writer-table-edit td { min-width: 64px; cursor: text; outline: none; }

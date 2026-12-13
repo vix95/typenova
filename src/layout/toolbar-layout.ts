@@ -1,5 +1,6 @@
 /** Responsive overflow handling of the formatting toolbar. */
 import { installWriterMode } from "../writer/writer-mode";
+import { installWindowControls } from "../app/window-controls";
 import { installProjectActionsOverflow } from "./project-actions-overflow";
 // Adaptively move toolbar commands into the three-dot menu instead of letting them overlap.
 const formattingToolbar = document.querySelector<HTMLElement>(".formatbar");
@@ -39,6 +40,7 @@ export function scheduleToolbarLayout() { if (toolbarLayoutQueued) return; toolb
 export function initToolbarLayout(): void {
   // The Project heading of the sidebar has the same problem: its icons move into a menu when the sidebar is narrow.
   installProjectActionsOverflow();
+  installWindowControls();
   // The Writer button sits among the top-bar actions; its mode is part of the editor's state.
   installWriterMode();
   if (formattingToolbar && formattingOverflow && formattingOverflowMenu) {

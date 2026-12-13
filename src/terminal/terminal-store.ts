@@ -1,4 +1,5 @@
 /** The terminals of the program: the list, the shells they can use, the settings, what is saved in the project config and what the user trusts to run. No DOM (the panel draws it). */
+import { isDetachedWindow } from "../app/detached-window";
 import { documentState } from "../documents/document-state";
 import { basename } from "../filesystem/path-utils";
 import { langText } from "../i18n/language";
@@ -8,6 +9,8 @@ import { readPreferenceFlag, readPreferenceNumber, writePreferenceFlag } from ".
 import { appConfirm } from "../ui/dialogs";
 import { showToast } from "../ui/toast";
 import { listShells } from "./terminal-backend";
+import { addToHistory, forgetTerminal, recallTerminal, rememberSoon, rememberTerminals } from "./terminal-memory";
+import type { SavedTerminal } from "./terminal-memory-model";
 import {
   absoluteFolder, activeTerminalOfConfig, cleanName, commandHash, leaves, MAX_PANES, MAX_TERMINALS, moveId, newTerminalId, normalizeLayout, paneOf, placeBeside, swapLeaves, parseCustomProfiles, parseLayout, pickProfile, removeLeaf, replaceLeaf, splitLayout, startupCommands, terminalsOfConfig, uniqueName, untrustedCommands, withTerminals,
   type DropSide, type Layout, type ShellProfile, type SplitDir, type TerminalSetup,
@@ -20,6 +23,8 @@ const DEFAULT_SHELL_KEY = "typenova.terminal.defaultShell";
 const CUSTOM_SHELLS_KEY = "typenova.terminal.customShells";
 const TRUST_KEY = "typenova.terminal.trust";
 const LAYOUT_KEY = "typenova.terminal.layout";
+/** The terminals no project config keeps (without a project, or with saving in projects switched off). */
+const LOOSE_KEY = "typenova.terminal.loose";
 const SAVE_DELAY_MS = 500;
 
 export type TerminalStatus = "idle" | "running" | "exited" | "failed";
@@ -35,6 +40,14 @@ export interface TerminalTab {
   typed: boolean;
   /** The project's startup command may be run (the user approved it). */
   startupAllowed: boolean;
+  /** The folder its shell was last in, when it is known: the next shell starts there (not one with a startup command, which is meant for the folder it was set up with). */
+  folder: string | null;
+  /** What the last session of the program left was already looked up (that happens once, before the first shell). */
+  recalled: boolean;
+  /** Its shell is being prepared. */
+  starting: boolean;
+  /** The command that was running when the program was closed; offered until it is run again, dismissed, or another command is started. */
+  interrupted: string | null;
 }
 
 export const terminalState = { tabs: [] as TerminalTab[], activeId: null as string | null, /** What is on screen: one terminal, or splits of terminals (the active one is among them). */ layout: null as Layout | null, /** The terminals on screen, in reading order. */ panes: [] as string[], detected: [] as ShellProfile[], detectedDefault: null as string | null };
@@ -50,7 +63,7 @@ export function setTerminalFontSize(size: number): void {
   for (const tab of terminalState.tabs) tab.session.setFontSize(terminalFontSize());
 }
 export const saveTerminalsInProject = (): boolean => readPreferenceFlag(SAVE_KEY, true);
-export const setSaveTerminalsInProject = (enabled: boolean): void => { writePreferenceFlag(SAVE_KEY, enabled); if (enabled) persistSoon(); };
+export const setSaveTerminalsInProject = (enabled: boolean): void => { writePreferenceFlag(SAVE_KEY, enabled); persistSoon(); };
 export const customShells = (): ShellProfile[] => { try { return parseCustomProfiles(localStorage.getItem(CUSTOM_SHELLS_KEY)); } catch { return []; } };
 export function saveCustomShells(list: readonly ShellProfile[]): void {
   try { localStorage.setItem(CUSTOM_SHELLS_KEY, JSON.stringify(list.map(({ id, label, path, args }) => ({ id, label, path, args })))); } catch { /* storage unavailable */ }
@@ -103,28 +116,70 @@ export function defaultTerminalRoot(): string | null {
 
 function makeTab(setup: TerminalSetup, root: string | null, startupAllowed: boolean): TerminalTab {
   const tab: TerminalTab = {
-    setup, root, status: "idle", exitCode: null, typed: false, startupAllowed,
+    setup, root, status: "idle", exitCode: null, typed: false, startupAllowed, folder: null, recalled: false, starting: false, interrupted: null,
     session: new TerminalSession(setup.id, terminalFontSize(), {
       onStatus: (status, code) => { tab.status = status; tab.exitCode = code; notifyTerminals(); },
       onInput: () => { tab.typed = true; },
       onRestartRequest: () => void startTab(tab),
+      onCommand: (command, folder) => {
+        addToHistory({ command, folder, terminal: tab.setup.id, name: tab.setup.name, at: Date.now() });
+        if (tab.interrupted !== null) { tab.interrupted = null; notifyTerminals(); }
+      },
+      onChange: () => {
+        if (tab.session.folder) tab.folder = tab.session.folder;
+        // A terminal that was only opened keeps the picture of the time it was used: otherwise every start of the program would add an empty prompt to it.
+        if (tab.typed || tab.setup.startup) rememberSoon(tab.setup.id, () => stateOf(tab));
+      },
     }),
   };
   return tab;
 }
 
+const stateOf = (tab: TerminalTab): SavedTerminal | null => (tabById(tab.setup.id) === tab
+  ? { root: tab.root, folder: tab.folder, running: tab.session.running, last: tab.session.last, screen: tab.session.takePicture(), at: Date.now() }
+  : null);
+
+const noteUnderPicture = (saved: SavedTerminal): string => {
+  const when = new Date(saved.at).toLocaleString(langText("pl-PL", "en-GB"), { dateStyle: "short", timeStyle: "short" });
+  const last = saved.last ? langText(` Ostatnie polecenie: ${saved.last.split("\n")[0]}`, ` Last command: ${saved.last.split("\n")[0]}`) : "";
+  return langText(`Przywrócono z ${when}.${last}`, `Restored from ${when}.${last}`);
+};
+
+/** What the last session of the program left of this terminal, looked up before its first shell starts. Returns the picture to draw. */
+async function recall(tab: TerminalTab): Promise<{ screen: string; note: string } | undefined> {
+  if (tab.recalled) return undefined;
+  tab.recalled = true;
+  const saved = await recallTerminal(tab.setup.id);
+  // The id comes from a project file: the state of a terminal of another folder is not shown in it.
+  if (!saved || (saved.root ?? "") !== (tab.root ?? "")) return undefined;
+  tab.folder = saved.folder;
+  // A startup command runs again by itself.
+  const startsAlone = tab.startupAllowed && tab.setup.startup.trim() !== "";
+  tab.interrupted = startsAlone ? null : saved.running;
+  if (tab.interrupted) notifyTerminals();
+  return saved.screen ? { screen: saved.screen, note: noteUnderPicture(saved) } : undefined;
+}
+
 /** Starts the shell of a terminal (the screen is put in the page first, so that the shell learns its size). */
 export async function startTab(tab: TerminalTab): Promise<void> {
   const host = hostOf(tab.setup.id);
-  if (!host || tab.session.isAlive) return;
-  tab.session.mount(host);
-  const profile = pickProfile(shellProfiles(), tab.setup.shell, defaultShellId());
-  if (!profile) { tab.status = "failed"; notifyTerminals(); showToast(langText("Nie znaleziono żadnej powłoki.", "No shell was found.")); return; }
-  const cwd = tab.root ? absoluteFolder(tab.root, tab.setup.cwd) : null;
-  await tab.session.start({ shell: profile.path, args: profile.args, cwd, startup: tab.startupAllowed ? tab.setup.startup : "" });
+  if (!host || tab.session.isAlive || tab.starting) return;
+  tab.starting = true;
+  try { await startShell(tab, host); } finally { tab.starting = false; }
 }
 
-export interface NewTerminal { name?: string; shell?: string; root?: string | null; cwd?: string; startup?: string; activate?: boolean }
+async function startShell(tab: TerminalTab, host: HTMLElement): Promise<void> {
+  const picture = await recall(tab);
+  // The pane may have been drawn again meanwhile (the offer to run the interrupted command is in it).
+  tab.session.mount(hostOf(tab.setup.id) ?? host);
+  const profile = pickProfile(shellProfiles(), tab.setup.shell, defaultShellId());
+  if (!profile) { tab.status = "failed"; notifyTerminals(); showToast(langText("Nie znaleziono żadnej powłoki.", "No shell was found.")); return; }
+  const startup = tab.startupAllowed ? tab.setup.startup : "";
+  const folders = [startup.trim() ? null : tab.folder, tab.root ? absoluteFolder(tab.root, tab.setup.cwd) : null, tab.root].filter((folder): folder is string => !!folder);
+  await tab.session.start({ shell: profile.path, args: profile.args, folders, startup, marks: rememberTerminals(), picture });
+}
+
+export interface NewTerminal { name?: string; shell?: string; root?: string | null; cwd?: string; startup?: string; activate?: boolean; /** The folder to start in, when it is not the one of the setup (the folder the terminal it is made from is in). */ folder?: string | null }
 
 export function createTerminal(options: NewTerminal = {}): TerminalTab | null {
   if (terminalState.tabs.length >= MAX_TERMINALS) { showToast(langText(`Można mieć najwyżej ${MAX_TERMINALS} terminali.`, `You can have at most ${MAX_TERMINALS} terminals.`)); return null; }
@@ -133,6 +188,8 @@ export function createTerminal(options: NewTerminal = {}): TerminalTab | null {
   const setup: TerminalSetup = { id: newTerminalId(), name, shell: profile?.id ?? options.shell ?? "", cwd: options.cwd ?? "", startup: options.startup ?? "" };
   const root = options.root === undefined ? defaultTerminalRoot() : options.root;
   const tab = makeTab(setup, root, true);
+  tab.recalled = true;
+  tab.folder = options.folder ?? null;
   terminalState.tabs.push(tab);
   if (options.activate !== false) activateTerminal(setup.id); else { persistSoon(); notifyTerminals(); }
   return tab;
@@ -166,7 +223,7 @@ export function activateTerminal(id: string): void {
 export function splitTerminal(id?: string, dir: SplitDir = "columns"): void {
   if (terminalState.panes.length >= MAX_PANES && !(id && terminalState.panes.includes(id))) { showToast(langText(`Na ekranie może być najwyżej ${MAX_PANES} terminale naraz.`, `At most ${MAX_PANES} terminals can be on screen at once.`)); return; }
   const source = activeTab();
-  const tab = id ? tabById(id) : createTerminal({ shell: source?.setup.shell, root: source ? source.root : undefined, cwd: source?.setup.cwd, activate: false });
+  const tab = id ? tabById(id) : createTerminal({ shell: source?.setup.shell, root: source ? source.root : undefined, cwd: source?.setup.cwd, folder: source?.folder, activate: false });
   if (!tab) return;
   if (!terminalState.panes.includes(tab.setup.id)) {
     const focused = terminalState.activeId && terminalState.panes.includes(terminalState.activeId) ? terminalState.activeId : null;
@@ -231,6 +288,8 @@ export function renameTerminal(tab: TerminalTab, name: string): void {
 export function updateTerminal(tab: TerminalTab, patch: Partial<TerminalSetup>, root?: string | null): void {
   if (patch.name !== undefined) renameTerminal(tab, patch.name);
   const { name: _name, ...rest } = patch;
+  // Another folder was chosen: the one the shell was in does not count any more.
+  if ((rest.cwd !== undefined && rest.cwd !== tab.setup.cwd) || (root !== undefined && root !== tab.root)) tab.folder = null;
   Object.assign(tab.setup, rest);
   if (root !== undefined) tab.root = root;
   persistSoon();
@@ -238,7 +297,7 @@ export function updateTerminal(tab: TerminalTab, patch: Partial<TerminalSetup>, 
 }
 
 export function duplicateTerminal(tab: TerminalTab): TerminalTab | null {
-  return createTerminal({ name: tab.setup.name, shell: tab.setup.shell, root: tab.root, cwd: tab.setup.cwd, startup: tab.setup.startup });
+  return createTerminal({ name: tab.setup.name, shell: tab.setup.shell, root: tab.root, cwd: tab.setup.cwd, startup: tab.setup.startup, folder: tab.folder });
 }
 
 /** Whether closing the terminal would end something the user may be using. */
@@ -259,6 +318,7 @@ export async function closeTerminal(tab: TerminalTab, ask = true): Promise<boole
     if (next?.root) lastActiveByRoot.set(next.root, next.setup.id);
   }
   void tab.session.dispose();
+  forgetTerminal(tab.setup.id);
   syncLayout();
   persistSoon();
   notifyTerminals();
@@ -279,6 +339,18 @@ export async function closeTerminals(tabs: readonly TerminalTab[]): Promise<bool
   for (const tab of [...tabs]) await closeTerminal(tab, false);
   return true;
 }
+
+/** Runs the command that was interrupted when the program was closed, in the folder it ran in. */
+export function resumeInterrupted(tab: TerminalTab): void {
+  const command = tab.interrupted;
+  if (!command || !tab.session.isAlive) return;
+  dismissInterrupted(tab);
+  // Not taken (the shell is not ready yet): the offer comes back.
+  void tab.session.runCommand(command).catch(() => { tab.interrupted = command; notifyTerminals(); });
+  tab.session.focus();
+}
+
+export function dismissInterrupted(tab: TerminalTab): void { tab.interrupted = null; notifyTerminals(); }
 
 export async function restartTerminal(tab: TerminalTab): Promise<void> {
   await tab.session.stop();
@@ -303,7 +375,31 @@ function persistSoon(): void {
   saveTimer = window.setTimeout(() => { void persistNow(); }, SAVE_DELAY_MS);
 }
 
+interface LooseTerminal { setup: TerminalSetup; root: string | null; startupAllowed: boolean }
+
+function persistLoose(): void {
+  // Before they were read nothing is known about them; a window for a single document leaves them to the main one.
+  if (!looseLoaded || isDetachedWindow) return;
+  const loose: LooseTerminal[] = terminalState.tabs.filter(tab => !tab.root || !saveTerminalsInProject()).map(({ setup, root, startupAllowed }) => ({ setup, root, startupAllowed }));
+  try { if (loose.length) localStorage.setItem(LOOSE_KEY, JSON.stringify(loose)); else localStorage.removeItem(LOOSE_KEY); } catch { /* storage unavailable */ }
+}
+
+/** Brings back the terminals no project keeps. Their setups go through the same checks as those of a project file. */
+function loadLoose(): void {
+  if (isDetachedWindow) return;
+  let stored: unknown = null;
+  try { stored = JSON.parse(localStorage.getItem(LOOSE_KEY) ?? "null"); } catch { /* nothing usable */ }
+  if (!Array.isArray(stored)) return;
+  for (const item of stored as Partial<LooseTerminal>[]) {
+    const [setup] = terminalsOfConfig({ terminals: [item?.setup] });
+    if (!setup || tabById(setup.id) || terminalState.tabs.length >= MAX_TERMINALS) continue;
+    terminalState.tabs.push(makeTab(setup, typeof item.root === "string" ? item.root : null, item.startupAllowed === true));
+    terminalState.activeId ??= setup.id;
+  }
+}
+
 async function persistNow(): Promise<void> {
+  persistLoose();
   if (!saveTerminalsInProject()) return;
   const roots = new Set<string>([...terminalState.tabs.map(tab => tab.root).filter((root): root is string => !!root), ...savedRoots]);
   for (const root of roots) {
@@ -354,14 +450,20 @@ async function loadRoot(root: string): Promise<void> {
   const remembered = activeTerminalOfConfig(read.config, setups);
   if (remembered) lastActiveByRoot.set(root, remembered);
   if (!terminalState.activeId) terminalState.activeId = remembered ?? setups[0].id;
-  syncLayout();
-  notifyTerminals();
 }
 
 /** Called when the open project folders change: the terminals saved in the new ones appear. */
 export function loadTerminalsOfRoots(roots: readonly string[]): void {
-  void (async () => { for (const root of roots) await loadRoot(root); })();
+  loading = loading.then(async () => {
+    const before = terminalState.tabs.length;
+    for (const root of roots) await loadRoot(root);
+    if (!looseLoaded) { looseLoaded = true; loadLoose(); }
+    // Only now: the remembered layout is cut down to the terminals that exist, so all of them must be there first.
+    if (terminalState.tabs.length !== before) { syncLayout(); notifyTerminals(); }
+  });
 }
+let loading: Promise<void> = Promise.resolve();
+let looseLoaded = false;
 
 /** The startup commands a terminal's project would run, for the dialog. */
 export const startupCommandsOf = (tab: TerminalTab): string[] => startupCommands([tab.setup]).map(item => item.command);

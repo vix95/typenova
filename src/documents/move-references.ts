@@ -4,7 +4,8 @@ import { planReferenceMove, type PathMove } from "../filesystem/reference-move";
 import { langText } from "../i18n/language";
 import { showActionToast, showToast } from "../ui/toast";
 import { documentState, type DocumentTab } from "./document-state";
-import { autoRenameLinksEnabled, editOpenTab, textOfTab, type Undo } from "./link-rename-apply";
+import { autoRenameLinksEnabled, editOpenTab, type Undo } from "./link-rename-apply";
+import { textOfTab } from "./open-documents";
 import { renderTabs } from "./tabs";
 
 /** An open document and the path it had before the move (the tabs get their new paths first, so this is noted before). */

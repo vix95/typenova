@@ -14,7 +14,7 @@ let enabled = readPreferenceFlag(KEY, false);
 
 function labels(): void {
   const button = $("toggleWriter");
-  const text = enabled ? langText("Pisarz: włączony. Wróć do źródła Markdown (Ctrl+/)", "Writer: on. Back to the Markdown source (Ctrl+/)") : langText("Pisarz: edytuj tekst w postaci wyrenderowanej, jak w Typora (Ctrl+/)", "Writer: edit the rendered text, as in Typora (Ctrl+/)");
+  const text = enabled ? langText("Pisarz: włączony. Wróć do źródła Markdown (Ctrl+/)", "Writer: on. Back to the Markdown source (Ctrl+/)") : langText("Pisarz: edytuj tekst w postaci wyrenderowanej (Ctrl+/)", "Writer: edit the rendered text (Ctrl+/)");
   button.dataset.tooltip = text; button.setAttribute("aria-label", text);
   button.setAttribute("aria-pressed", String(enabled));
   button.classList.toggle("selected", enabled); button.classList.toggle("primary", enabled);

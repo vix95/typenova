@@ -15,7 +15,7 @@ const shot = (app, name) => process.env.SHOT ? app.screenshot(process.env.SHOT.r
 
 async function openMenu(app, selector) {
   await app.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); const b = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left + 20, clientY: b.top + 5 })); })()`);
-  await app.waitFor(`!document.getElementById('treeContextMenu').hidden && !!document.querySelector('[data-tree-context="root-alias"]')`, { what: "the alias entry of the menu" });
+  await app.waitFor(`!document.getElementById('treeContextMenu').hidden && document.getElementById('treeContextMenu').style.visibility === 'visible' && !!document.querySelector('[data-tree-context="root-alias"]')`, { what: "the alias entry of the menu" });
 }
 
 /** Opens the dialog from the menu, types the alias with the keyboard and presses Enter. */

@@ -12,6 +12,7 @@ import { createCommitList } from "./git-commit-list";
 import { createDetailPanel } from "./git-detail";
 import { installGitGutter } from "./git-gutter";
 import { installGitPanel } from "./git-panel";
+import { installBranchStatus } from "./branch-status";
 import { createGitOps } from "./git-ops-ui";
 import { cloneRepository, createRepository, installGitRepoActions, pullChanges } from "./git-repo-actions";
 import { createOperationBanner, createOpsToolbar } from "./git-toolbar";
@@ -125,5 +126,6 @@ export function initGitHistory(): void {
   installGitSync();
   installGitRepoActions();
   installGitPanel();
+  installBranchStatus();
   installGitGutter();
 }

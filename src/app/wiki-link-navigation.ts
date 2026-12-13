@@ -1,7 +1,8 @@
 /** Following `[[links]]`: a click on one in the preview (or Ctrl/Cmd+click in the editor) opens the section it leads to, resolved like the section graph does. */
 import { join } from "@tauri-apps/api/path";
 import { documentState } from "../documents/document-state";
-import { indexWithTabPaths, pathKeyOf, readTexts, textOfTab } from "../documents/link-rename-apply";
+import { indexWithTabPaths, pathKeyOf, readTexts } from "../documents/link-rename-apply";
+import { textOfTab } from "../documents/open-documents";
 import { indexedNow, indexUsable, indexedFiles, recheckIndex } from "../documents/project-index";
 import { sameSessionPath } from "../documents/session";
 import { openGraphSection } from "../graph-ui/selection";

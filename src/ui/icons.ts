@@ -49,6 +49,7 @@ export const ICONS = {
   terminal: svg('<rect x="2" y="3" width="12" height="10" rx="2"/><path d="m5 6.4 2 1.6-2 1.6M8.6 10h2.4"/>'),
   chevronDown: svg('<path d="m3.5 6 4.5 4.5L12.5 6"/>'),
   chevronUp: svg('<path d="m3.5 10 4.5-4.5 4.5 4.5"/>'),
+  history: svg('<path d="M3 8a5 5 0 1 0 1.6-3.7"/><path d="M3 2.8v3h3"/><path d="M8 5.2V8l2 1.4"/>'),
   restart: svg('<path d="M13 8a5 5 0 1 1-1.6-3.7"/><path d="M13 2.8v3h-3"/>'),
   folder: svg('<path d="M2 4.5h4l1.4 1.6H14v6.4H2z"/>'),
   settings: svg('<circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.7M8 12.5v1.7M1.8 8h1.7M12.5 8h1.7M3.6 3.6l1.2 1.2M11.2 11.2l1.2 1.2M12.4 3.6l-1.2 1.2M4.8 11.2l-1.2 1.2"/>'),

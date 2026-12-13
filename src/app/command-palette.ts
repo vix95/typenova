@@ -6,7 +6,8 @@ import { openGitSync } from "../git-ui/git-sync-dialog";
 import { openSearchPanel } from "@codemirror/search";
 import { undo, redo } from "@codemirror/commands";
 import { $ } from "./dom";
-import { openDocument, saveDocument, saveDocumentAs } from "../documents/file-actions";
+import { openDocument } from "../documents/file-actions";
+import { saveDocument, saveDocumentAs } from "../documents/save-document";
 import { showVersionHistory } from "../documents/recovery";
 import { wrapSelection } from "../editor/editing-commands";
 import { view } from "../editor/editor-view";
@@ -29,7 +30,7 @@ import { toggleAiPane } from "../ai/chat-panel";
 import { focusNeighborGroup, toggleSplit } from "../documents/groups";
 import { goToNeighbourBookmark, toggleBookmark } from "../editor/bookmarks";
 import { insertChartFromFile, openActiveFileInDataViewer } from "../data/data-open";
-import { toggleSideMode, closeActiveTerminal, newTerminal, openTerminalSettings, renameActiveTerminal, restartActiveTerminal, splitActiveTerminal, toggleTerminalFullscreen, toggleTerminalPanel } from "../terminal/terminal-panel";
+import { toggleSideMode, closeActiveTerminal, newTerminal, openTerminalSettings, renameActiveTerminal, restartActiveTerminal, showTerminalHistory, splitActiveTerminal, toggleTerminalFullscreen, toggleTerminalPanel } from "../terminal/terminal-panel";
 
 type CommandItem = { labelPl: string; labelEn: string; shortcut?: string; run: () => void; ai?: true };
 const commandItems: CommandItem[] = [
@@ -53,6 +54,7 @@ const commandItems: CommandItem[] = [
   { labelPl: "Terminal: podziel w prawo (nowy terminal obok)", labelEn: "Terminal: split right (a new terminal beside)", shortcut: "Ctrl+Shift+5", run: () => splitActiveTerminal("columns") },
   { labelPl: "Terminal: podziel w dół (nowy terminal poniżej)", labelEn: "Terminal: split down (a new terminal below)", shortcut: "Ctrl+Shift+6", run: () => splitActiveTerminal("rows") },
   { labelPl: "Terminal: tryb pełnoekranowy", labelEn: "Terminal: full screen", shortcut: "F11", run: () => toggleTerminalFullscreen() },
+  { labelPl: "Terminal: historia poleceń", labelEn: "Terminal: command history", run: () => showTerminalHistory() },
   { labelPl: "Terminal: zmień nazwę aktywnego terminala", labelEn: "Terminal: rename the active terminal", run: () => renameActiveTerminal() },
   { labelPl: "Terminal: uruchom ponownie aktywny terminal", labelEn: "Terminal: restart the active terminal", run: () => restartActiveTerminal() },
   { labelPl: "Terminal: zamknij aktywny terminal", labelEn: "Terminal: close the active terminal", run: () => closeActiveTerminal() },

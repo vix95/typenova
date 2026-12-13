@@ -3,7 +3,8 @@ import { linksInto, sectionTitles, type LinkOccurrence, type SourceText } from "
 import { sourcesFromIndex } from "../graph/project-index-model";
 import { basename, isMarkdownPath } from "../filesystem/path-utils";
 import { documentState } from "./document-state";
-import { indexWithTabPaths, pathKeyOf, readTexts, textOfTab } from "./link-rename-apply";
+import { indexWithTabPaths, pathKeyOf, readTexts } from "./link-rename-apply";
+import { textOfTab } from "./open-documents";
 import { indexedFiles } from "./project-index";
 
 export interface BacklinkResult {

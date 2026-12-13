@@ -127,6 +127,5 @@ export function installGitRepoActions(): void {
   $("menuGitPull").addEventListener("click", () => void pullChanges());
   $("menuGitInit").addEventListener("click", () => void createRepository());
   $("menuGitClone").addEventListener("click", () => void cloneRepository());
-  $("menuGitPanel").addEventListener("click", () => $("openGitPanel").click());
   $("menuGitSync").addEventListener("click", () => $("gitSyncButton").click());
 }

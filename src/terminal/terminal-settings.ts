@@ -4,6 +4,7 @@ import { langText } from "../i18n/language";
 import { ICONS } from "../ui/icons";
 import { refreshCustomSelect } from "../ui/custom-select";
 import { showToast } from "../ui/toast";
+import { rememberTerminals, setRememberTerminals } from "./terminal-memory";
 import { joinArguments, parseCustomProfiles, splitArguments } from "./terminal-model";
 import { customShells, defaultShellId, onTerminalsChanged, saveCustomShells, saveTerminalsInProject, setDefaultShell, setSaveTerminalsInProject, setTerminalFontSize, shellProfiles, terminalFontSize } from "./terminal-store";
 
@@ -75,6 +76,14 @@ export function setupTerminalSettings(): void {
     $("statusText").textContent = save.checked
       ? langText("Terminale będą zapisywane w pliku typenova.config.json w folderze projektu.", "Terminals will be saved in the typenova.config.json file in the project folder.")
       : langText("Terminale zostają tylko w programie. Istniejące pliki typenova.config.json nie są zmieniane.", "Terminals stay only in the program. Existing typenova.config.json files are not changed.");
+  });
+  const remember = $<HTMLInputElement>("terminalRememberToggle");
+  remember.checked = rememberTerminals();
+  remember.addEventListener("change", () => {
+    void setRememberTerminals(remember.checked);
+    $("statusText").textContent = remember.checked
+      ? langText("Terminale będą pamiętać ekran, folder i polecenia. Działa od następnego uruchomienia powłoki.", "Terminals will remember their screen, folder and commands, from the next start of a shell.")
+      : langText("Usunięto zapamiętane ekrany i historię poleceń.", "The remembered screens and the command history were removed.");
   });
   $("terminalCustomAdd").addEventListener("click", addCustomShell);
   for (const id of ["terminalCustomName", "terminalCustomPath", "terminalCustomArgs"]) $(id).addEventListener("keydown", event => { if ((event as KeyboardEvent).key === "Enter") { event.preventDefault(); addCustomShell(); } });

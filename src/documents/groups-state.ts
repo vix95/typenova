@@ -40,5 +40,12 @@ export function groupOf(tabId: string): EditorGroup | undefined { return groupsS
 /** The group in use. */
 export function focusedGroup(): EditorGroup { return groupById(groupsState.focusId) ?? groupsState.groups[0]; }
 
-/** The tab an editor shows. */
-export function tabIdInView(target: EditorView): string { return groupsState.groups.find(group => group.view === target)?.activeTabId ?? ""; }
+/** The document each editor was last given. This is what an editor really holds; `activeTabId` of its group only says what it should show. Everything that reads the text of an editor or writes into it goes by this, so that the text of one document can never be taken for that of another. */
+const heldTabs = new WeakMap<EditorView, string>();
+export function noteTabInView(target: EditorView, tabId: string): void { heldTabs.set(target, tabId); }
+
+/** The tab an editor holds. */
+export function tabIdInView(target: EditorView): string { return heldTabs.get(target) ?? groupsState.groups.find(group => group.view === target)?.activeTabId ?? ""; }
+
+/** The group whose editor holds a tab now (none for a document that is open in a tab but not shown). */
+export function groupShowing(tabId: string): EditorGroup | undefined { return groupsState.groups.find(group => group.view && tabIdInView(group.view) === tabId); }

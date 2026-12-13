@@ -9,6 +9,8 @@ export interface OpenSessionSnapshot {
   paths: string[];
   activePath: string | null;
   positions: ViewPositions;
+  /** The files that were open only as a preview (see `preview-tab.ts`). */
+  previews: string[];
 }
 
 const MAX_STORED_POSITIONS = 200;
@@ -68,19 +70,20 @@ export function parseOpenSession(raw: string | null): OpenSessionSnapshot | null
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object") return null;
-    const value = parsed as { paths?: unknown; activePath?: unknown; positions?: unknown };
+    const value = parsed as { paths?: unknown; activePath?: unknown; positions?: unknown; previews?: unknown };
     const paths = Array.isArray(value.paths)
       ? value.paths.filter((path): path is string => typeof path === "string" && path.trim().length > 0)
       : [];
+    const previews = Array.isArray(value.previews) ? value.previews.filter((path): path is string => typeof path === "string") : [];
     const activePath = typeof value.activePath === "string" && value.activePath.trim() ? value.activePath : null;
-    return { paths: deduplicateSessionPaths(paths), activePath, positions: parseViewPositions(value.positions) };
+    return { paths: deduplicateSessionPaths(paths), activePath, positions: parseViewPositions(value.positions), previews };
   } catch {
     return null;
   }
 }
 
-export function serializeOpenSession(paths: readonly string[], activePath: string | null, positions: ViewPositions = {}): string {
-  return JSON.stringify({ paths: deduplicateSessionPaths(paths), activePath, positions });
+export function serializeOpenSession(paths: readonly string[], activePath: string | null, positions: ViewPositions = {}, previews: readonly string[] = []): string {
+  return JSON.stringify({ paths: deduplicateSessionPaths(paths), activePath, positions, ...(previews.length ? { previews } : {}) });
 }
 
 /** Looks up a stored position by file path (keys are normalised the same way as session paths). */

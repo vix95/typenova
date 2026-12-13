@@ -1,15 +1,13 @@
 /** Bindings for the preview toolbar, the view toggles and the formatting toolbar buttons. */
 import { $ } from "./dom";
 import { menuDetails } from "./global-bindings";
-import { activeSidebarTab, setSidebarTab, showSidebar } from "./sidebar";
+import { activeSidebarTab, hideSidebar, setSidebarTab, showSidebar } from "./sidebar";
 import { documentState } from "../documents/document-state";
 import { documentMode } from "../documents/document-stats";
 import { showVersionHistory } from "../documents/recovery";
 import { insertAtCursor, prefixLine, wrapSelection } from "../editor/editing-commands";
-import { view } from "../editor/editor-view";
 import { snippets } from "../editor/snippets";
 import { langText } from "../i18n/language";
-import { applyWidths } from "../layout/layout";
 import { outlineState } from "../outline/outline";
 import { exportHtml, printDocument } from "../preview/export-print";
 import { pagePreviewActive, refreshPagePreview } from "../preview/page-preview";
@@ -17,6 +15,7 @@ import { refreshTreePreview, treePreviewActive } from "../preview/tree-preview";
 import { dataPreviewActive, refreshDataPreview } from "../data/data-preview";
 import { schedulePreview, syncPreviewForActiveDocument } from "../preview/preview-scheduler";
 import { previewState } from "../preview/preview-state";
+import { installRevealFile } from "../preview/reveal-file";
 import { showToast } from "../ui/toast";
 
 
@@ -33,6 +32,7 @@ export function initToolbarBindings(): void {
     else if (pane.requestFullscreen) { void pane.requestFullscreen().catch(() => showToast(langText("Pełny ekran nie jest dostępny w tym środowisku.", "Fullscreen is unavailable in this environment."))); }
   });
   $("refreshPreviewButton").addEventListener("click", () => { if (pagePreviewActive()) refreshPagePreview(true); else if (treePreviewActive()) refreshTreePreview(true); else if (dataPreviewActive()) refreshDataPreview(true); else schedulePreview(); });
+  installRevealFile();
   $("previewMoreButton").addEventListener("click", () => { const m = $("previewQuickMenu") as HTMLElement; m.hidden = !m.hidden; });
   $("previewExportButton").addEventListener("click", () => { ($("previewQuickMenu") as HTMLElement).hidden = true; void exportHtml(); });
   $("previewPrintButton").addEventListener("click", () => { ($("previewQuickMenu") as HTMLElement).hidden = true; void printDocument(); });
@@ -47,7 +47,7 @@ export function initToolbarBindings(): void {
   $("toggleOutline").addEventListener("click", () => {
     if (!outlineState.outlineVisible) { showSidebar(); setSidebarTab("outline"); return; }
     if (activeSidebarTab !== "outline") { setSidebarTab("outline"); return; }
-    outlineState.outlineVisible = false; $("outlinePane").classList.add("hidden"); $("layout").classList.add("outline-hidden"); $("toggleOutline").classList.remove("selected"); applyWidths(); view.requestMeasure();
+    hideSidebar();
   });
   document.querySelectorAll<HTMLButtonElement>("[data-wrap]").forEach(button => button.addEventListener("click", () => {
     const [before, after = ""] = button.dataset.wrap!.split("|"); wrapSelection(before, after);

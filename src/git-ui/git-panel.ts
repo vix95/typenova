@@ -216,7 +216,7 @@ export function installGitPanel(): void {
   document.addEventListener("typenova:language-changed", labels);
   $("gitViewBack").addEventListener("click", () => setSidebarTab("files"));
   $("gitViewRefresh").addEventListener("click", () => void loadGitPanel());
-  $("openGitPanel").addEventListener("click", showGitPanel);
+  for (const id of ["openGitPanel", "menuGitPanel"]) $(id).addEventListener("click", showGitPanel);
   let timer = 0;
   const later = () => { window.clearTimeout(timer); timer = window.setTimeout(() => { if (visible()) void loadGitPanel(); }, 300); };
   document.addEventListener("typenova:git-changed", later);

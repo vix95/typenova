@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { exeExists, startApp, workspace, writeFiles } from "./harness.mjs";
-import { ignorableProblem } from "./helpers.mjs";
+import { ignorableProblem, waitForTreeFile } from "./helpers.mjs";
 
 const skip = !exeExists() && "the end-to-end build is missing (npm run e2e:build)";
 const width = (app, px) => app.evaluate(`document.querySelector('.layout').style.setProperty('--outline-width', '${px}px')`);
@@ -15,25 +15,23 @@ const state = app => app.evaluate(`(() => {
 })()`);
 
 test("icons that do not fit move into a menu, which opens, closes and gives them back", { skip }, async () => {
-  const app = await startApp({ projects: [writeFiles(workspace("actions"), { "a.md": "# A\n" })] });
+  const app = await startApp({ projects: [writeFiles(workspace("actions"), { "a.md": "# A\n", "folder/in.md": "# In\n" })] });
   try {
     await app.ready();
     await app.waitFor(`document.getElementById('projectActionsMore') !== null`, { what: "the overflow button" });
     await width(app, 460);
     await app.sleep(500);
     let now = await state(app);
-    assert.equal(now.moreHidden, false, "the rarely used icons are always in the menu");
-    assert.equal(now.inBar.length, 7);
-    assert.deepEqual(now.inBar.slice(2, 5), ["refreshProject", "expandAllFolders", "collapseAllFolders"], "expand and collapse are beside Refresh");
-    assert.deepEqual(now.inMenu.map(item => item.id), ["openGitPanel", "openBookmarks", "openHighlights"]);
+    assert.equal(now.moreHidden, true, "there is room for every icon");
+    assert.deepEqual(now.inBar, ["openProject", "addProjectFolder", "refreshProject", "expandAllFolders", "collapseAllFolders"]);
+    assert.equal(now.inMenu.length, 0);
 
     await width(app, 190);
-    // The More button is there at every width (three icons always live in its menu): more icons in the menu tell that the narrow layout was made.
-    await app.waitFor(`document.querySelectorAll('.project-actions-menu[data-for=projectActionsMore] button').length > 3`, { what: "more icons in the menu of a narrow sidebar" });
+    await app.waitFor(`document.querySelectorAll('.project-actions-menu[data-for=projectActionsMore] button').length > 0`, { what: "icons in the menu of a narrow sidebar" });
     now = await state(app);
     assert.equal(now.cut, false, "no icon is cut off");
-    assert.ok(now.inMenu.length > 3 && now.inBar.length + now.inMenu.length === 10, "no icon is lost");
-    assert.equal(now.inMenu.at(-1).id, "openHighlights", "the menu keeps the order of the icons");
+    assert.ok(now.inBar.length + now.inMenu.length === 5, "no icon is lost");
+    assert.equal(now.inMenu.at(-1).id, "collapseAllFolders", "the menu keeps the order of the icons");
     assert.ok(now.inMenu.every(item => item.label && item.label.length > 2), "every item in the menu has a name");
     assert.equal(now.menuHidden, true);
 
@@ -47,17 +45,19 @@ test("icons that do not fit move into a menu, which opens, closes and gives them
     assert.equal(await app.evaluate(`document.activeElement.id`), "projectActionsMore", "the focus returns to the button");
 
     await width(app, 460);
-    await app.waitFor(`document.querySelectorAll('#filesView .sidebar-heading-actions > button').length === 8`, { what: "the icons to come back" });
+    await app.waitFor(`document.querySelectorAll('#filesView .sidebar-heading-actions > button:not([hidden])').length === 5`, { what: "the icons to come back" });
     now = await state(app);
-    assert.deepEqual([now.inBar.length, now.inMenu.length], [7, 3]);
+    assert.deepEqual([now.inBar.length, now.inMenu.length], [5, 0]);
 
-    // A button moved into the menu still works: Highlights switches the sidebar, and the menu closes.
+    // A button moved into the menu still works, and the menu closes.
     await width(app, 190);
-    await app.waitFor(`!!document.querySelector('.project-actions-menu #openHighlights')`, { what: "Highlights in the menu" });
+    await app.waitFor(`!!document.querySelector('.project-actions-menu #collapseAllFolders')`, { what: "Collapse all in the menu" });
+    await app.evaluate(`document.getElementById('expandAllFolders').click()`);
+    await waitForTreeFile(app, "in.md");
     await app.evaluate(`document.getElementById('projectActionsMore').click()`);
-    await app.evaluate(`document.querySelector('.project-actions-menu #openHighlights').click()`);
+    await app.evaluate(`document.querySelector('.project-actions-menu #collapseAllFolders').click()`);
     assert.equal((await state(app)).menuHidden, true, "choosing an item closes the menu");
-    await app.waitFor(`document.getElementById('openProject').getBoundingClientRect().width === 0`, { what: "the sidebar to switch to the highlights" });
+    await app.waitFor(`![...document.querySelectorAll('[data-file-path]')].some(row => row.dataset.filePath.endsWith('in.md') && row.getBoundingClientRect().height > 0)`, { what: "the folders to close" });
     assert.deepEqual(app.problems.filter(line => !ignorableProblem(line)), [], "nothing in the console");
   } finally { await app.stop({ force: true }); }
 });
@@ -66,13 +66,13 @@ test("every button with more options shows three vertical dots in the middle of 
   const app = await startApp({ projects: [writeFiles(workspace("dots"), { "a.md": "# A\n" })] });
   try {
     await app.ready();
-    await width(app, 230);
-    const dots = `['#projectActionsMore', '#sidebarTabsMore', '.toolbar-overflow > summary', '#previewMoreButton'].map(selector => {
+    await width(app, 190);
+    const dots = `['#projectActionsMore', '.toolbar-overflow > summary', '#previewMoreButton'].map(selector => {
       const button = document.querySelector(selector), box = button.getBoundingClientRect();
       const at = [...button.querySelectorAll('circle')].map(c => { const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2 - box.left - box.width / 2, y: r.top + r.height / 2 - box.top - box.height / 2 }; });
       return { selector, shown: box.width > 0, count: at.length, centred: at.every(d => Math.abs(d.x) < 1.5) && Math.abs(at[1].y) < 1.5, spread: at[2].y - at[0].y };
     })`;
-    await app.waitFor(`${dots}.every(d => d.shown)`, { what: "the four buttons on screen" });
+    await app.waitFor(`${dots}.every(d => d.shown)`, { what: "the three buttons on screen" });
     for (const button of await app.evaluate(dots)) {
       assert.equal(button.count, 3, button.selector);
       assert.ok(button.centred, `${button.selector}: one dot above another, in the middle`);

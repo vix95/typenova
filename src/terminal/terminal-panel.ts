@@ -9,6 +9,8 @@ import { showToast } from "../ui/toast";
 import { openTerminalDialog } from "./terminal-dialog";
 import { installTerminalDrag } from "./terminal-drag";
 import { applySideModeLabels, restoreSideMode, setSideMode, sideModeActive } from "./terminal-side-mode";
+import { openTerminalHistory } from "./terminal-history";
+import { flushTerminalMemory } from "./terminal-memory";
 import { closeTerminalMenu, openTerminalMenu, type MenuEntry } from "./terminal-menu";
 import { paneBodyFor, renderPanes } from "./terminal-panes";
 import { setupTerminalSettings } from "./terminal-settings";
@@ -67,6 +69,7 @@ function applyLabels(): void {
   else labelButton("terminalSplit", "splitRight", langText("Podziel: nowy terminal obok (Ctrl+Shift+5)", "Split: a new terminal beside this one (Ctrl+Shift+5)"));
   labelButton("terminalSideMode", "terminalSide", sideModeActive() ? langText("Wyjdź z trybu terminal + podgląd (wróć do edytora)", "Leave the terminal + preview mode (back to the editor)") : langText("Terminal po lewej, podgląd po prawej (50/50)", "Terminal on the left, preview on the right (50/50)"), sideModeActive());
   applySideModeLabels();
+  labelButton("terminalHistory", "history", langText("Historia poleceń", "Command history"));
   labelButton("terminalSplitMenu", "chevronDown", langText("Więcej opcji podziału", "More split options"));
   labelButton("terminalFullscreen", fullscreen ? "exitFullscreen" : "fullscreen", fullscreen ? langText("Wyjdź z trybu pełnoekranowego (F11)", "Leave full screen (F11)") : langText("Terminal na cały ekran (F11)", "Terminal full screen (F11)"), fullscreen);
   labelButton("terminalHide", "close", langText("Ukryj panel terminala (terminale nadal działają)", "Hide the terminal panel (terminals keep running)"));
@@ -129,6 +132,7 @@ function tabMenu(tab: TerminalTab, at: { x: number; y: number } | HTMLElement): 
     { label: langText("Pokaż obok", "Show beside"), icon: "splitRight", run: () => splitTerminal(tab.setup.id, "columns") },
     { label: langText("Pokaż poniżej", "Show below"), icon: "splitDown", run: () => splitTerminal(tab.setup.id, "rows") },
     { label: langText("Duplikuj", "Duplicate"), icon: "copy", run: () => { duplicateTerminal(tab); } },
+    { label: langText("Historia poleceń…", "Command history…"), icon: "history", run: () => { activateTerminal(tab.setup.id); void openTerminalHistory(tab); } },
     { label: alive ? langText("Uruchom ponownie", "Restart") : langText("Uruchom powłokę", "Start the shell"), icon: "restart", separator: true, run: () => { void (alive ? restartTerminal(tab) : startTab(tab)); } },
     { label: langText("Zakończ proces", "Stop the process"), icon: "stop", disabled: !alive, run: () => { void tab.session.stop().then(() => render()); } },
     { label: langText("Zamknij terminal", "Close the terminal"), icon: "close", separator: true, hint: "Del", run: () => { void closeTerminal(tab); } },
@@ -234,7 +238,8 @@ function setupTabs(): void {
       { label: langText("Kopiuj", "Copy"), icon: "copy", hint: "Ctrl+Shift+C", disabled: !active.session.hasSelection, run: () => active.session.copySelection() },
       { label: langText("Wklej", "Paste"), icon: "insertText", hint: "Ctrl+V", run: () => { active.session.pasteClipboard(); active.session.focus(); } },
       { label: langText("Zaznacz wszystko", "Select all"), icon: "check", run: () => active.session.selectAll() },
-      { label: langText("Wyczyść ekran", "Clear the screen"), icon: "trash", separator: true, run: () => { active.session.clear(); active.session.focus(); } },
+      { label: langText("Historia poleceń…", "Command history…"), icon: "history", separator: true, run: () => void openTerminalHistory(active) },
+      { label: langText("Wyczyść ekran", "Clear the screen"), icon: "trash", run: () => { active.session.clear(); active.session.focus(); } },
     ], { x: event.clientX, y: event.clientY }, langText("Menu ekranu terminala", "Terminal screen menu"));
   });
 }
@@ -320,6 +325,13 @@ export function renameActiveTerminal(): void {
   startRename(tab);
 }
 
+/** The history of commands, for the terminal in use. */
+export function showTerminalHistory(): void {
+  showTerminalPanel(true, { focus: false });
+  const tab = activeTab();
+  if (tab) void openTerminalHistory(tab);
+}
+
 export function restartActiveTerminal(): void { const tab = activeTab(); if (tab) void restartTerminal(tab); }
 export function closeActiveTerminal(): void { const tab = activeTab(); if (tab) void closeTerminal(tab); }
 
@@ -332,6 +344,7 @@ export function initTerminals(): void {
   byId("terminalMaximize").addEventListener("click", () => { maximized = !maximized; writePreferenceFlag(MAXIMIZED_KEY, maximized); applyHeight(); applyLabels(); });
   byId("terminalHide").addEventListener("click", () => showTerminalPanel(false));
   byId("terminalSplit").addEventListener("click", () => splitActiveTerminal(sideModeActive() ? "rows" : "columns"));
+  byId("terminalHistory").addEventListener("click", showTerminalHistory);
   byId("terminalSideMode").addEventListener("click", toggleSideMode);
   byId("menuViewTerminalSide").addEventListener("click", toggleSideMode);
   byId("terminalSplitMenu").addEventListener("click", event => openSplitMenu(event.currentTarget as HTMLElement));
@@ -355,6 +368,7 @@ export function initTerminals(): void {
   }, true);
   document.addEventListener("typenova:language-changed", () => render());
   window.addEventListener("resize", applyHeight);
+  window.addEventListener("beforeunload", flushTerminalMemory);
   new MutationObserver(refreshTerminalThemes).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   onTerminalsChanged(render);
   onProjectRootsChanged(loadTerminalsOfRoots);
