@@ -37,7 +37,7 @@ import { exportHtml, printDocument } from "../preview/export-print";
 import { readFullscreen, refreshPreview } from "../preview/preview-commands";
 import { goToMisspelling, openSpellSuggestionsAtCaret, toggleSpellChecking } from "../spelling/spell-commands";
 import { openSpellWordsDialog } from "../spelling/spell-options";
-import { openCode } from "../agent/code-page";
+import { openClaudeInTerminal, openCode } from "../agent/code-page";
 import { closeActiveTerminal, newTerminal, openTerminalSettings, renameActiveTerminal, restartActiveTerminal, showTerminalHistory, splitActiveTerminal, toggleSideMode, toggleTerminalFullscreen, toggleTerminalPanel } from "../terminal/terminal-panel";
 import { showToast } from "../ui/toast";
 import { showBookmarksPanel } from "./bookmark-sidebar";
@@ -133,6 +133,7 @@ export const commands: readonly Command[] = [
   { pl: "Mapa powiązań", en: "Map of links", run: () => showGraph(true) },
   { pl: "Kod: praca z agentem", en: "Code: work with the agent", ai: true, run: () => openCode() },
   { pl: "Kod: nowa sesja agenta", en: "Code: new session of the agent", ai: true, run: () => openCode(true) },
+  { pl: "Kod: otwórz Claude w terminalu", en: "Code: open Claude in the terminal", ai: true, run: () => openClaudeInTerminal() },
   { pl: "Foldery: otwórz folder zamiast obecnych…", en: "Folders: open a folder instead of the current ones…", run: press("openProject") },
   { pl: "Foldery: dodaj folder…", en: "Folders: add a folder…", run: press("addProjectFolder") },
   { pl: "Foldery: zamknij wszystkie", en: "Folders: close all", run: press("closeProject") },
