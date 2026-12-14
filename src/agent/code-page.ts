@@ -236,11 +236,18 @@ function sessionMenu(session: Session): (MenuItem | null)[] {
     { label: langText("Podsumuj rozmowę i zwolnij miejsce", "Sum the conversation up and make room"), disabled: isRunning(session.id) || !session.messages.length, run: () => void compactNow(session) },
     { label: langText("Nowa sesja w tym folderze", "New session in this folder"), run: () => beginNew(home) },
     { label: langText("Serwery MCP i hooki…", "MCP servers and hooks…"), run: () => void showExtras(home) },
+    { label: langText("Otwórz Claude w terminalu", "Open Claude in the terminal"), run: () => openClaudeInTerminal(session.folder) },
     ...(staying.length ? [{ label: langText(`Zatrzymaj polecenia w tle (${staying.length})`, `Stop the commands in the background (${staying.length})`), run: () => { for (const id of staying) void stopCommand(id).then(() => setStaying(session, id, false)); } }] : []),
     ...(rules.length ? [{ label: langText(`Zapomnij stałe zezwolenia (${rules.length})`, `Forget what is always allowed (${rules.length})`), run: () => setRules(home, []) }] : []),
     null,
     { label: langText("Usuń sesję…", "Delete the session…"), danger: true, run: () => void erase(session) },
   ];
+}
+
+/** The person's own program in a terminal, for those who pay by subscription and not by the key. */
+export function openClaudeInTerminal(folder: string | null = folderNow()): void {
+  if (!folder) { void pickFolder(); return; }
+  void import("../terminal/terminal-run").then(module => module.openClaude(folder));
 }
 
 async function showExtras(folder: string): Promise<void> { await openExtras(folder); void lookAtFolder(); }
@@ -287,6 +294,12 @@ function drawHead(): void {
   moreMenu.querySelector(".pop-menu")!.setAttribute("aria-label", langText("Polecenia sesji", "Commands of the session"));
 }
 
+function claudeButton(folder: string): HTMLButtonElement {
+  const button = textButton("quiet-button", langText("Otwórz Claude w terminalu (abonament)", "Open Claude in the terminal (subscription)"), () => openClaudeInTerminal(folder), "terminal");
+  button.dataset.tooltip = langText("Uruchamia w tym folderze zainstalowane polecenie claude. Logujesz się w nim swoim kontem, bez klucza API.", "Starts the installed claude command in this folder. You sign in there with your account, without an API key.");
+  return button;
+}
+
 function drawWelcome(): void {
   welcome.hidden = !!current;
   if (current) return;
@@ -301,7 +314,7 @@ function drawWelcome(): void {
     el("h1", "", langText("Co robimy?", "What shall we do?")),
     el("p", "", langText("Agent czyta projekt, zmienia pliki i uruchamia polecenia w wybranym folderze. Korzysta z Twoich instrukcji (CLAUDE.md), umiejętności i poleceń.", "The agent reads the project, changes files and runs commands in the folder you choose. It uses your instructions (CLAUDE.md), skills and commands.")),
     menuButton(choose, langText("Folder sesji", "Folder of the session"), folderItems),
-    ...(folder ? [textButton("quiet-button", extras.all ? langText(`Serwery MCP i hooki: włączone ${extras.on} z ${extras.all}`, `MCP servers and hooks: ${extras.on} of ${extras.all} on`) : langText("Dodaj serwer MCP", "Add an MCP server"), () => void showExtras(folder), "settings")] : []),
+    ...(folder ? [textButton("quiet-button", extras.all ? langText(`Serwery MCP i hooki: włączone ${extras.on} z ${extras.all}`, `MCP servers and hooks: ${extras.on} of ${extras.all} on`) : langText("Dodaj serwer MCP", "Add an MCP server"), () => void showExtras(folder), "settings"), claudeButton(folder)] : []),
   );
   if (hasAgentKey()) return;
   const note = el("div", "code-note is-info");

@@ -1,7 +1,8 @@
 /** Running a code block (bash, PowerShell, cmd…) from a note in a terminal: in the one used last when it fits the script, else in one made for it. */
 import { langText } from "../i18n/language";
-import { showToast } from "../ui/toast";
-import { writeTerminal } from "./terminal-backend";
+import { showActionToast, showToast } from "../ui/toast";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { hasProgram, writeTerminal } from "./terminal-backend";
 import { commandText, languageFamily, pickProfile, pickShellFor, shellFamily, type ShellFamily } from "./terminal-model";
 import { showTerminalPanel } from "./terminal-panel";
 import { activateTerminal, createTerminal, defaultShellId, loadShells, recentTerminals, shellProfiles, tabById, terminalState, type TerminalTab } from "./terminal-store";
@@ -37,6 +38,35 @@ function terminalFor(family: ShellFamily | null): { tab: TerminalTab | null; cre
   return { tab, created: true, note };
 }
 
+/** Shows a terminal, waits for its shell and runs a line in it. False when that was not possible (the person is told). */
+async function runIn(tab: TerminalTab, text: string): Promise<boolean> {
+  const wasRunning = tab.status === "running";
+  activateTerminal(tab.setup.id);
+  showTerminalPanel(true, { focus: false });
+  if (!await waitUntilRunning(tab)) { showToast(langText("Terminal nie wystartował, więc polecenie nie zostało uruchomione.", "The terminal did not start, so the command was not run.")); return false; }
+  // A shell that has just started needs a moment before it reads its first line.
+  if (!wasRunning) await new Promise(resolve => window.setTimeout(resolve, PROMPT_WAIT_MS));
+  try { await writeTerminal(tab.setup.id, `${text}\r`); }
+  catch { showToast(langText("Terminal nie przyjął tekstu (nie odpowiada). Uruchom go ponownie.", "The terminal did not take the text (it is not responding). Restart it.")); return false; }
+  tab.session.focus();
+  return true;
+}
+
+const CLAUDE_HELP = "https://code.claude.com/docs/en/setup";
+
+/** Starts the person's own `claude` program in a new terminal in `folder`, as if they had typed its name there. The program does not see the sign-in or the conversation: both stay between the person and that program. */
+export async function openClaude(folder: string): Promise<void> {
+  if (!terminalState.detected.length) await loadShells();
+  // What is installed inside WSL cannot be seen from here; its shell will say it.
+  if (defaultShellId() !== "wsl" && !await hasProgram("claude")) {
+    showActionToast(langText("Na tym komputerze nie ma polecenia claude. Zainstaluj je i spróbuj ponownie.", "There is no claude command on this computer. Install it and try again."), langText("Jak zainstalować", "How to install"), () => void openUrl(CLAUDE_HELP));
+    return;
+  }
+  // Without a project folder of its own, so that it is not saved in the project with the terminals of the team.
+  const tab = createTerminal({ name: "Claude", root: null, folder });
+  if (tab) await runIn(tab, "claude");
+}
+
 /** Types the code of a block into a terminal and runs it. Called when the user clicks "Run" on a block, which shows the code. */
 export async function runInTerminal(code: string, language: string): Promise<void> {
   const text = commandText(code);
@@ -44,15 +74,7 @@ export async function runInTerminal(code: string, language: string): Promise<voi
   if (!terminalState.detected.length) await loadShells();
   const { tab, created, note } = terminalFor(languageFamily(language));
   if (!tab) return;
-  const wasRunning = tab.status === "running";
-  activateTerminal(tab.setup.id);
-  showTerminalPanel(true, { focus: false });
-  if (!await waitUntilRunning(tab)) { showToast(langText("Terminal nie wystartował, więc nie uruchomiono skryptu.", "The terminal did not start, so the script was not run.")); return; }
-  // A shell that has just started needs a moment before it reads its first line.
-  if (!wasRunning) await new Promise(resolve => window.setTimeout(resolve, PROMPT_WAIT_MS));
-  try { await writeTerminal(tab.setup.id, `${text}\r`); }
-  catch { showToast(langText("Terminal nie przyjął tekstu (nie odpowiada). Uruchom go ponownie.", "The terminal did not take the text (it is not responding). Restart it.")); return; }
-  tab.session.focus();
+  if (!await runIn(tab, text)) return;
   showToast(note || (created
     ? langText(`Uruchomiono w nowym terminalu „${tab.setup.name}”.`, `Run in a new terminal “${tab.setup.name}”.`)
     : langText(`Uruchomiono w terminalu „${tab.setup.name}”.`, `Run in the terminal “${tab.setup.name}”.`)));

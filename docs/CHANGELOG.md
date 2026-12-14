@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.191] - 2026-12-14
+
+### Added
+
+- **"Open Claude in the terminal"** on the "Code" page, in the menu of a session and in the command palette: starts the `claude` command installed on this computer in a new terminal in the chosen folder. The person signs in there with their own account, so it works with a subscription too. Without the command a note says how to install it.
+
 ## [0.5.190] - 2026-12-14
 
 ### Added

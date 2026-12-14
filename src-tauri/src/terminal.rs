@@ -99,14 +99,15 @@ fn is_executable_file(path: &Path) -> bool {
 }
 
 /// The first file called `name` (with the executable extensions on Windows) in the folders of PATH.
-fn find_in_path(name: &str) -> Option<PathBuf> {
-  let paths = std::env::var_os("PATH")?;
+fn find_in_path(name: &str) -> Option<PathBuf> { find_in(name, &std::env::var_os("PATH")?) }
+
+fn find_in(name: &str, paths: &std::ffi::OsStr) -> Option<PathBuf> {
   let extensions: Vec<String> = if cfg!(windows) {
     std::env::var("PATHEXT").unwrap_or_else(|_| ".EXE;.CMD;.BAT".into()).split(';').filter(|item| !item.is_empty()).map(|item| item.to_ascii_lowercase()).collect()
   } else {
     vec![String::new()]
   };
-  for folder in std::env::split_paths(&paths) {
+  for folder in std::env::split_paths(paths) {
     for extension in &extensions {
       let candidate = folder.join(format!("{name}{extension}"));
       if is_executable_file(&candidate) { return Some(candidate); }
@@ -191,6 +192,22 @@ pub fn program_in_path(name: &str) -> Option<PathBuf> {
   find_in_path(name).or_else(|| std::env::split_paths(&std::env::var_os("PATH")?).map(|folder| folder.join(name)).find(|path| path.extension().is_some() && is_executable_file(path)))
 }
 
+/// A command with the surroundings a terminal has: on Windows PATH is the one of the system settings now, not the one this program was started with.
+fn terminal_command(program: &Path) -> CommandBuilder {
+  #[allow(unused_mut)]
+  let mut command = CommandBuilder::new(program);
+  // The end-to-end tests put a stand-in for a program there.
+  #[cfg(debug_assertions)]
+  if let Some(path) = std::env::var_os("TYPENOVA_E2E_PATH") { command.env("PATH", path); }
+  command
+}
+
+/// Whether a terminal would find a program of this name. Nothing is started.
+#[tauri::command(async)]
+pub fn terminal_has_program(name: String) -> bool {
+  !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') && terminal_command(Path::new("")).get_env("PATH").is_some_and(|paths| find_in(&name, paths).is_some())
+}
+
 /// The shells of this computer by id, for the commands of the agent.
 pub fn known_shells() -> Vec<(String, String)> { detect_shells().into_iter().map(|shell| (shell.id, shell.path)).collect() }
 
@@ -235,7 +252,7 @@ fn start_session(launch: Launch, emit: impl Fn(TerminalEvent) + Send + Sync + 's
   let shell = Path::new(path);
   if !is_executable_file(shell) { return Err(format!("the shell was not found: {path}")); }
   let pair = native_pty_system().openpty(pty_size(cols, rows)).map_err(|error| format!("cannot open a terminal: {error}"))?;
-  let mut command = CommandBuilder::new(shell);
+  let mut command = terminal_command(shell);
   command.args(args);
   command.cwd(start_dir(folders));
   command.env("TERM", "xterm-256color");
