@@ -216,12 +216,14 @@ struct Launch<'a> {
   rows: u16,
   /// The key for the marks of the shell (see `terminal_marks`); none starts it as it is.
   marks: Option<&'a str>,
+  /// The commands the arrows go through; none leaves the shell its own.
+  history: Option<terminal_marks::OwnHistory>,
 }
 
 /// Starts a shell in a pseudo terminal. Output goes to `emit`, from a thread of its own. When the shell has ended and its last output was passed on,
 /// `emit` gets the exit and then `on_exit` is called: the pseudo terminal must be closed by the caller then (on Windows its output only ends when it is closed).
 fn start_session(launch: Launch, emit: impl Fn(TerminalEvent) + Send + Sync + 'static, on_exit: impl FnOnce() + Send + 'static) -> Result<(Session, u32), String> {
-  let Launch { path, args, folders, cols, rows, marks } = launch;
+  let Launch { path, args, folders, cols, rows, marks, history } = launch;
   let shell = Path::new(path);
   if !is_executable_file(shell) { return Err(format!("the shell was not found: {path}")); }
   let pair = native_pty_system().openpty(pty_size(cols, rows)).map_err(|error| format!("cannot open a terminal: {error}"))?;
@@ -231,7 +233,7 @@ fn start_session(launch: Launch, emit: impl Fn(TerminalEvent) + Send + Sync + 's
   command.env("TERM", "xterm-256color");
   command.env("COLORTERM", "truecolor");
   command.env("TERM_PROGRAM", "TypeNova");
-  if let Some(key) = marks { terminal_marks::add_marks(&mut command, path, args, key); }
+  if let Some(key) = marks { terminal_marks::add_marks(&mut command, path, args, key, history.as_ref()); }
   let mut child = pair.slave.spawn_command(command).map_err(|error| format!("cannot start the shell: {error}"))?;
   drop(pair.slave);
   let pid = child.process_id().unwrap_or(0);
@@ -262,7 +264,7 @@ fn start_session(launch: Launch, emit: impl Fn(TerminalEvent) + Send + Sync + 's
 // The commands below are `async` so that they run off the main thread: a blocked terminal must never freeze the window.
 #[tauri::command(async)]
 #[allow(clippy::too_many_arguments)]
-pub fn terminal_spawn(terminals: State<Terminals>, id: String, shell: String, args: Vec<String>, folders: Vec<String>, marks: Option<String>, cols: u16, rows: u16, on_event: Channel<TerminalEvent>) -> Result<u32, String> {
+pub fn terminal_spawn(app: AppHandle, terminals: State<Terminals>, id: String, shell: String, args: Vec<String>, folders: Vec<String>, marks: Option<String>, history: Option<Vec<String>>, cols: u16, rows: u16, on_event: Channel<TerminalEvent>) -> Result<u32, String> {
   if !valid_id(&id) { return Err("invalid terminal id".into()); }
   // The window starts a terminal only when it believes none runs under this id (a first start, a restart, a start after the shell ended).
   // One that is still listed is therefore a leftover, such as a shell that hung while the computer slept: it is ended and replaced, so that a restart always works.
@@ -271,8 +273,10 @@ pub fn terminal_spawn(terminals: State<Terminals>, id: String, shell: String, ar
   let generation = NEXT_GENERATION.fetch_add(1, Ordering::Relaxed);
   let all = terminals.inner().0.clone();
   let own_id = id.clone();
+  // The id is made of plain characters (checked above), so it is safe in the name of a file. The window removes the file with the terminal (terminal-memory.ts).
+  let history = history.and_then(|known| Some(terminal_marks::OwnHistory { file: app.path().app_data_dir().ok()?.join("terminals").join(format!("arrows-{id}.txt")), known }));
   // Starting a shell takes a moment: the list of terminals is not locked meanwhile.
-  let (session, pid) = start_session(Launch { path: &shell, args: &args, folders: &folders, cols, rows, marks: marks.as_deref() }, move |event| { let _ = on_event.send(event); }, move || {
+  let (session, pid) = start_session(Launch { path: &shell, args: &args, folders: &folders, cols, rows, marks: marks.as_deref(), history }, move |event| { let _ = on_event.send(event); }, move || {
     // The shell is over: forgetting the session closes its pseudo terminal (unless a newer session already took the id).
     if let Ok(mut sessions) = all.lock() { if sessions.get(&own_id).map(|entry| entry.generation) == Some(generation) { sessions.remove(&own_id); } }
   })?;
@@ -396,7 +400,7 @@ mod tests {
     assert_eq!(found.map(|path| path.file_name().unwrap().to_owned()), Some(std::ffi::OsString::from(name)));
   }
 
-  fn launch<'a>(path: &'a str, args: &'a [String]) -> Launch<'a> { Launch { path, args, folders: &[], cols: 100, rows: 30, marks: None } }
+  fn launch<'a>(path: &'a str, args: &'a [String]) -> Launch<'a> { Launch { path, args, folders: &[], cols: 100, rows: 30, marks: None, history: None } }
 
   /// Every shell of this computer that can print marks says its folder, then the command it was told to run, then its folder again (it went to another one).
   #[test]

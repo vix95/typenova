@@ -75,16 +75,17 @@ function signatureOfActive(): string {
 }
 
 async function refresh(force: boolean): Promise<void> {
-  const mine = ++run;
   const next = signatureOfActive();
+  // Only a search that starts takes the place of the one before: a call that changes nothing must leave the one that is running its answer.
   if (!force && next === signature) return;
+  const mine = ++run;
   signature = next;
   if (!next) { last = null; render(null); return; }
   try {
     const result = await backlinksOfActive();
     if (mine === run) { last = result; render(result); }
   } catch (error) {
-    if (mine === run) { render(null); console.warn("Could not look for backlinks", error); }
+    if (mine === run) { signature = ""; render(null); console.warn("Could not look for backlinks", error); }
   }
 }
 

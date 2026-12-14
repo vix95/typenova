@@ -9,7 +9,7 @@ import { readPreferenceFlag, readPreferenceNumber, writePreferenceFlag } from ".
 import { appConfirm } from "../ui/dialogs";
 import { showToast } from "../ui/toast";
 import { listShells } from "./terminal-backend";
-import { addToHistory, forgetTerminal, recallTerminal, rememberSoon, rememberTerminals } from "./terminal-memory";
+import { addToHistory, commandsOf, forgetTerminal, recallTerminal, rememberSoon, rememberTerminals } from "./terminal-memory";
 import type { SavedTerminal } from "./terminal-memory-model";
 import {
   absoluteFolder, activeTerminalOfConfig, cleanName, commandHash, gridLayout, leaves, MAX_PANES, MAX_TERMINALS, moveId, newTerminalId, normalizeLayout, paneOf, placeBeside, swapLeaves, parseCustomProfiles, parseLayout, pickProfile, removeLeaf, replaceLeaf, splitLayout, stageOrder, startupCommands, terminalsOfConfig, uniqueName, untrustedCommands, withTerminals,
@@ -211,7 +211,7 @@ async function startShell(tab: TerminalTab, host: HTMLElement): Promise<void> {
   if (!profile) { tab.status = "failed"; notifyTerminals(); showToast(langText("Nie znaleziono żadnej powłoki.", "No shell was found.")); return; }
   const startup = tab.startupAllowed ? tab.setup.startup : "";
   const folders = [startup.trim() ? null : tab.folder, tab.root ? absoluteFolder(tab.root, tab.setup.cwd) : null, tab.root].filter((folder): folder is string => !!folder);
-  await tab.session.start({ shell: profile.path, args: profile.args, folders, startup, marks: rememberTerminals(), picture });
+  await tab.session.start({ shell: profile.path, args: profile.args, folders, startup, marks: rememberTerminals(), history: await commandsOf(tab.setup.id), picture });
 }
 
 export interface NewTerminal { name?: string; shell?: string; root?: string | null; cwd?: string; startup?: string; activate?: boolean; /** The folder to start in, when it is not the one of the setup (the folder the terminal it is made from is in). */ folder?: string | null }

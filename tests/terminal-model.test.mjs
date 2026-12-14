@@ -249,3 +249,11 @@ test("letters get smaller only when 80 columns do not fit, and never too small",
   assert.equal(m.fontSizeFor(100, 13, 0.55), m.MIN_FIT_FONT);
   assert.equal(m.fontSizeFor(100, 9, 0.55), 9, "smaller letters of the user's own choice stay");
 });
+
+test("the screen is told whether Windows breaks the lines itself", async () => {
+  const m = await model();
+  assert.ok(m.windowsBuildOf("10.0.0") < 21376, "Windows 10 draws the screen again by itself");
+  assert.ok(m.windowsBuildOf("15.0.0") >= 21376, "Windows 11 leaves it to the screen");
+  assert.equal(m.windowsBuildOf(undefined), null);
+  assert.equal(m.windowsBuildOf(""), null);
+});
