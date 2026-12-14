@@ -10,6 +10,8 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.186", date: "2026-12-14", pl: "Terminale na pełnym ekranie, do czterech obok siebie, i nic nie jest już ucinane.", en: "Terminals on the full screen, up to four side by side, and nothing is cut off." },
+  { version: "0.5.185", date: "2026-12-14", pl: "Mapa dokumentu pokazuje całość także w bardzo długich plikach.", en: "The map of the document shows all of it, also in very long files." },
   { version: "0.5.184", date: "2026-12-14", pl: "Świeższy wygląd, prawdziwie ciemny motyw, mapa dokumentu i ikony plików w drzewie.", en: "A fresher look, a really dark theme, a map of the document and icons in the file tree." },
   { version: "0.5.183", date: "2026-12-13", pl: "Start z najważniejszym na wierzchu, szukanie po znaczeniu i tablica zadań.", en: "A start page with what matters, search by meaning and a board of tasks." },
   { version: "0.5.182", date: "2026-12-13", pl: "Nowy interfejs: jeden pasek, trzy widoki, jedno szukanie i spokojny wygląd.", en: "A new interface: one bar, three views, one search and a calm look." },

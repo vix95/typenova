@@ -50,6 +50,7 @@
 .terminal-host[hidden] { display: none; }
 .terminal-host .xterm, .terminal-host .xterm-viewport { height: 100%; }
 .terminal-host .xterm-viewport { background: transparent !important; }
+.terminal-waiting { position: absolute; z-index: 1; top: 0; left: 0; margin: 0; padding: 0 12px 0 14px; background: var(--page); color: var(--soft); pointer-events: none; }
 .terminal-empty { display: flex; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--ui-muted); font-size: 13px; }
 .terminal-empty[hidden] { display: none; }
 .terminal-empty p { margin: 0; }
@@ -102,7 +103,8 @@
 .terminal-pane-close { display: inline-grid; flex: 0 0 auto; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: inherit; }
 .terminal-pane-close[hidden] { display: none; }
 .terminal-pane-close:hover { background: var(--ui-hover); color: var(--ui-text); }
-.terminal-pane-close .ui-icon { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.terminal-pane-enlarge .ui-icon { width: 13px; height: 13px; }
+.terminal-pane-close:not(.terminal-pane-enlarge) .ui-icon { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .terminal-pane-body { position: relative; flex: 1 1 auto; min-height: 0; }
 .terminal-pane-splitter { flex: 0 0 5px; cursor: col-resize; background: linear-gradient(var(--ui-border), var(--ui-border)) center / 1px 100% no-repeat; touch-action: none; }
 .terminal-pane-splitter:hover, .terminal-pane-splitter:focus-visible, .resizing-terminal-panes .terminal-pane-splitter { background: linear-gradient(var(--ui-accent), var(--ui-accent)) center / 2px 100% no-repeat; outline: none; }
@@ -110,10 +112,33 @@
 /* A tab whose terminal is shown beside the active one carries a quiet mark. */
 .terminal-tab.is-beside:not([aria-selected="true"]) { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ui-accent) 45%, transparent); }
 
-/* Full screen: the panel covers the whole window (the window's own status bar and panes lie under it). */
-.terminal-panel.is-fullscreen { position: fixed; z-index: 7000; flex: none; width: 100vw; margin: 0; border-radius: 0; }
-.terminal-fullscreen .terminal-resizer { display: none; }
-.terminal-panel.is-fullscreen .terminal-header { height: 40px; }
+/* Full screen: the panel covers all of the window but its bar. What lies under it is inert meanwhile (terminal-panel.ts), so that the keyboard does not get there.
+   The long selector is needed: the frame of high contrast (frame.css) names the panel in a list with an id and would put it back in its place. */
+:root body.terminal-fullscreen #terminalPanel.terminal-panel { position: fixed; z-index: 7000; inset: var(--tn-titlebar-height) 0 0; flex: none !important; width: auto; min-width: 0; height: auto; margin: 0; overflow: visible; border-radius: 0; background: var(--desk); }
+.terminal-fullscreen :is(.terminal-resizer, #terminalHide) { display: none; }
+.terminal-fullscreen .group-drop-overlay { z-index: 7001; }
+/* The button of the full screen says in words how to leave it. */
+#terminalFullscreen > span { display: none; }
+.terminal-fullscreen #terminalFullscreen { display: inline-flex; align-items: center; gap: 7px; width: auto; padding: 0 10px; background: var(--hover); color: var(--ink); }
+.terminal-fullscreen #terminalFullscreen > span { display: inline; }
+/* Each terminal is a page of its own on the desk, as the documents are; the one in use has a strong frame. */
+.terminal-fullscreen .terminal-body { padding: 0 8px 8px; overflow: visible; }
+.terminal-fullscreen .terminal-pane { overflow: hidden; border-radius: var(--page-radius); background: var(--page); box-shadow: 0 0 0 1px var(--line); }
+.terminal-fullscreen .is-split .terminal-pane.is-focused { box-shadow: 0 0 0 1px var(--soft); }
+:root[data-contrast="high"] .terminal-fullscreen .is-split .terminal-pane.is-focused { box-shadow: 0 0 0 3px var(--ink); }
+.terminal-fullscreen .terminal-actions { gap: 4px; }
+/* All of them are beside each other here: the mark would say nothing. */
+.terminal-fullscreen .terminal-tab.is-beside:not([aria-selected="true"]) { box-shadow: none; }
+.terminal-fullscreen .terminal-pane-bar { height: 34px; padding: 0 8px 0 16px; border-bottom: 0; font-size: 13px; }
+.terminal-fullscreen .terminal-pane-bar .terminal-pane-close { width: 24px; height: 24px; }
+.terminal-fullscreen .terminal-body:not(.is-split) .terminal-host { top: 10px; }
+.terminal-fullscreen .terminal-split-node[class] > .terminal-pane-splitter { flex-basis: 10px; }
+.terminal-fullscreen .terminal-split-node[class] > .terminal-pane-splitter:not(:hover, :focus-visible) { background: none; }
+@media (max-width: 720px) { .terminal-fullscreen #terminalFullscreen > span { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .terminal-fullscreen .terminal-body { animation: terminal-stage .16s ease-out; }
+  @keyframes terminal-stage { from { opacity: 0; } }
+}
 
 /* A split of the layout holds panes (or further splits) side by side or one above the other; splitters between the parts. */
 .terminal-split-node { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; }

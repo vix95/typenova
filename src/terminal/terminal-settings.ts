@@ -6,7 +6,7 @@ import { refreshCustomSelect } from "../ui/custom-select";
 import { showToast } from "../ui/toast";
 import { rememberTerminals, setRememberTerminals } from "./terminal-memory";
 import { joinArguments, parseCustomProfiles, splitArguments } from "./terminal-model";
-import { customShells, defaultShellId, onTerminalsChanged, saveCustomShells, saveTerminalsInProject, setDefaultShell, setSaveTerminalsInProject, setTerminalFontSize, shellProfiles, terminalFontSize } from "./terminal-store";
+import { customShells, defaultShellId, onTerminalsChanged, saveCustomShells, saveTerminalsInProject, setDefaultShell, setSaveTerminalsInProject, setTerminalFitsFont, setTerminalFontSize, shellProfiles, terminalFitsFont, terminalFontSize } from "./terminal-store";
 
 let shownShells = "";
 
@@ -69,6 +69,9 @@ export function setupTerminalSettings(): void {
   if (font.value !== String(terminalFontSize())) { const option = document.createElement("option"); option.value = String(terminalFontSize()); option.textContent = option.value; font.append(option); font.value = option.value; }
   font.addEventListener("change", () => setTerminalFontSize(Number(font.value)));
   $<HTMLSelectElement>("terminalDefaultShell").addEventListener("change", event => setDefaultShell((event.target as HTMLSelectElement).value));
+  const fit = $<HTMLInputElement>("terminalFitToggle");
+  fit.checked = terminalFitsFont();
+  fit.addEventListener("change", () => setTerminalFitsFont(fit.checked));
   const save = $<HTMLInputElement>("terminalSaveToggle");
   save.checked = saveTerminalsInProject();
   save.addEventListener("change", () => {

@@ -293,6 +293,33 @@ export function moveId(ids: readonly string[], id: string, slot: number): string
   return rest;
 }
 
+/** The terminals as a grid that fills the window: one alone, two or three side by side, four in two rows of two. */
+export function gridLayout(ids: readonly string[]): Layout | null {
+  const row = (part: readonly string[]): Layout => (part.length === 1 ? paneOf(part[0]) : { kind: "split", dir: "columns", children: part.map(paneOf) });
+  if (!ids.length) return null;
+  return ids.length < 4 ? row(ids) : { kind: "split", dir: "rows", children: [row(ids.slice(0, 2)), row(ids.slice(2, 4))] };
+}
+
+/** The terminals of the full screen in their order: those already there keep their places, the others fill the room that is left, and the active one is always among them. */
+export function stageOrder(order: readonly string[], ids: readonly string[], activeId: string | null): string[] {
+  const kept = [...new Set(order)].filter(id => ids.includes(id)).slice(0, MAX_PANES);
+  for (const id of ids) if (kept.length < MAX_PANES && !kept.includes(id)) kept.push(id);
+  if (activeId && ids.includes(activeId) && !kept.includes(activeId)) kept[kept.length - 1] = activeId;
+  return kept;
+}
+
+/** The columns a terminal should have: the width that programs write their tables for. */
+export const WANTED_COLUMNS = 80;
+/** The smallest letters a narrow terminal is given. */
+export const MIN_FIT_FONT = 10;
+
+/** The size of the letters for a screen of this width: the chosen one, or a smaller one when fewer than `WANTED_COLUMNS` would fit. `ratio` is the width of a letter of size 1. */
+export function fontSizeFor(width: number, chosen: number, ratio: number): number {
+  let size = chosen;
+  while (size > MIN_FIT_FONT && width / (size * ratio) < WANTED_COLUMNS) size--;
+  return size;
+}
+
 /** A family of shells whose commands read alike: what a code block is written for, and what a terminal runs. */
 export type ShellFamily = "posix" | "powershell" | "cmd";
 

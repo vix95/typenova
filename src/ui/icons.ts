@@ -61,6 +61,7 @@ export const ICONS = {
   splitRight: svg('<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M8 3v10"/>'),
   splitDown: svg('<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 8h12"/>'),
   unsplit: svg('<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 8h4"/>'),
+  grid: svg('<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M8 3v10M2 8h12"/>'),
   exitFullscreen: svg('<path d="M6 2.5v3.5H2.5M10 2.5v3.5h3.5M6 13.5V10H2.5M10 13.5V10h3.5"/>'),
   table: svg('<rect x="2" y="3" width="12" height="10" rx="2"/><path d="M2 7h12M2 10.5h12M6.5 3v10"/>'),
   chartBar: svg('<path d="M3 13V8M8 13V3M13 13V6"/>'),

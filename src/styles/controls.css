@@ -130,8 +130,9 @@ input.switch::after { display: none; }
 ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 5px; background: color-mix(in srgb, var(--soft) 45%, transparent) padding-box; }
 ::-webkit-scrollbar-thumb:hover { background-color: var(--soft); }
 
+/* No transition at all, not a very short one: even that shows the old value for a moment, and a script that measures right after a change (the letters of the terminal) would get it. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; scroll-behavior: auto !important; }
 }
 @media (forced-colors: active) {
   .mode-switch button[aria-pressed="true"], .side-row[aria-current], .tree-entry.active, .outline-item.active, .side-foot .side-row[aria-pressed="true"], .choice [aria-checked="true"] > .choice-text { background: Highlight; color: HighlightText; forced-color-adjust: none; }

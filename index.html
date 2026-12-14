@@ -259,6 +259,8 @@
     <button id="terminalNew" type="button" class="terminal-action"></button><button id="terminalNewMenu" type="button" class="terminal-action terminal-action-menu" aria-haspopup="menu"></button>
     <div class="terminal-actions">
       <button id="terminalHistory" type="button" class="terminal-word" aria-haspopup="dialog" data-pl="Historia" data-en="History">Historia</button>
+      <button id="terminalGrid" type="button" class="terminal-action" aria-pressed="false" hidden></button>
+      <button id="terminalFullscreen" type="button" class="terminal-action"><span data-pl="Zamknij pełny ekran" data-en="Close full screen">Zamknij pełny ekran</span></button>
       <button id="terminalMore" type="button" class="terminal-action" aria-haspopup="menu"></button>
       <button id="terminalHide" type="button" class="terminal-action"></button>
     </div>
@@ -435,6 +437,10 @@ flowchart TD
             <select id="terminalFontSize"><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20">20</option></select>
           </div>
           <div class="settings-option-grid">
+            <label class="setting-option check-row" for="terminalFitToggle">
+              <span class="setting-option-copy"><span class="setting-option-title" data-pl="Mniejsze pismo w wąskim terminalu" data-en="Smaller letters in a narrow terminal">Mniejsze pismo w wąskim terminalu</span><span class="setting-option-description" data-pl="Gdy w terminalu nie mieści się 80 znaków w wierszu, pismo zmniejsza się (najwyżej do 10), żeby tabele i listy były widoczne w całości." data-en="When 80 characters do not fit in a line, the letters get smaller (down to 10), so that tables and lists are shown whole.">Gdy w terminalu nie mieści się 80 znaków w wierszu, pismo zmniejsza się (najwyżej do 10), żeby tabele i listy były widoczne w całości.</span></span>
+              <input type="checkbox" id="terminalFitToggle">
+            </label>
             <label class="setting-option check-row" for="terminalSaveToggle">
               <span class="setting-option-copy"><span class="setting-option-title" data-pl="Zapisuj terminale w projekcie" data-en="Save terminals in the project">Zapisuj terminale w projekcie</span><span class="setting-option-description" data-pl="Nazwy, powłoki, foldery i polecenia startowe terminali trafiają do pliku typenova.config.json w folderze projektu i wracają po jego otwarciu. Polecenia startowe z cudzego projektu uruchamiają się dopiero po Twojej zgodzie." data-en="The names, shells, folders and startup commands of the terminals go to the typenova.config.json file in the project folder and come back when it is opened. Startup commands of someone else's project run only after you allow them.">Nazwy, powłoki, foldery i polecenia startowe terminali trafiają do pliku typenova.config.json w folderze projektu i wracają po jego otwarciu. Polecenia startowe z cudzego projektu uruchamiają się dopiero po Twojej zgodzie.</span></span>
               <input type="checkbox" id="terminalSaveToggle">

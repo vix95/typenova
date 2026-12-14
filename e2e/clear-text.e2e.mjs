@@ -44,6 +44,26 @@ test("the arrows, the header of code and the map of the document stand beside th
   } finally { await app.stop({ force: true }); }
 });
 
+test("the map of a huge document covers all of it, and the arrows have their signs in the middle", { skip, timeout: 120000 }, async () => {
+  const huge = Array.from({ length: 3600 }, (_, i) => `${i % 140 === 0 ? "#" : i % 20 === 0 ? "##" : "####"} Heading ${i}\n\n${i % 2 ? "```python\n" + "x = compute(1, 2, 3)\n".repeat(18) + "```" : "A sentence of this part of the notebook.\n\n".repeat(10)}\n`).join("\n");
+  const folder = writeFiles(workspace("huge-note"), { "huge.md": huge });
+  const app = await startApp({ projects: [folder] });
+  try {
+    await app.ready();
+    await app.send("Emulation.setDeviceMetricsOverride", { width: 1400, height: 800, deviceScaleFactor: 1, mobile: false });
+    await openNote(app, "huge.md", "Heading 0");
+    await app.evaluate(`document.getElementById('modeWrite').click()`);
+    const names = `[...document.querySelectorAll('#documentMargin .is-written')].map(n => ({ top: n.offsetTop, level: n.dataset.level }))`;
+    await app.waitFor(`${names}.some(n => n.top > document.getElementById('documentMargin').clientHeight * .9)`, { what: "names down to the end of the map", timeout: 60000 });
+    const tops = (await app.evaluate(names)).map(name => name.top).sort((a, b) => a - b), gaps = tops.slice(1).map((top, i) => top - tops[i]);
+    assert.ok(Math.min(...gaps) >= 14 && Math.max(...gaps) < 80, `the names stand apart and evenly (${gaps})`);
+    assert.equal((await app.evaluate(names)).filter(name => name.level === "1").length, 26, "every chapter has its name");
+    const off = await app.evaluate(`[...document.querySelectorAll('.cm-editor .scroll-arrow')].map(b => { const r = b.getBoundingClientRect(), s = b.firstElementChild.getBoundingClientRect(); return [(s.left + s.right - r.left - r.right) / 2, (s.top + s.bottom - r.top - r.bottom) / 2]; }).flat()`);
+    assert.ok(off.length === 4 && off.every(value => Math.abs(value) < 1), `the signs of the arrows are in the middle (${off})`);
+    assert.deepEqual(app.problems.filter(line => !ignorableProblem(line)), [], "nothing in the console");
+  } finally { await app.stop({ force: true }); }
+});
+
 test("a long folder name does not widen its column of the start page", { skip }, async () => {
   const deep = `${"a very long name of a folder ".repeat(3).trim()}/${"and one more in it ".repeat(3).trim()}`;
   const folder = writeFiles(workspace("long-folder"), { [`${deep}/note.md`]: "# Note\n" });

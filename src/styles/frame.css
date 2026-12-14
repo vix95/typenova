@@ -103,7 +103,7 @@ body.resizing-panels { cursor: col-resize; user-select: none; -webkit-user-selec
 .scroll-arrows { position: absolute; z-index: 5; right: -26px; bottom: 6px; display: grid; width: 26px; }
 #previewPane > .scroll-arrows { right: 0; }
 .scroll-arrows[hidden] { display: none; }
-.scroll-arrow { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; color: var(--soft); }
+.scroll-arrow { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 6px; color: var(--soft); }
 .scroll-arrow > .ui-icon { width: 14px; height: 14px; }
 .scroll-arrow:hover:not(:disabled) { color: var(--ink); }
 .scroll-arrow:focus-visible { outline-offset: -2px; }
@@ -113,13 +113,14 @@ body.resizing-panels { cursor: col-resize; user-select: none; -webkit-user-selec
 .margin-shape, .margin-marks { position: absolute; inset: 0; }
 .margin-shape { width: 100%; height: 100%; }
 .margin-shape[hidden] { display: none; }
-.margin-viewport { position: absolute; right: 0; width: 100%; background: color-mix(in srgb, var(--soft) 16%, transparent); }
+.margin-viewport { position: absolute; right: 0; width: 100%; min-height: 4px; background: color-mix(in srgb, var(--soft) 16%, transparent); }
 .margin-viewport[hidden] { display: none; }
 .is-wide:hover > .margin-viewport { background: color-mix(in srgb, var(--soft) 24%, transparent); }
 .margin-heading { position: absolute; right: 8px; width: 11px; height: 2px; border-radius: 1px; background: var(--soft); }
 .margin-heading[data-level="1"] { width: 14px; }
 .margin-heading.is-here { height: 3px; background: var(--ink); }
-.is-wide .margin-heading { right: auto; left: 10px; width: 22px; }
+/* A bookmark stands beside the names. */
+.document-margin.is-wide .margin-marks:has(> .margin-bookmark) > .margin-heading.is-written { right: 22px; }
 .is-wide .margin-heading.is-written { right: 10px; left: 6px; z-index: 1; width: auto; height: 15px; background: none; color: var(--soft); font-size: 11px; line-height: 15px; text-align: left; }
 .margin-heading > span { display: block; width: fit-content; max-width: 100%; box-sizing: border-box; padding: 0 4px; overflow: hidden; border-radius: 3px; text-overflow: ellipsis; white-space: nowrap; }
 .margin-heading[data-level="1"].is-written { color: var(--ink); font-weight: 600; }
