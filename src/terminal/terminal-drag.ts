@@ -1,7 +1,7 @@
 /** Dragging a terminal, as with documents: by its tab or by the bar of its screen, onto the side of a screen to split there, onto the middle of one to show it in its place, or along the tabs to move it. */
 import { dropZone, zoneRect, type Zone } from "../documents/group-model";
 import { langText } from "../i18n/language";
-import { dropTerminal, moveTerminalTab, tabById } from "./terminal-store";
+import { dropTerminal, moveTerminalTab, tabById, terminalState } from "./terminal-store";
 
 const START_DISTANCE = 6;
 
@@ -32,7 +32,7 @@ function targetAt(x: number, y: number): Target {
   const pane = under?.closest<HTMLElement>("#terminalBody .terminal-pane[data-id]");
   if (!pane || pane.dataset.id === drag?.id) return null;
   const box = pane.getBoundingClientRect();
-  return { kind: "pane", id: pane.dataset.id!, zone: dropZone(box.width, box.height, x - box.left, y - box.top) };
+  return { kind: "pane", id: pane.dataset.id!, zone: terminalState.stage ? "center" : dropZone(box.width, box.height, x - box.left, y - box.top) };
 }
 
 function paneBox(id: string): DOMRect | null { return document.querySelector<HTMLElement>(`#terminalBody .terminal-pane[data-id="${id}"]`)?.getBoundingClientRect() ?? null; }

@@ -40,3 +40,30 @@ export function headingsWithRoom(headings: readonly MarginHeading[], lineHeight:
   }
   return written;
 }
+
+/** Changed lines with their place on the map, in pixels. */
+export interface Span extends LineRange { top: number; bottom: number }
+
+/** Places that would fall on each other as one, in the order they come: a long document has thousands of them on a few hundred pixels. */
+export function joinSpans(spans: readonly Span[], gap: number): Span[] {
+  const joined: Span[] = [];
+  for (const span of spans) {
+    const last = joined[joined.length - 1];
+    if (last && span.top - last.bottom < gap) { last.bottom = Math.max(last.bottom, span.bottom); last.to = span.to; } else joined.push({ ...span });
+  }
+  return joined;
+}
+
+/** The last of the ordered `lines` that is not after `line`, or -1. */
+export function lastNotAfter(lines: readonly { line: number }[], line: number): number {
+  let low = 0, high = lines.length;
+  while (low < high) { const middle = (low + high) >>> 1; if (lines[middle].line <= line) low = middle + 1; else high = middle; }
+  return low - 1;
+}
+
+/** Whether a line is in one of the ordered ranges. */
+export function inRanges(ranges: readonly LineRange[], line: number): boolean {
+  let low = 0, high = ranges.length;
+  while (low < high) { const middle = (low + high) >>> 1; if (ranges[middle].from <= line) low = middle + 1; else high = middle; }
+  return low > 0 && line <= ranges[low - 1].to;
+}

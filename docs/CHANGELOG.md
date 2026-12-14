@@ -2,6 +2,27 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.186] - 2026-12-14
+
+### Added
+
+- **The terminals on the full screen** (the button in the header of the terminal, or F11 in it): one fills the window, two and three stand side by side, four in two rows of two. The button on the bar of a terminal, or a double click on the bar, shows only that one; the button with the grid brings the others back. The arrangement of the panel is kept for afterwards. A click on a document or a page leaves the full screen.
+- A shell that takes long to start says so instead of an empty screen.
+
+### Fixed
+
+- **The full screen of the terminal had no height**, so nothing but a strip was seen.
+- **A narrow terminal no longer loses a part of what programs print.** When 80 characters do not fit in a line, the letters get smaller (down to 10), so that a list of files keeps the column of the names. The terminal settings can turn this off.
+- A change of the size while a shell was starting did not reach it, and several at once could arrive in the wrong order; its lines were then broken for another width.
+- With the animations of the system switched off, letters were measured before a change of their size had taken effect, and lines were drawn too wide or too narrow.
+
+## [0.5.185] - 2026-12-14
+
+### Fixed
+
+- **The map of a long document shows all of it.** The names of the headings stand over its whole height, the chapters first; before, only the first 400 headings were taken, which in a huge file lay on each other at the top. A bar of the map is now the mean of the lines it stands for, code has its colour in huge files too, and typing in them does not wait for the map.
+- The signs of the scroll arrows are in the middle of their buttons, and a bookmark on the map no longer lies on a name.
+
 ## [0.5.184] - 2026-12-14
 
 ### Changed

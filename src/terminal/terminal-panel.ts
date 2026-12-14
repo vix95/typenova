@@ -4,6 +4,7 @@ import { documentState } from "../documents/document-state";
 import { langText } from "../i18n/language";
 import { view } from "../editor/editor-view";
 import { onProjectRootsChanged } from "../project/project-roots";
+import { onPageChanged, showPage, shownPage } from "../app/pages";
 import { onViewModeChanged } from "../app/view-mode";
 import { readPreferenceFlag, readPreferenceNumber, writePreferenceFlag } from "../settings/preferences";
 import { ICONS } from "../ui/icons";
@@ -18,7 +19,7 @@ import { paneBodyFor, renderPanes } from "./terminal-panes";
 import { setupTerminalSettings } from "./terminal-settings";
 import {
   activateTerminal, activeTab, closeTerminal, closeTerminals, createTerminal, defaultShellId, duplicateTerminal, loadShells, loadTerminalsOfRoots, onTerminalsChanged, refreshTerminalThemes, renameTerminal,
-  hideFromSplit, restartTerminal, setTerminalHostResolver, shellProfiles, splitTerminal, startTab, tabById, terminalState, unsplitTerminals, type TerminalTab,
+  hideFromSplit, restartTerminal, setStage, setTerminalHostResolver, shellProfiles, splitTerminal, startTab, tabById, terminalState, unsplitTerminals, type Stage, type TerminalTab,
 } from "./terminal-store";
 
 const OPEN_KEY = "typenova.terminal.open";
@@ -32,8 +33,8 @@ export const terminalPanelVisible = (): boolean => !panel().hidden;
 
 let height = readPreferenceNumber(HEIGHT_KEY, 230, MIN_HEIGHT, 4000);
 let maximized = readPreferenceFlag(MAXIMIZED_KEY, false);
-/** The panel fills the whole window (not remembered: the program always starts in the normal layout). */
-let fullscreen = false;
+/** The terminals fill the whole window (not remembered: the program always starts in the normal layout). */
+const onStage = (): boolean => terminalState.stage !== null;
 /** The tab being renamed in place. */
 let renaming: string | null = null;
 
@@ -66,6 +67,10 @@ function applyLabels(): void {
   byId("terminalTabs").setAttribute("aria-label", langText("Terminale", "Terminals"));
   labelButton("terminalNew", "plus", langText("Nowy terminal (Ctrl+Shift+`)", "New terminal (Ctrl+Shift+`)"));
   labelButton("terminalNewMenu", "chevronDown", langText("Wybierz powłokę nowego terminala", "Choose the shell of a new terminal"));
+  const grid = byId("terminalGrid"), all = terminalState.stage === "all";
+  grid.hidden = !onStage() || terminalState.tabs.length < 2;
+  labelButton("terminalGrid", "grid", all ? langText("Pokaż tylko aktywny terminal", "Show only the active terminal") : langText("Pokaż terminale obok siebie (najwyżej 4)", "Show the terminals side by side (at most 4)"), all);
+  labelButton("terminalFullscreen", onStage() ? "exitFullscreen" : "fullscreen", onStage() ? langText("Zamknij pełny ekran (F11)", "Close full screen (F11)") : langText("Terminale na pełnym ekranie (F11)", "Terminals on the full screen (F11)"));
   labelButton("terminalMore", "more", langText("Więcej: podział i układ terminala", "More: splitting and the layout of the terminal"));
   byId("terminalHistory").dataset.tooltip = langText("Historia poleceń", "Command history");
   labelButton("terminalHide", "close", langText("Ukryj panel terminala (terminale nadal działają)", "Hide the terminal panel (terminals keep running)"));
@@ -185,7 +190,7 @@ function render(): void {
   // The strip scrolls when the tabs do not fit (a narrow panel): the active one is kept in view.
   tabs.querySelector<HTMLElement>(".terminal-tab.is-active")?.scrollIntoView({ inline: "nearest", block: "nearest" });
   byId("terminalToggle").dataset.count = String(terminalState.tabs.length);
-  const rebuilt = renderPanes(byId("terminalBody"), byId("terminalEmpty"), { onFocus: id => { if (id !== terminalState.activeId) activateTerminal(id); }, onHide: hideFromSplit });
+  const rebuilt = renderPanes(byId("terminalBody"), byId("terminalEmpty"), { onFocus: id => { if (id !== terminalState.activeId) activateTerminal(id); }, onHide: hideFromSplit, onEnlarge: id => { activateTerminal(id); showOnStage("one"); } });
   const shown = new Set(terminalState.panes);
   for (const tab of terminalState.tabs) if (!shown.has(tab.setup.id)) tab.session.show(false);
   if (terminalPanelVisible()) {
@@ -260,8 +265,8 @@ function openMoreMenu(anchor: HTMLElement): void {
   ];
   if (terminalState.panes.length > 1) entries.push({ label: langText("Pokaż tylko aktywny terminal", "Show only the active terminal"), icon: "unsplit", run: () => unsplitTerminals() });
   entries.push({ label: side ? langText("Wróć do edytora", "Back to the editor") : langText("Terminal po lewej, podgląd po prawej", "Terminal on the left, preview on the right"), icon: "terminalSide", separator: true, run: toggleSideMode });
-  if (!fullscreen && !side) entries.push({ label: maximized ? langText("Zmniejsz panel", "Make the panel smaller") : langText("Powiększ panel", "Make the panel larger"), icon: maximized ? "chevronDown" : "chevronUp", run: toggleMaximized });
-  entries.push({ label: fullscreen ? langText("Wyjdź z pełnego ekranu", "Leave full screen") : langText("Na cały ekran", "Full screen"), icon: fullscreen ? "exitFullscreen" : "fullscreen", hint: "F11", run: toggleTerminalFullscreen });
+  if (!onStage() && !side) entries.push({ label: maximized ? langText("Zmniejsz panel", "Make the panel smaller") : langText("Powiększ panel", "Make the panel larger"), icon: maximized ? "chevronDown" : "chevronUp", run: toggleMaximized });
+  entries.push({ label: onStage() ? langText("Zamknij pełny ekran", "Close full screen") : langText("Pełny ekran", "Full screen"), icon: onStage() ? "exitFullscreen" : "fullscreen", hint: "F11", run: toggleTerminalFullscreen });
   openTerminalMenu(entries, anchor, langText("Podział i układ terminala", "Splitting and the layout of the terminal"));
 }
 
@@ -273,6 +278,7 @@ function toggleMaximized(): void {
 
 /** Terminal on the left and the preview on the right, or back to the editor. */
 export function toggleSideMode(): void {
+  leaveStage();
   setSideMode(!sideModeActive(), show => showTerminalPanel(show, { focus: false }));
   applyLabels();
 }
@@ -291,9 +297,9 @@ export function newTerminal(): void {
 /** Shows or hides the panel (the terminals keep running while it is hidden). Opening it with no terminals starts one. */
 export function showTerminalPanel(show: boolean, options: { createIfEmpty?: boolean; focus?: boolean } = {}): void {
   closeTerminalMenu();
+  if (!show) leaveStage();
   // Hiding the panel while the keyboard is in it gives the keyboard back to the editor.
   if (!show && panel().contains(document.activeElement)) view.focus();
-  if (!show && fullscreen) { fullscreen = false; panel().classList.remove("is-fullscreen"); document.body.classList.remove("terminal-fullscreen"); }
   // Hiding the panel ends the mode that put it beside the preview.
   if (!show && sideModeActive()) setSideMode(false, () => undefined);
   panel().hidden = !show;
@@ -307,20 +313,44 @@ export function showTerminalPanel(show: boolean, options: { createIfEmpty?: bool
   applyLabels();
 }
 
-/** Makes the panel fill the whole window, or brings it back. */
-export function toggleTerminalFullscreen(): void {
-  if (panel().hidden) showTerminalPanel(true);
-  fullscreen = !fullscreen;
-  panel().classList.toggle("is-fullscreen", fullscreen);
-  document.body.classList.toggle("terminal-fullscreen", fullscreen);
-  applyLabels();
-  window.setTimeout(() => { for (const id of terminalState.panes) tabById(id)?.session.fitNow(); focusActive(); }, 30);
+/** What was made inert because the terminals cover it. */
+let covered: HTMLElement[] = [];
+
+/** Keeps the keyboard out of what lies under the terminals: everything beside the panel and beside what holds it, but the bar of the window. */
+function coverRest(cover: boolean): void {
+  for (const element of covered) element.inert = false;
+  covered = [];
+  if (!cover) { if (shownPage()) byId("layout").inert = true; return; }
+  for (let node: HTMLElement = panel(); node.id !== "app" && node.parentElement; node = node.parentElement) {
+    for (const other of node.parentElement.children) if (other instanceof HTMLElement && other !== node && other.id !== "topbar" && !other.inert) { other.inert = true; covered.push(other); }
+  }
 }
+
+/** Puts the terminals on the full screen (all in a grid, or only the active one), or with null back in the panel. The look changes first, so that the screens measure the room they get. */
+function showOnStage(stage: Stage | null): void {
+  if (stage && panel().hidden) showTerminalPanel(true);
+  closeTerminalMenu();
+  // Beside the preview the panel is in the layout, which a page hides.
+  if (stage && sideModeActive()) showPage(null);
+  document.body.classList.toggle("terminal-fullscreen", stage !== null);
+  coverRest(stage !== null);
+  setStage(stage);
+  applyLabels();
+}
+
+/** The terminals over the whole window, side by side, or back in the panel. */
+export function toggleTerminalFullscreen(): void {
+  showOnStage(onStage() ? null : "all");
+  window.setTimeout(focusActive, 30);
+}
+
+/** Something else is to be seen now (a document, a page): the terminals go back to their panel. */
+function leaveStage(): void { if (onStage()) showOnStage(null); }
 
 export function splitActiveTerminal(orientation?: "columns" | "rows"): void { showTerminalPanel(true, { createIfEmpty: false, focus: false }); splitTerminal(undefined, orientation); }
 
 /** The shortcut for the panel hides it; from full screen it first returns to the normal size. */
-export const toggleTerminalPanel = (): void => { if (fullscreen) toggleTerminalFullscreen(); else showTerminalPanel(panel().hidden); };
+export const toggleTerminalPanel = (): void => { if (onStage()) toggleTerminalFullscreen(); else showTerminalPanel(panel().hidden); };
 
 export function renameActiveTerminal(): void {
   const tab = activeTab();
@@ -349,7 +379,11 @@ export function initTerminals(): void {
   byId("terminalHide").addEventListener("click", () => showTerminalPanel(false));
   byId("terminalHistory").addEventListener("click", showTerminalHistory);
   // A way of working with the document brings the editor back.
-  onViewModeChanged(() => { if (sideModeActive()) toggleSideMode(); });
+  onViewModeChanged(() => { leaveStage(); if (sideModeActive()) toggleSideMode(); });
+  onPageChanged(leaveStage);
+  document.addEventListener("typenova:document-shown", leaveStage);
+  byId("terminalGrid").addEventListener("click", () => { showOnStage(terminalState.stage === "all" ? "one" : "all"); focusActive(); });
+  byId("terminalFullscreen").addEventListener("click", toggleTerminalFullscreen);
   byId("terminalToggle").addEventListener("click", toggleTerminalPanel);
   byId("terminalEmptyNew").addEventListener("click", newTerminal);
   setupResizer();
@@ -357,9 +391,9 @@ export function initTerminals(): void {
   setupTerminalSettings();
   document.addEventListener("keydown", event => {
     const inPanel = !!(event.target as HTMLElement | null)?.closest?.("#terminalPanel");
-    if (event.key === "F11" && inPanel) { event.preventDefault(); toggleTerminalFullscreen(); return; }
+    if (event.key === "F11" && (inPanel || onStage())) { event.preventDefault(); event.stopPropagation(); toggleTerminalFullscreen(); return; }
     // Escape leaves full screen from the tabs and buttons; inside a screen it belongs to the shell.
-    if (event.key === "Escape" && fullscreen && inPanel && !(event.target as HTMLElement).closest(".terminal-pane-body")) { event.preventDefault(); toggleTerminalFullscreen(); return; }
+    if (event.key === "Escape" && onStage() && inPanel && !(event.target as HTMLElement).closest(".terminal-pane-body")) { event.preventDefault(); toggleTerminalFullscreen(); return; }
     if ((event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.code === "Digit5") { event.preventDefault(); event.stopPropagation(); splitActiveTerminal("columns"); return; }
     if ((event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey && event.code === "Digit6") { event.preventDefault(); event.stopPropagation(); splitActiveTerminal("rows"); return; }
     if (!(event.ctrlKey || event.metaKey) || event.altKey || (event.key !== "`" && event.code !== "Backquote")) return;

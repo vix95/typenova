@@ -12,12 +12,13 @@ import { listShells } from "./terminal-backend";
 import { addToHistory, forgetTerminal, recallTerminal, rememberSoon, rememberTerminals } from "./terminal-memory";
 import type { SavedTerminal } from "./terminal-memory-model";
 import {
-  absoluteFolder, activeTerminalOfConfig, cleanName, commandHash, leaves, MAX_PANES, MAX_TERMINALS, moveId, newTerminalId, normalizeLayout, paneOf, placeBeside, swapLeaves, parseCustomProfiles, parseLayout, pickProfile, removeLeaf, replaceLeaf, splitLayout, startupCommands, terminalsOfConfig, uniqueName, untrustedCommands, withTerminals,
+  absoluteFolder, activeTerminalOfConfig, cleanName, commandHash, gridLayout, leaves, MAX_PANES, MAX_TERMINALS, moveId, newTerminalId, normalizeLayout, paneOf, placeBeside, swapLeaves, parseCustomProfiles, parseLayout, pickProfile, removeLeaf, replaceLeaf, splitLayout, stageOrder, startupCommands, terminalsOfConfig, uniqueName, untrustedCommands, withTerminals,
   type DropSide, type Layout, type ShellProfile, type SplitDir, type TerminalSetup,
 } from "./terminal-model";
 import { TerminalSession } from "./terminal-session";
 
 const FONT_KEY = "typenova.terminal.fontSize";
+const FIT_KEY = "typenova.terminal.fitFont";
 const SAVE_KEY = "typenova.terminal.saveToProject";
 const DEFAULT_SHELL_KEY = "typenova.terminal.defaultShell";
 const CUSTOM_SHELLS_KEY = "typenova.terminal.customShells";
@@ -50,7 +51,9 @@ export interface TerminalTab {
   interrupted: string | null;
 }
 
-export const terminalState = { tabs: [] as TerminalTab[], activeId: null as string | null, /** What is on screen: one terminal, or splits of terminals (the active one is among them). */ layout: null as Layout | null, /** The terminals on screen, in reading order. */ panes: [] as string[], detected: [] as ShellProfile[], detectedDefault: null as string | null };
+export type Stage = "all" | "one";
+
+export const terminalState = { tabs: [] as TerminalTab[], activeId: null as string | null, /** What is on screen: one terminal, or splits of terminals (the active one is among them). */ layout: null as Layout | null, /** The terminals on screen, in reading order. */ panes: [] as string[], /** The terminals fill the window: all of them in a grid, or only the active one (null: they are in the panel). */ stage: null as Stage | null, detected: [] as ShellProfile[], detectedDefault: null as string | null };
 
 const listeners = new Set<() => void>();
 export function onTerminalsChanged(listener: () => void): void { listeners.add(listener); }
@@ -60,7 +63,13 @@ export function notifyTerminals(): void { for (const listener of listeners) list
 export const terminalFontSize = (): number => readPreferenceNumber(FONT_KEY, 13, 9, 28);
 export function setTerminalFontSize(size: number): void {
   try { localStorage.setItem(FONT_KEY, String(size)); } catch { /* storage unavailable */ }
-  for (const tab of terminalState.tabs) tab.session.setFontSize(terminalFontSize());
+  for (const tab of terminalState.tabs) tab.session.setFontSize(terminalFontSize(), terminalFitsFont());
+}
+/** Whether a narrow terminal gets smaller letters, so that what programs print fits in it. */
+export const terminalFitsFont = (): boolean => readPreferenceFlag(FIT_KEY, true);
+export function setTerminalFitsFont(enabled: boolean): void {
+  writePreferenceFlag(FIT_KEY, enabled);
+  for (const tab of terminalState.tabs) tab.session.setFontSize(terminalFontSize(), enabled);
 }
 export const saveTerminalsInProject = (): boolean => readPreferenceFlag(SAVE_KEY, true);
 export const setSaveTerminalsInProject = (enabled: boolean): void => { writePreferenceFlag(SAVE_KEY, enabled); persistSoon(); };
@@ -101,12 +110,38 @@ export function setTerminalHostResolver(resolver: (id: string) => HTMLElement | 
 
 /** Keeps the layout valid (existing terminals, the active one among them) and remembers it. */
 function syncLayout(): void {
+  if (terminalState.stage) { arrangeStage(); return; }
   terminalState.layout = normalizeLayout(terminalState.layout ?? readLayout(), terminalState.tabs.map(tab => tab.setup.id), terminalState.activeId);
   terminalState.panes = leaves(terminalState.layout);
   // Compared with what is stored, not with the layout before: a split made just before has already replaced it.
   try { const text = JSON.stringify(terminalState.layout); if (localStorage.getItem(LAYOUT_KEY) !== text) localStorage.setItem(LAYOUT_KEY, text); } catch { /* storage unavailable */ }
 }
 const readLayout = (): Layout | null => { try { return parseLayout(localStorage.getItem(LAYOUT_KEY)); } catch { return null; } };
+
+// ---- Full screen: an arrangement of its own, so that the one of the panel is there again afterwards ----
+let order: string[] = [];
+let panelLayout: Layout | null = null, panelActive: string | null = null;
+
+function arrangeStage(): void {
+  order = stageOrder(order, terminalState.tabs.map(tab => tab.setup.id), terminalState.activeId);
+  terminalState.layout = terminalState.stage === "one" && terminalState.activeId ? paneOf(terminalState.activeId) : gridLayout(order);
+  terminalState.panes = leaves(terminalState.layout);
+}
+
+/** Fills the window with the terminals (all in a grid, or only the active one), or with null puts them back in the panel as they were there. */
+export function setStage(stage: Stage | null): void {
+  if (stage === terminalState.stage) return;
+  if (!terminalState.stage) { panelLayout = terminalState.layout; panelActive = terminalState.activeId; order = [...terminalState.panes]; }
+  terminalState.stage = stage;
+  if (!stage) {
+    const active = terminalState.activeId;
+    // Another terminal was chosen meanwhile: it takes the place of the one that was in use in the panel.
+    terminalState.layout = panelLayout && panelActive && active && !leaves(panelLayout).includes(active) ? replaceLeaf(panelLayout, panelActive, active) : panelLayout;
+    panelLayout = null;
+  }
+  syncLayout();
+  notifyTerminals();
+}
 
 /** The project folder a new terminal starts in: the one of the document in use, else the first open one. */
 export function defaultTerminalRoot(): string | null {
@@ -117,7 +152,7 @@ export function defaultTerminalRoot(): string | null {
 function makeTab(setup: TerminalSetup, root: string | null, startupAllowed: boolean): TerminalTab {
   const tab: TerminalTab = {
     setup, root, status: "idle", exitCode: null, typed: false, startupAllowed, folder: null, recalled: false, starting: false, interrupted: null,
-    session: new TerminalSession(setup.id, terminalFontSize(), {
+    session: new TerminalSession(setup.id, terminalFontSize(), terminalFitsFont(), {
       onStatus: (status, code) => { tab.status = status; tab.exitCode = code; notifyTerminals(); },
       onInput: () => { tab.typed = true; },
       onRestartRequest: () => void startTab(tab),
@@ -211,7 +246,8 @@ export function activateTerminal(id: string): void {
   if (!tab) return;
   recentIds.splice(0, recentIds.length, id, ...recentIds.filter(other => other !== id));
   // A terminal that is not on screen takes the place of the one in focus.
-  if (!terminalState.panes.includes(id) && terminalState.layout && terminalState.activeId && terminalState.panes.includes(terminalState.activeId)) terminalState.layout = replaceLeaf(terminalState.layout, terminalState.activeId, id);
+  if (terminalState.stage) { if (!order.includes(id) && order.length >= MAX_PANES) order = order.map(other => (other === terminalState.activeId ? id : other)); }
+  else if (!terminalState.panes.includes(id) && terminalState.layout && terminalState.activeId && terminalState.panes.includes(terminalState.activeId)) terminalState.layout = replaceLeaf(terminalState.layout, terminalState.activeId, id);
   terminalState.activeId = id;
   syncLayout();
   if (tab.root) lastActiveByRoot.set(tab.root, id);
@@ -221,11 +257,14 @@ export function activateTerminal(id: string): void {
 
 /** Shows a terminal next to the one in focus (side by side, or below it) and focuses it. Without an id a new terminal is opened, started like the active one. */
 export function splitTerminal(id?: string, dir: SplitDir = "columns"): void {
-  if (terminalState.panes.length >= MAX_PANES && !(id && terminalState.panes.includes(id))) { showToast(langText(`Na ekranie może być najwyżej ${MAX_PANES} terminale naraz.`, `At most ${MAX_PANES} terminals can be on screen at once.`)); return; }
+  const shown = terminalState.stage ? order : terminalState.panes;
+  if (shown.length >= MAX_PANES && !(id && shown.includes(id))) { showToast(langText(`Na ekranie może być najwyżej ${MAX_PANES} terminale naraz.`, `At most ${MAX_PANES} terminals can be on screen at once.`)); return; }
   const source = activeTab();
   const tab = id ? tabById(id) : createTerminal({ shell: source?.setup.shell, root: source ? source.root : undefined, cwd: source?.setup.cwd, folder: source?.folder, activate: false });
   if (!tab) return;
-  if (!terminalState.panes.includes(tab.setup.id)) {
+  // The full screen has a grid of its own: the terminal joins it.
+  if (terminalState.stage) terminalState.stage = "all";
+  else if (!terminalState.panes.includes(tab.setup.id)) {
     const focused = terminalState.activeId && terminalState.panes.includes(terminalState.activeId) ? terminalState.activeId : null;
     terminalState.layout = focused && terminalState.layout ? splitLayout(terminalState.layout, focused, tab.setup.id, dir) : paneOf(tab.setup.id);
     terminalState.panes = leaves(terminalState.layout);
@@ -240,6 +279,8 @@ export function splitTerminal(id?: string, dir: SplitDir = "columns"): void {
 export function dropTerminal(movedId: string, targetId: string, zone: "center" | DropSide): void {
   if (movedId === targetId || !tabById(movedId) || !tabById(targetId) || !terminalState.layout) return;
   const shown = terminalState.panes.includes(movedId);
+  // In the grid of the full screen a terminal only changes places.
+  if (terminalState.stage) { order = order.map(id => (id === targetId ? movedId : id === movedId ? targetId : id)); activateTerminal(movedId); return; }
   if (zone === "center") terminalState.layout = shown ? swapLeaves(terminalState.layout, movedId, targetId) : replaceLeaf(terminalState.layout, targetId, movedId);
   else {
     if (!shown && terminalState.panes.length >= MAX_PANES) { showToast(langText(`Na ekranie może być najwyżej ${MAX_PANES} terminale naraz.`, `At most ${MAX_PANES} terminals can be on screen at once.`)); return; }
@@ -260,6 +301,7 @@ export function moveTerminalTab(id: string, slot: number): void {
 
 /** Shows only the terminal in focus again (the others stay open, in the tabs). */
 export function unsplitTerminals(): void {
+  if (terminalState.stage) { setStage("one"); return; }
   terminalState.layout = terminalState.activeId ? paneOf(terminalState.activeId) : null;
   syncLayout();
   notifyTerminals();
@@ -268,7 +310,7 @@ export function unsplitTerminals(): void {
 /** Takes a terminal off the screen without closing it; the focus goes to a neighbour. */
 export function hideFromSplit(id: string): void {
   const at = terminalState.panes.indexOf(id);
-  if (at < 0 || terminalState.panes.length < 2) return;
+  if (terminalState.stage || at < 0 || terminalState.panes.length < 2) return;
   terminalState.layout = removeLeaf(terminalState.layout, id);
   terminalState.panes = leaves(terminalState.layout);
   if (terminalState.activeId === id) terminalState.activeId = terminalState.panes[Math.min(at, terminalState.panes.length - 1)];

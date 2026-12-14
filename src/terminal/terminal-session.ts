@@ -6,6 +6,7 @@ import "@xterm/xterm/css/xterm.css";
 import { langText } from "../i18n/language";
 import { bytesOfBase64, killTerminal, resizeTerminal, spawnTerminal, writeTerminal, type TerminalEvent } from "./terminal-backend";
 import { isScreenAnswer, KEPT_LINES, parseMark, typedText } from "./terminal-memory-model";
+import { fontSizeFor } from "./terminal-model";
 import { terminalTheme } from "./terminal-theme";
 
 export interface SessionHooks {
@@ -37,6 +38,24 @@ const MARK_CODE = 6973;
 
 const FONT_FAMILY = 'Consolas, "Cascadia Mono", "Cascadia Code", "SF Mono", Menlo, "DejaVu Sans Mono", monospace';
 
+/** The room of the scroll bar at the right of the text (the one the fit addon counts with). */
+const SCROLLBAR_WIDTH = 14;
+/** While a box is being dragged, the shell is told a new size this often: every one makes it draw its screen again. */
+const FIT_EVERY_MS = 80;
+
+/** A shell that has shown nothing for this long is said to be starting (an empty screen looks like a fault). */
+const WAIT_NOTE_MS = 500;
+
+let letterRatio = 0;
+/** The width of a letter of size 1 (all letters of the font are as wide). */
+function letterWidth(): number {
+  if (letterRatio) return letterRatio;
+  const probe = document.createElement("canvas").getContext("2d");
+  if (!probe) return 0.55;
+  probe.font = `100px ${FONT_FAMILY}`;
+  return letterRatio = probe.measureText("W").width / 100 || 0.55;
+}
+
 /** Pending paste of text read from the clipboard (xterm turns it into a bracketed paste when the shell asks for that). */
 function pasteFromClipboard(term: Terminal): void {
   void navigator.clipboard?.readText().then(text => { if (text) term.paste(text); }).catch(() => undefined);
@@ -51,7 +70,13 @@ export class TerminalSession {
   private alive = false;
   private disposed = false;
   private observer: ResizeObserver | null = null;
-  private resizeFrame = 0;
+  private fitTimer = 0;
+  /** Says that the shell is starting, until it has shown something. */
+  private readonly waiting = document.createElement("p");
+  private waitTimer = 0;
+  /** The size the shell knows (null while it has none: it is being started, or is over). */
+  private told: { cols: number; rows: number } | null = null;
+  private telling = false;
   /** Counts starts, so that the output of an earlier shell is never written into a later one. */
   private run = 0;
   lastOutputAt = 0;
@@ -72,8 +97,12 @@ export class TerminalSession {
   /** Where the line being typed begins: the place of the cursor when its first key was pressed. */
   private lineStart: { row: IMarker; column: number } | null = null;
 
-  constructor(readonly id: string, fontSize: number, private readonly hooks: SessionHooks) {
+  constructor(readonly id: string, private fontSize: number, private fitsFont: boolean, private readonly hooks: SessionHooks) {
     this.element.className = "terminal-host";
+    this.waiting.className = "terminal-waiting";
+    this.waiting.hidden = true;
+    this.waiting.setAttribute("role", "status");
+    this.element.append(this.waiting);
     this.term = new Terminal({
       fontFamily: FONT_FAMILY, fontSize, cursorBlink: true, scrollback: 5000, theme: terminalTheme(),
       allowProposedApi: false, macOptionIsMeta: true, windowsPty: navigator.userAgent.includes("Windows") ? { backend: "conpty" } : undefined,
@@ -83,7 +112,22 @@ export class TerminalSession {
     this.term.parser.registerOscHandler(MARK_CODE, data => { this.handleMark(data); return true; });
     this.term.attachCustomKeyEventHandler(event => this.handleKey(event));
     this.term.onData(data => this.handleInput(data));
-    this.term.onResize(({ cols, rows }) => { if (this.alive) void resizeTerminal(this.id, cols, rows).catch(() => undefined); });
+    this.term.onResize(() => void this.tellSize());
+  }
+
+  /**
+   * Tells the shell the size of the screen, one message after the other until it knows the last one: messages sent at the same time could arrive in another order,
+   * and a size that changed while the shell was starting would be lost. A shell with a wrong size cuts or breaks its lines in the wrong place.
+   */
+  private async tellSize(): Promise<void> {
+    if (this.telling) return;
+    this.telling = true;
+    while (this.alive && this.told && (this.told.cols !== this.term.cols || this.told.rows !== this.term.rows)) {
+      const { cols, rows } = this.term;
+      this.told = { cols, rows };
+      await resizeTerminal(this.id, cols, rows).catch(() => undefined);
+    }
+    this.telling = false;
   }
 
   get isAlive(): boolean { return this.alive; }
@@ -217,13 +261,15 @@ export class TerminalSession {
   }
 
   private scheduleFit(): void {
-    if (this.resizeFrame) return;
-    this.resizeFrame = requestAnimationFrame(() => { this.resizeFrame = 0; this.fitNow(); });
+    if (this.fitTimer) return;
+    this.fitTimer = window.setTimeout(() => { this.fitTimer = 0; this.fitNow(); }, FIT_EVERY_MS);
   }
 
   /** Fits the screen to its box (nothing happens while the box is hidden). */
   fitNow(): void {
     if (!this.opened || this.element.offsetWidth < 20 || this.element.offsetHeight < 20) return;
+    const size = this.fitsFont ? fontSizeFor(this.element.clientWidth - SCROLLBAR_WIDTH, this.fontSize, letterWidth()) : this.fontSize;
+    if (this.term.options.fontSize !== size) this.term.options.fontSize = size;
     try { this.fit.fit(); } catch { /* not measurable yet */ }
   }
 
@@ -233,9 +279,34 @@ export class TerminalSession {
   pasteClipboard(): void { pasteFromClipboard(this.term); }
   selectAll(): void { this.term.selectAll(); }
   show(visible: boolean): void { this.element.hidden = !visible; if (visible) { this.scheduleFit(); } }
-  setFontSize(size: number): void { this.term.options.fontSize = size; this.scheduleFit(); }
+  setFontSize(size: number, fits: boolean): void { this.fontSize = size; this.fitsFont = fits; this.scheduleFit(); }
   refreshTheme(): void { this.term.options.theme = terminalTheme(); }
   clear(): void { this.term.clear(); this.hooks.onChange(); }
+
+  private get isBlank(): boolean {
+    const buffer = this.term.buffer.active;
+    for (let row = 0; row < buffer.length; row++) if (buffer.getLine(row)?.translateToString(true)) return false;
+    return true;
+  }
+
+  private showWaiting(): void {
+    this.waitTimer = window.setTimeout(() => {
+      if (!this.alive || !this.isBlank) { this.waitTimer = 0; return; }
+      this.waiting.textContent = langText("Uruchamianie powłoki…", "Starting the shell…");
+      this.waiting.hidden = false;
+    }, WAIT_NOTE_MS);
+  }
+
+  private hideWaiting(): void {
+    window.clearTimeout(this.waitTimer);
+    this.waitTimer = 0;
+    this.waiting.hidden = true;
+  }
+
+  private readonly drawn = (): void => {
+    if (this.waitTimer && !this.isBlank) this.hideWaiting();
+    this.hooks.onChange();
+  };
 
   private note(text: string): void { this.term.write(`\r\n\x1b[2m${text}\x1b[0m\r\n`); }
 
@@ -245,6 +316,7 @@ export class TerminalSession {
     this.fitNow();
     const run = ++this.run;
     this.alive = true;
+    this.told = null;
     this.key = options.marks ? newKey() : "";
     this.tellsCommands = false;
     this.prompts = 0;
@@ -252,22 +324,28 @@ export class TerminalSession {
     this.running = null;
     this.lineStart = null;
     if (options.picture?.screen) { this.term.write(options.picture.screen); this.note(options.picture.note); }
+    this.hideWaiting();
+    this.showWaiting();
+    const { cols, rows } = this.term;
     try {
-      await spawnTerminal({ id: this.id, shell: options.shell, args: options.args, folders: options.folders, marks: this.key || null, cols: this.term.cols, rows: this.term.rows }, event => { if (run === this.run) this.handleEvent(event); });
+      await spawnTerminal({ id: this.id, shell: options.shell, args: options.args, folders: options.folders, marks: this.key || null, cols, rows }, event => { if (run === this.run) this.handleEvent(event); });
     } catch (error) {
       this.alive = false;
+      this.hideWaiting();
       this.note(`${langText("Nie można uruchomić powłoki", "Could not start the shell")}: ${String(error)}`);
       this.hooks.onStatus("failed", null);
       return;
     }
+    if (run === this.run) { this.told = { cols, rows }; void this.tellSize(); }
     this.hooks.onStatus("running", null);
     // Typed in at once: the shell reads it when it is ready.
     if (options.startup.trim()) window.setTimeout(() => { if (run === this.run && this.alive) void this.runCommand(options.startup.trim()).catch(() => undefined); }, 200);
   }
 
   private handleEvent(event: TerminalEvent): void {
-    if (event.kind === "data") { this.lastOutputAt = Date.now(); this.term.write(bytesOfBase64(event.data), this.hooks.onChange); return; }
+    if (event.kind === "data") { this.lastOutputAt = Date.now(); this.term.write(bytesOfBase64(event.data), this.drawn); return; }
     this.alive = false;
+    this.hideWaiting();
     this.running = null;
     this.note(event.code === null || event.code === 0
       ? langText("Proces zakończony. Naciśnij Enter, aby uruchomić powłokę ponownie.", "The process ended. Press Enter to start the shell again.")
@@ -280,6 +358,7 @@ export class TerminalSession {
     this.run++;
     if (!this.alive) return;
     this.alive = false;
+    this.hideWaiting();
     await killTerminal(this.id).catch(() => undefined);
     // The end of the shell is not reported after this (its exit belongs to the run that was just left), so it is told here.
     if (!this.disposed) { this.note(langText("Proces zatrzymany. Naciśnij Enter, aby uruchomić powłokę ponownie.", "The process was stopped. Press Enter to start the shell again.")); this.hooks.onStatus("exited", null); }
@@ -288,7 +367,7 @@ export class TerminalSession {
   async dispose(): Promise<void> {
     this.disposed = true;
     await this.stop();
-    if (this.resizeFrame) cancelAnimationFrame(this.resizeFrame);
+    window.clearTimeout(this.fitTimer);
     this.observer?.disconnect();
     this.term.dispose();
     this.element.remove();

@@ -222,3 +222,30 @@ test("the text typed for a code block is cleaned up and ends each line with Ente
   assert.equal(m.commandText("a\r\nb"), "a" + CR + "b");
   assert.equal(m.commandText("   \n\n"), "");
 });
+
+test("the full screen shows one terminal alone, two or three side by side and four in two rows of two", async () => {
+  const m = await model();
+  const P = id => ({ kind: "pane", id }), S = (dir, ...children) => ({ kind: "split", dir, children });
+  assert.equal(m.gridLayout([]), null);
+  assert.deepEqual(m.gridLayout(["a"]), P("a"));
+  assert.deepEqual(m.gridLayout(["a", "b"]), S("columns", P("a"), P("b")));
+  assert.deepEqual(m.gridLayout(["a", "b", "c"]), S("columns", P("a"), P("b"), P("c")));
+  assert.deepEqual(m.gridLayout(["a", "b", "c", "d"]), S("rows", S("columns", P("a"), P("b")), S("columns", P("c"), P("d"))));
+});
+
+test("the terminals of the full screen keep their places, fill the room and always include the active one", async () => {
+  const m = await model();
+  assert.deepEqual(m.stageOrder([], ["a", "b", "c"], "c"), ["a", "b", "c"]);
+  assert.deepEqual(m.stageOrder(["c", "a"], ["a", "b", "c"], "a"), ["c", "a", "b"], "those shown keep their order");
+  assert.deepEqual(m.stageOrder(["c", "gone", "a"], ["a", "c"], "a"), ["c", "a"]);
+  assert.deepEqual(m.stageOrder(["a", "b", "c", "d"], ["a", "b", "c", "d", "e"], "e"), ["a", "b", "c", "e"], "at most four");
+  assert.deepEqual(m.stageOrder(["a"], [], null), []);
+});
+
+test("letters get smaller only when 80 columns do not fit, and never too small", async () => {
+  const m = await model();
+  assert.equal(m.fontSizeFor(900, 13, 0.55), 13);
+  assert.equal(m.fontSizeFor(500, 13, 0.55), 11);
+  assert.equal(m.fontSizeFor(100, 13, 0.55), m.MIN_FIT_FONT);
+  assert.equal(m.fontSizeFor(100, 9, 0.55), 9, "smaller letters of the user's own choice stay");
+});

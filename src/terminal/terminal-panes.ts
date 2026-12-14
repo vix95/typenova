@@ -9,6 +9,8 @@ export interface PaneCallbacks {
   onFocus: (id: string) => void;
   /** The user took a terminal off the screen (it stays open). */
   onHide: (id: string) => void;
+  /** The user wants to see only this terminal, on the full screen. */
+  onEnlarge: (id: string) => void;
 }
 
 const wrappers = new Map<string, HTMLElement>();
@@ -67,11 +69,16 @@ function buildPane(tab: TerminalTab, callbacks: PaneCallbacks): HTMLElement {
   bar.className = "terminal-pane-bar";
   const dot = document.createElement("span"); dot.className = "terminal-status"; dot.setAttribute("aria-hidden", "true");
   const name = document.createElement("span"); name.className = "terminal-pane-name";
+  const enlarge = document.createElement("button");
+  enlarge.type = "button"; enlarge.className = "terminal-pane-close terminal-pane-enlarge";
+  enlarge.insertAdjacentHTML("afterbegin", ICONS.fullscreen);
+  enlarge.addEventListener("click", () => callbacks.onEnlarge(tab.setup.id));
+  bar.addEventListener("dblclick", event => { if (!(event.target as HTMLElement).closest("button")) callbacks.onEnlarge(tab.setup.id); });
   const hide = document.createElement("button");
-  hide.type = "button"; hide.className = "terminal-pane-close";
+  hide.type = "button"; hide.className = "terminal-pane-close terminal-pane-hide";
   hide.insertAdjacentHTML("afterbegin", ICONS.close);
   hide.addEventListener("click", () => callbacks.onHide(tab.setup.id));
-  bar.append(dot, name, hide);
+  bar.append(dot, name, enlarge, hide);
   const body = document.createElement("div");
   body.className = "terminal-pane-body";
   pane.append(bar, buildResumeBar(tab.setup.id), body);
@@ -93,10 +100,15 @@ function refreshBars(): void {
     const name = pane.querySelector<HTMLElement>(".terminal-pane-name");
     if (name) name.textContent = tab.setup.name;
     refreshResumeBar(pane, tab);
-    const hide = pane.querySelector<HTMLButtonElement>(".terminal-pane-bar .terminal-pane-close");
+    const enlarge = pane.querySelector<HTMLButtonElement>(".terminal-pane-enlarge");
+    if (enlarge) {
+      const label = langText(`Pokaż tylko „${tab.setup.name}” na pełnym ekranie`, `Show only “${tab.setup.name}” on the full screen`);
+      enlarge.dataset.tooltip = label; enlarge.setAttribute("aria-label", label);
+    }
+    const hide = pane.querySelector<HTMLButtonElement>(".terminal-pane-hide");
     if (hide) {
       const label = langText(`Ukryj „${tab.setup.name}” z widoku podzielonego (terminal nadal działa)`, `Hide “${tab.setup.name}” from the split view (the terminal keeps running)`);
-      hide.dataset.tooltip = label; hide.setAttribute("aria-label", label); hide.hidden = !split;
+      hide.dataset.tooltip = label; hide.setAttribute("aria-label", label); hide.hidden = !split || terminalState.stage !== null;
     }
   }
 }

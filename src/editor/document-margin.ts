@@ -8,21 +8,25 @@ import { navigateToHeadingLine, outlineHeadings } from "../outline/outline";
 import { readPreferenceFlag, writePreferenceFlag } from "../settings/preferences";
 import { ICONS } from "../ui/icons";
 import { closePopMenus } from "../ui/pop-menu";
-import { groupLines, headingsWithRoom, notesOfSections } from "./document-margin-model";
+import { groupLines, headingsWithRoom, inRanges, joinSpans, lastNotAfter, notesOfSections, type LineRange } from "./document-margin-model";
 import { view } from "./editor-view";
 
 /** The setting kept the name it had when this was a small picture of the text. */
 const KEY = "typenova.minimap";
-const MIN_PAGE_WIDTH = 320, MAX_LINES = 400, DRAG_PX = 4;
+const MIN_PAGE_WIDTH = 320, DRAG_PX = 4;
+/** In a document longer than this the map waits for a pause in the typing. */
+const LONG_FROM = 20_000, LONG_PAUSE_MS = 250;
 /** A pane this wide has room for the map with names beside the text. */
-const WIDE_FROM = 820, NAME_HEIGHT = 15;
+const WIDE_FROM = 820, NAME_HEIGHT = 15, MARK_ROOM = 5;
 /** The shape of the text: a thin bar for every so many pixels, as long as the line there. */
 const SHAPE_STEP = 3, SHAPE_LETTERS = 90, SHAPE_EDGE = 10;
+/** In a long document a bar stands for hundreds of lines: it shows the mean of some of them, not one line picked by chance. */
+const SHAPE_SAMPLES = 12;
 
 let shown = readPreferenceFlag(KEY, true);
 let host: HTMLElement | null = null;
 let strip: HTMLButtonElement, shape: HTMLCanvasElement, marks: HTMLElement, viewport: HTMLElement, list: HTMLElement;
-let frame = 0;
+let frame = 0, pause = 0;
 /** The heading drawn as the current one. */
 let drawnHeading = -1;
 
@@ -45,7 +49,9 @@ export function updateMargin(): void {
   if (!strip) return;
   strip.hidden = !shown || !host || host.clientWidth < MIN_PAGE_WIDTH || view.state.doc.lines < 2;
   strip.classList.toggle("is-wide", !!host && host.clientWidth >= WIDE_FROM);
-  if (!frame) frame = requestAnimationFrame(() => { frame = 0; draw(); });
+  window.clearTimeout(pause);
+  if (view.state.doc.lines > LONG_FROM) pause = window.setTimeout(draw, LONG_PAUSE_MS);
+  else if (!frame) frame = requestAnimationFrame(() => { frame = 0; draw(); });
 }
 
 /** Where a line stands in the whole text, 0 (its beginning) to 1 (its end). */
@@ -67,8 +73,7 @@ function line(className: string, from: number, to?: number): HTMLElement {
 
 /** The heading the caret is under. */
 function currentHeading(): number {
-  const at = view.state.doc.lineAt(view.state.selection.main.head).number;
-  return outlineHeadings.reduce((found, heading, index) => (heading.line <= at ? index : found), -1);
+  return lastNotAfter(outlineHeadings, view.state.doc.lineAt(view.state.selection.main.head).number);
 }
 
 const isWide = (): boolean => strip.classList.contains("is-wide");
@@ -85,32 +90,43 @@ function drawShape(): void {
   const text = styles.getPropertyValue("--margin-text").trim(), code = styles.getPropertyValue("--margin-code").trim();
   const fences = codeLines();
   for (let top = 0; top < height; top += SHAPE_STEP) {
-    const at = top / height * whole;
-    if (at > view.contentHeight) break;
-    const block = view.lineBlockAtHeight(at), line = doc.lineAt(block.from), letters = line.text.trim().length;
-    if (!letters) continue;
-    const indent = Math.min(24, (line.text.length - line.text.trimStart().length) * 2), room = width - 2 * SHAPE_EDGE - indent;
-    // A wrapped paragraph is several rows on the page: all but the last one are full.
-    const rows = Math.max(1, Math.round(letters / SHAPE_LETTERS + .49)), row = Math.min(rows - 1, Math.floor((at - block.top) / Math.max(1, block.height) * rows));
-    const full = row < rows - 1 ? 1 : (letters - row * SHAPE_LETTERS) / SHAPE_LETTERS;
-    context.fillStyle = fences.some(range => line.number >= range.from && line.number <= range.to) ? code : text;
-    context.fillRect(SHAPE_EDGE + indent, top, Math.max(4, room * Math.max(.08, Math.min(1, full))), 1);
+    let length = 0, indent = Infinity, inCode = 0, filled = 0;
+    for (let sample = 0; sample < SHAPE_SAMPLES; sample++) {
+      const at = (top + sample / SHAPE_SAMPLES * SHAPE_STEP) / height * whole;
+      if (at > view.contentHeight) break;
+      const block = view.lineBlockAtHeight(at), line = doc.lineAt(block.from), letters = line.text.trim().length;
+      if (!letters) continue;
+      // A wrapped paragraph is several rows on the page: all but the last one are full.
+      const rows = Math.ceil(letters / SHAPE_LETTERS), row = Math.min(rows - 1, Math.floor((at - block.top) / Math.max(1, block.height) * rows));
+      length += row < rows - 1 ? 1 : (letters - row * SHAPE_LETTERS) / SHAPE_LETTERS;
+      indent = Math.min(indent, 24, (line.text.length - line.text.trimStart().length) * 2);
+      filled++;
+      if (inRanges(fences, line.number)) inCode++;
+    }
+    if (!filled) continue;
+    context.fillStyle = inCode * 2 > filled ? code : text;
+    context.fillRect(SHAPE_EDGE + indent, top, Math.max(4, (width - 2 * SHAPE_EDGE - indent) * length / SHAPE_SAMPLES), 1);
   }
   // The names stand on clear ground.
   for (const name of marks.querySelectorAll<HTMLElement>(".is-written")) context.clearRect(0, name.offsetTop, width, NAME_HEIGHT);
 }
 
-/** The lines of the code blocks. */
-function codeLines(): { from: number; to: number }[] {
-  const doc = view.state.doc, found: { from: number; to: number }[] = [];
-  if (doc.lines > 20_000) return found;
-  let open = 0, mark = "";
-  for (let number = 1; number <= doc.lines; number++) {
-    const fence = /^\s{0,3}(`{3,}|~{3,})/.exec(doc.line(number).text);
+let codeOf: { doc: unknown; ranges: LineRange[] } = { doc: null, ranges: [] };
+
+/** The lines of the code blocks, read once for a text. */
+function codeLines(): LineRange[] {
+  const { doc } = view.state;
+  if (codeOf.doc === doc) return codeOf.ranges;
+  const ranges: LineRange[] = [];
+  let open = 0, mark = "", number = 0;
+  for (const text of doc.iterLines()) {
+    number++;
+    const fence = /^\s{0,3}(`{3,}|~{3,})/.exec(text)?.[1];
     if (!fence) continue;
-    if (!open) { open = number; mark = fence[1]; } else if (fence[1][0] === mark[0] && fence[1].length >= mark.length) { found.push({ from: open, to: number }); open = 0; }
+    if (!open) { open = number; mark = fence; } else if (fence[0] === mark[0] && fence.length >= mark.length) { ranges.push({ from: open, to: number }); open = 0; }
   }
-  return found;
+  codeOf = { doc, ranges };
+  return ranges;
 }
 
 /** A place that can be pressed: it knows its line and tells its name. */
@@ -120,21 +136,28 @@ function place(node: HTMLElement, at: number, name: string): HTMLElement {
   return node;
 }
 
+/** The map has the names that fit; the thin strip has a mark for the headings that do not touch. */
 function headingNodes(): HTMLElement[] {
-  const here = drawnHeading = currentHeading(), height = strip.clientHeight, wide = isWide(), headings = outlineHeadings.slice(0, MAX_LINES);
-  const written = wide ? headingsWithRoom(headings.map((heading, index) => ({ top: share(heading.line) * height, level: heading.level, here: index === here })), NAME_HEIGHT, height) : [];
-  return headings.map((heading, index) => {
-    const node = line(`margin-heading${index === here ? " is-here" : ""}${written[index] ? " is-written" : ""}`, written[index] ? Math.min(share(heading.line), 1 - NAME_HEIGHT / Math.max(1, height)) : share(heading.line));
+  const here = drawnHeading = currentHeading(), height = strip.clientHeight, wide = isWide();
+  const headings = outlineHeadings.map((heading, index) => { const top = share(heading.line) * height; return { ...heading, top, here: index === here }; });
+  const room = headingsWithRoom(headings, wide ? NAME_HEIGHT : MARK_ROOM, height);
+  return headings.filter((_, index) => room[index]).map(heading => {
+    const node = line(`margin-heading${heading.here ? " is-here" : ""}${wide ? " is-written" : ""}`, Math.min(heading.top, height - (wide ? NAME_HEIGHT : 2)) / Math.max(1, height));
     node.dataset.level = String(Math.min(heading.level, 3));
-    if (written[index]) { const name = document.createElement("span"); name.textContent = heading.text; node.append(name); }
+    if (wide) { const name = document.createElement("span"); name.textContent = heading.text; node.append(name); }
     return place(node, heading.line, heading.text);
   });
 }
 
+function changeNodes(): HTMLElement[] {
+  const height = Math.max(1, strip.clientHeight);
+  const changes = groupLines(changedLinesIn(view)).map(({ from, to }) => ({ from, to, top: share(from) * height, bottom: share(to + 1) * height }));
+  return joinSpans(changes, 1).map(({ from, to, top, bottom }) => place(line("margin-change", top / height, bottom / height), from, to > from ? langText(`Zmienione wiersze ${from}–${to}`, `Changed lines ${from}–${to}`) : langText(`Zmieniony wiersz ${from}`, `Changed line ${from}`)));
+}
+
 function draw(): void {
   if (strip.hidden) return;
-  const nodes = groupLines(changedLinesIn(view)).slice(0, MAX_LINES).map(range => place(line("margin-change", share(range.from), share(range.to + 1)), range.from, range.to > range.from ? langText(`Zmienione wiersze ${range.from}–${range.to}`, `Changed lines ${range.from}–${range.to}`) : langText(`Zmieniony wiersz ${range.from}`, `Changed line ${range.from}`)));
-  nodes.push(...headingNodes());
+  const nodes = [...changeNodes(), ...headingNodes()];
   for (const mark of marksOfDocument()) {
     if (mark.kind === "highlight" && !isWide()) continue;
     const node = place(line(`margin-${mark.kind}${mark.color ? ` tn-hl-${mark.color}` : ""}`, share(mark.line)), mark.line, `${mark.kind === "bookmark" ? langText("Zakładka", "Bookmark") : langText("Wyróżnienie", "Highlight")}: ${mark.title}`);
