@@ -3,39 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { exeExists, readText, startApp, workspace, writeFiles } from "./harness.mjs";
-import { git, ignorableProblem, waitUntil } from "./helpers.mjs";
+import { exeExists, readText } from "./harness.mjs";
+import { ignorableProblem, waitUntil } from "./helpers.mjs";
+import { conversation, giveKey, idle, KEY, press, project, results, shot, start, write } from "./code-steps.mjs";
 import { progress, startFakeClaude, text, tool } from "./fake-claude.mjs";
 
 const skip = !exeExists() && "the end-to-end build is missing (npm run e2e:build)";
-const KEY = "sk-ant-test-0123456789";
-const shot = async (app, name) => { if (process.env.E2E_SHOTS) await app.screenshot(`${process.env.E2E_SHOTS}/code-${name}.png`); };
-const results = body => body.messages.at(-1).content.filter(block => block.type === "tool_result");
-
-function project(name, files) {
-  const folder = writeFiles(workspace(name), files);
-  git(folder, "init", "-q", "-b", "main");
-  return folder;
-}
-
-async function start(claude, options) {
-  process.env.TYPENOVA_E2E_CLAUDE_URL = claude.url;
-  const app = await startApp(options);
-  await app.ready();
-  return app;
-}
-const giveKey = app => app.evaluate(`window.__TAURI_INTERNALS__.invoke('secret_store', { name: 'anthropic-api-key', value: '${KEY}' }).then(() => location.reload())`).then(() => app.sleep(1500)).then(() => app.ready());
-
-async function write(app, message) {
-  await app.waitFor(`document.querySelector('.code-field')?.getBoundingClientRect().height > 0`, { what: "the message field" });
-  await app.evaluate(`document.querySelector('.code-field').focus()`);
-  await app.type(message);
-  await app.key("Enter", "Enter", 13);
-}
-const press = (app, words, within = "#codePage") => app.waitFor(`(() => { const b = [...document.querySelectorAll('${within} button')].find(b => b.getBoundingClientRect().height > 0 && !b.disabled && ${words}.test(b.textContent)); if (!b) return false; b.click(); return true; })()`, { what: `the button ${words}` });
-/** The agent has begun with what was said and is done with it. */
-const idle = async app => { await app.sleep(400); await app.waitFor(`document.querySelector('.code-status').hidden`, { timeout: 40000, what: "the agent to finish" }); await app.sleep(150); };
-const conversation = app => app.evaluate(`document.querySelector('.code-entries').innerText`);
 
 /** What was sent before must stand at the head of every later request unchanged: the thoughts of the model and the cache of the service depend on it. */
 function assertOnlyAdded(requests) {

@@ -5,14 +5,16 @@ import { langText } from "../i18n/language";
 import { addEntry, askPerson, changed, setStaying, type Run } from "./agent-run";
 import { commandOutput, editFile, findFiles, OUTSIDE, readFile, readWritten, runCommand, searchText, Stopped, stopCommand, writeFile, type Change, type ReadResult } from "./agent-backend";
 import { listed, modeNote, type ProjectContext } from "./context-model";
+import { callServer, isServerOn, runHooks } from "./extras";
+import { serverResult, type ExtraTool, type Hook } from "./extras-model";
 import { changeVerdict, commandVerdict, isGrave, ruleFor } from "./permission-model";
 import { rulesOf, setRules } from "./session-store";
-import { countRows, diffRows, shortPath, type Session, type ToolEntry } from "./session-model";
+import { countRows, diffRows, homeOf, shortPath, type Session, type ToolEntry } from "./session-model";
 import type { Block, ToolCall } from "./stream-model";
 import { isTool, questionsOf, wrongInput, type Todo, type ToolName } from "./tool-specs";
 
 export interface ToolResult { content: string | Block[]; failed?: boolean }
-export interface Workplace { run: Run; context: ProjectContext; /** Hands a question to a helper that only reads. */ helper: (task: string, entry: ToolEntry) => Promise<string> }
+export interface Workplace { run: Run; context: ProjectContext; hooks: readonly Hook[]; /** Hands a question to a helper that only reads. */ helper: (task: string, entry: ToolEntry) => Promise<string> }
 
 const MAX_SHOWN = 6000, MAX_ROWS = 400, DEFAULT_SECONDS = 120, LIVE_MS = 120;
 const failed = (content: string): ToolResult => ({ content, failed: true });
@@ -128,12 +130,12 @@ function outcome(result: { output: string; code: number | null; timedOut: boolea
 
 async function command(place: Workplace, input: Record<string, unknown>, entry: ToolEntry): Promise<ToolResult> {
   const { run } = place, { session } = run, line = text(input.command), seconds = Math.min(number(input.seconds) || DEFAULT_SECONDS, 1800);
-  const verdict = commandVerdict(line, session.mode, rulesOf(session.folder));
+  const verdict = commandVerdict(line, session.mode, rulesOf(homeOf(session)));
   if (verdict === "deny") return failed("Planning only: run nothing but commands that look (ls, cat, git status, git diff, git log).");
   if (verdict === "ask") {
     const rule = ruleFor(line), decision = await askPerson(run, entry, { kind: "command", command: line, rule, grave: isGrave(line) });
     if (!decision.allow) return refused("this command", decision.note);
-    if (decision.always && rule) setRules(session.folder, [...rulesOf(session.folder), rule]);
+    if (decision.always && rule) setRules(homeOf(session), [...rulesOf(homeOf(session)), rule]);
   }
   let shown = "", timer = 0;
   const live = (more: string): void => {
@@ -186,6 +188,23 @@ async function skill(place: Workplace, input: Record<string, unknown>): Promise<
   return { content: `The skill ${found.name}, from ${found.path}. Files it names are beside it.\n\n${await readWritten(place.run.session.folder, found.path)}` };
 }
 
+// ---- Tools of other servers
+
+/** What such a tool does is known only to its server, so the person is asked, until they allow it for good. */
+async function serverTool(place: Workplace, extra: ExtraTool, input: Record<string, unknown>, entry: ToolEntry): Promise<ToolResult> {
+  const { run } = place, { session } = run, home = homeOf(session), rule = `mcp:${extra.name}`;
+  if (!await isServerOn(session, extra)) return failed(`The person has switched the server ${extra.server} off, or its setup has changed. Do without it.`);
+  if (session.mode === "plan" && !extra.readOnly) return failed("Planning only: this tool may change something, so it waits until the plan is approved.");
+  if (!rulesOf(home).includes(rule)) {
+    const decision = await askPerson(run, entry, { kind: "server", server: extra.server, tool: extra.tool });
+    if (!decision.allow) return refused("this tool", decision.note);
+    if (decision.always) setRules(home, [...rulesOf(home), rule]);
+  }
+  const result = serverResult(await callServer(session, extra, input, run.controller.signal));
+  entry.result = result.text.slice(0, MAX_SHOWN);
+  return { content: result.content, failed: result.failed };
+}
+
 // ---- All together
 
 async function carryOut(place: Workplace, name: ToolName, input: Record<string, unknown>, entry: ToolEntry): Promise<ToolResult> {
@@ -202,16 +221,32 @@ async function carryOut(place: Workplace, name: ToolName, input: Record<string, 
   }
 }
 
+async function known(place: Workplace, call: ToolCall, entry: ToolEntry): Promise<ToolResult> {
+  if (isTool(call.name)) return carryOut(place, call.name, call.input, entry);
+  const extra = place.run.alone ? undefined : place.run.session.extras.find(item => item.name === call.name);
+  return extra ? serverTool(place, extra, call.input, entry) : failed(`There is no tool ${call.name}.`);
+}
+
+/** The hooks of the person and the project stand before and after a tool: the first may refuse it, the second may say something about what came of it. */
+async function withHooks(place: Workplace, call: ToolCall, entry: ToolEntry): Promise<ToolResult> {
+  const { session } = place.run, wrong = isTool(call.name) ? wrongInput(call.name, call.input) : null;
+  if (wrong) return failed(wrong);
+  const before = await runHooks(session, place.hooks, { event: "PreToolUse", tool: call.name, input: call.input });
+  if (before.refused !== null) return failed(`A hook of the person refused this: ${before.refused}`);
+  const result = await known(place, call, entry);
+  const text = typeof result.content === "string" ? result.content : result.content.filter(block => block.type === "text").map(block => String(block.text)).join("\n");
+  const after = await runHooks(session, place.hooks, { event: "PostToolUse", tool: call.name, input: call.input, response: text.slice(0, 20_000) }), said = [before.context, after.refused, after.context].filter(Boolean).join("\n");
+  if (!said) return result;
+  const note = `A hook of the person says: ${said}`;
+  return { ...result, content: typeof result.content === "string" ? `${result.content}\n\n${note}` : [...result.content, { type: "text", text: note }] };
+}
+
 /** Carries out one call. Whatever goes wrong is told to the model, which can then do better; only stopping the work gets out of here as an error. */
 export async function runTool(place: Workplace, call: ToolCall, entry: ToolEntry): Promise<ToolResult> {
   let result: ToolResult;
   try {
     if (call.broken !== undefined) result = failed(JSON.stringify({ INVALID_JSON: call.broken.slice(0, 2000) }));
-    else if (!isTool(call.name)) result = failed(`There is no tool ${call.name}.`);
-    else {
-      const wrong = wrongInput(call.name, call.input);
-      result = wrong ? failed(wrong) : await carryOut(place, call.name, call.input, entry);
-    }
+    else result = await withHooks(place, call, entry);
   } catch (error) {
     if (error instanceof Stopped || place.run.controller.signal.aborted) { entry.state = "failed"; changed(place.run.session, entry); throw new Stopped(null); }
     result = failed(error instanceof Error ? error.message : String(error));

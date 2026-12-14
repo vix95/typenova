@@ -16,8 +16,11 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024, MAX_IMAGES = 10, MAX_OFFERED = 8;
 export interface ComposerHost {
   choices: () => Choices;
   setChoices: (change: Partial<Choices>) => void;
-  /** The web can be switched only before the session begins. */
-  canSetWeb: () => boolean;
+  /** The web and the copy can be switched only before the session begins. */
+  isNew: () => boolean;
+  /** Whether the session is to work in a copy of the repository; null when the folder is not in one. */
+  copy: () => boolean | null;
+  setCopy: (on: boolean) => void;
   running: () => boolean;
   send: (message: Message) => void;
   stop: () => void;
@@ -73,17 +76,21 @@ function choiceButtons(host: ComposerHost): { elements: HTMLElement[]; refresh: 
       label: `${tokens(size)} ${langText("tokenów", "tokens")}`, checked: host.choices().contextSize === size, run: () => host.setChoices({ contextSize: size }),
     }))),
   ];
-  const web = textButton("code-choice", langText("Internet", "Web"), () => host.setChoices({ web: !host.choices().web }));
+  const web = textButton("code-choice", langText("Internet", "Web"), () => host.setChoices({ web: !host.choices().web })), copy = textButton("code-choice", langText("Osobna kopia", "Own copy"), () => host.setCopy(!host.copy()));
+  const sync = (button: HTMLButtonElement, shown: boolean, on: boolean, words: string, label: string): void => {
+    button.hidden = !shown;
+    button.querySelector("span")!.textContent = words;
+    button.setAttribute("aria-pressed", String(on));
+    button.dataset.tooltip = label;
+    button.setAttribute("aria-label", `${words}: ${label}`);
+  };
   return {
-    elements: [...all.map(item => item.element), web],
+    elements: [...all.map(item => item.element), web, copy],
     refresh() {
       for (const item of all) item.refresh();
-      const on = host.choices().web, label = on ? langText("Agent może szukać w internecie (0,01 $ za wyszukanie)", "The agent may search the web ($0.01 for a search)") : langText("Agent nie korzysta z internetu", "The agent does not use the web");
-      web.hidden = !host.canSetWeb();
-      web.querySelector("span")!.textContent = langText("Internet", "Web");
-      web.setAttribute("aria-pressed", String(on));
-      web.dataset.tooltip = label;
-      web.setAttribute("aria-label", label);
+      const own = host.copy();
+      sync(web, host.isNew(), host.choices().web, langText("Internet", "Web"), host.choices().web ? langText("Agent może szukać w internecie (0,01 $ za wyszukanie)", "The agent may search the web ($0.01 for a search)") : langText("Agent nie korzysta z internetu", "The agent does not use the web"));
+      sync(copy, host.isNew() && own !== null, !!own, langText("Osobna kopia", "Own copy"), own ? langText("Agent pracuje w osobnej kopii repozytorium, od ostatniego commita, na własnej gałęzi", "The agent works in a copy of the repository, from the last commit, on a branch of its own") : langText("Agent pracuje wprost w wybranym folderze", "The agent works right in the chosen folder"));
     },
   };
 }

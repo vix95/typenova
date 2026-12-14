@@ -30,7 +30,7 @@ function wordsOf(entry: ToolEntry, session: Session): { icon: IconName; verb: st
     case "present_plan": return { icon: "note", verb: langText("Plan", "Plan"), target: "" };
     case "web_search": return { icon: "search", verb: langText("Szuka w internecie", "Searches the web for"), target: text(input.query) };
     case "web_fetch": return { icon: "arrowRight", verb: langText("Czyta stronę", "Reads the page"), target: text(input.url) };
-    default: return { icon: "play", verb: entry.name, target: "" };
+    default: { const extra = session.extras.find(item => item.name === entry.name); return { icon: "play", verb: extra ? `${extra.server}: ${extra.tool}` : entry.name, target: "" }; }
   }
 }
 
@@ -103,11 +103,13 @@ function planForm(answer: (decision: Decision) => void): HTMLElement {
 function permissionForm(ask: Exclude<Ask, { kind: "questions" } | { kind: "plan" }>, answer: (decision: Decision) => void): HTMLElement {
   const form = el("div", "code-ask"), actions = el("div", "code-ask-actions"), note = noteField(langText("Powiedz, co zrobić inaczej (opcjonalnie)", "Say what to do instead (optional)"));
   const why = ask.kind === "outside" ? langText(`Ten plik leży poza folderem sesji: ${ask.path}`, `This file lies outside the folder of the session: ${ask.path}`)
+    : ask.kind === "server" ? langText(`Serwer MCP „${ask.server}” ma wykonać „${ask.tool}” z danymi powyżej.`, `The MCP server “${ask.server}” is to carry out “${ask.tool}” with the data above.`)
     : ask.kind === "change" ? (ask.outside ? langText("Ten plik leży poza folderem sesji.", "This file lies outside the folder of the session.") : "")
       : ask.grave ? langText("Tego polecenia może nie dać się cofnąć albo sięga poza ten komputer.", "This command may be impossible to undo, or it reaches beyond this computer.") : "";
   if (why) form.append(el("p", "code-ask-why", why));
   actions.append(textButton("primary", ask.kind === "command" ? langText("Uruchom", "Run") : langText("Zezwól", "Allow"), () => answer({ allow: true })));
   if (ask.kind === "change" && !ask.outside) actions.append(textButton("plain-button", langText("Zezwól na wszystkie zmiany w tej sesji", "Allow all changes in this session"), () => answer({ allow: true, always: true })));
+  if (ask.kind === "server") actions.append(textButton("plain-button", langText("Zawsze zezwalaj na to narzędzie", "Always allow this tool"), () => answer({ allow: true, always: true })));
   if (ask.kind === "command" && ask.rule) {
     const rule = ask.rule.replace(/^=/, ""), short = rule.length > 40 ? `${rule.slice(0, 40)}…` : rule;
     actions.append(textButton("plain-button", langText(`Zawsze zezwalaj: ${short}`, `Always allow: ${short}`), () => answer({ allow: true, always: true })));
@@ -137,6 +139,7 @@ function detailsOf(session: Session, entry: ToolEntry): HTMLElement[] {
     parts.push(plan);
   }
   if (entry.name === "run_command") parts.push(el("pre", "code-command", text(entry.input.command)));
+  if (session.extras.some(item => item.name === entry.name)) parts.push(el("pre", "code-command", JSON.stringify(entry.input, null, 2)));
   if (entry.rows?.length) parts.push(diffTable(entry.rows, entry.rows.length >= MAX_DIFF_ROWS));
   if (entry.result && !(entry.rows && entry.state === "done") && entry.name !== "present_plan") parts.push(el("pre", "code-output", entry.result));
   return parts;

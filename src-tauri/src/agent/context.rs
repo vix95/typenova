@@ -132,7 +132,7 @@ fn collect(root: &Path, home: &Path) -> ProjectContext {
   ProjectContext { root: shown(root), instructions, skills: both(skills), commands: both(commands) }
 }
 
-fn home() -> PathBuf { std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_else(std::env::temp_dir) }
+pub fn home() -> PathBuf { std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_else(std::env::temp_dir) }
 
 #[tauri::command]
 pub async fn agent_context(root: String) -> Result<ProjectContext, String> { blocking(move || Ok(collect(&root_of(&root)?, &home()))).await }

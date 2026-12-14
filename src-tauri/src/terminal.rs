@@ -186,6 +186,11 @@ fn default_shell_id(shells: &[ShellProfile]) -> Option<String> {
   login.filter(|name| shells.iter().any(|shell| &shell.id == name)).or_else(|| shells.first().map(|shell| shell.id.clone()))
 }
 
+/// A program by its name, as a shell would find it.
+pub fn program_in_path(name: &str) -> Option<PathBuf> {
+  find_in_path(name).or_else(|| std::env::split_paths(&std::env::var_os("PATH")?).map(|folder| folder.join(name)).find(|path| path.extension().is_some() && is_executable_file(path)))
+}
+
 /// The shells of this computer by id, for the commands of the agent.
 pub fn known_shells() -> Vec<(String, String)> { detect_shells().into_iter().map(|shell| (shell.id, shell.path)).collect() }
 

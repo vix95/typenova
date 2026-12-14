@@ -111,7 +111,7 @@ fn check_seen(bytes: &[u8], seen: Option<&str>) -> Result<(), String> {
 }
 
 /// Written beside the file and moved into its place, so that a file is never left half written.
-fn save(file: &Path, text: &str) -> Result<(), String> {
+pub fn save(file: &Path, text: &str) -> Result<(), String> {
   let folder = file.parent().ok_or("Not a file")?;
   std::fs::create_dir_all(folder).map_err(|error| told(folder, &error))?;
   let beside = folder.join(format!(".{}.{}.tmp", file.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default(), std::process::id()));

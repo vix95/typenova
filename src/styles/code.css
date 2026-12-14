@@ -27,6 +27,7 @@
 
 /* ---- The conversation ---- */
 .code-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.code-head-now { display: contents; }
 .code-head { display: flex; flex: none; align-items: center; gap: 6px 10px; min-height: 50px; padding: 6px 10px 6px 24px; border-bottom: 1px solid var(--line); }
 .code-names-now { flex: 1 1 auto; min-width: 0; }
 .code-names-now > h1 { margin: 0; overflow: hidden; font-size: 14.5px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
@@ -126,6 +127,24 @@
 .code-folder > .ui-icon { width: 15px; height: 15px; color: var(--soft); }
 .code-welcome > .code-note { width: 100%; }
 .code-welcome > .code-note > .primary { min-height: 32px; padding: 0 14px; border-radius: 7px; }
+
+/* ---- Servers and hooks ---- */
+.code-extras-dialog { width: min(620px, calc(100vw - 32px)); }
+.code-extras { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.code-extras > h2 { margin: 12px 0 2px; font-size: 14px; font-weight: 650; }
+.code-extras > .muted { line-height: 1.5; }
+.code-extra { display: flex; align-items: flex-start; gap: 12px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+.code-extra > input { margin-top: 2px; }
+.code-extra-words { display: grid; flex: 1 1 auto; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; min-width: 0; }
+.code-extra-words > b { font-weight: 600; overflow-wrap: anywhere; }
+.code-extra-words > small { color: var(--soft); }
+.code-extra-words > code { grid-column: 1 / -1; color: var(--soft); font: 12.5px/1.45 var(--tn-font-mono); overflow-wrap: anywhere; }
+.code-extra-words > .code-extra-state { grid-column: 1 / -1; }
+.code-extra-state:empty { display: none; }
+.code-extra-state.is-error { margin: 0; color: var(--ui-deleted); overflow-wrap: anywhere; }
+.code-extra-add { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(0, 2.4fr) auto; gap: 8px; }
+.code-extra-add > input { min-width: 0; }
+.code-extra-add > p { grid-column: 1 / -1; }
 
 /* ---- The message field ---- */
 .code-foot { flex: none; padding: 6px 24px 16px; }

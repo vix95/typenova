@@ -94,7 +94,7 @@ export function commandVerdict(command: string, mode: Mode, rules: readonly stri
 
 /** The inside of a repository is changed by git only; what tells an agent what it may do is not changed without a question. */
 export const isInnerGit = (path: string): boolean => path.replace(/\\/g, "/").split("/").some(part => part.toLowerCase() === ".git");
-const isGuarded = (path: string): boolean => /(?:^|\/)\.claude\/|(?:^|\/)\.(?:env|npmrc|netrc|bashrc|zshrc|profile|gitconfig)(?:\.|$)/i.test(path.replace(/\\/g, "/"));
+const isGuarded = (path: string): boolean => /(?:^|\/)\.claude\/|(?:^|\/)\.mcp\.json$|(?:^|\/)\.(?:env|npmrc|netrc|bashrc|zshrc|profile|gitconfig)(?:\.|$)/i.test(path.replace(/\\/g, "/"));
 
 export function changeVerdict(path: string, mode: Mode, outside: boolean): Verdict {
   if (isInnerGit(path) || mode === "plan") return "deny";

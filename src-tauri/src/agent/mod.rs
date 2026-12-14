@@ -8,6 +8,8 @@ pub mod api;
 pub mod command;
 pub mod context;
 pub mod files;
+pub mod hooks;
+pub mod mcp;
 pub mod search;
 
 use std::path::{Component, Path, PathBuf};
