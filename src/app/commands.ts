@@ -134,6 +134,7 @@ export const commands: readonly Command[] = [
   { pl: "Kod: praca z agentem", en: "Code: work with the agent", ai: true, run: () => openCode() },
   { pl: "Kod: nowa sesja agenta", en: "Code: new session of the agent", ai: true, run: () => openCode(true) },
   { pl: "Kod: otwórz Claude w terminalu", en: "Code: open Claude in the terminal", ai: true, run: () => openClaudeInTerminal() },
+  { pl: "Kod: wróć do ostatniej rozmowy z Claude w terminalu", en: "Code: go on with the last conversation with Claude in the terminal", ai: true, run: () => openClaudeInTerminal(undefined, true) },
   { pl: "Foldery: otwórz folder zamiast obecnych…", en: "Folders: open a folder instead of the current ones…", run: press("openProject") },
   { pl: "Foldery: dodaj folder…", en: "Folders: add a folder…", run: press("addProjectFolder") },
   { pl: "Foldery: zamknij wszystkie", en: "Folders: close all", run: press("closeProject") },

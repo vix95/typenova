@@ -54,8 +54,9 @@ async function runIn(tab: TerminalTab, text: string): Promise<boolean> {
 
 const CLAUDE_HELP = "https://code.claude.com/docs/en/setup";
 
-/** Starts the person's own `claude` program in a new terminal in `folder`, as if they had typed its name there. The program does not see the sign-in or the conversation: both stay between the person and that program. */
-export async function openClaude(folder: string): Promise<void> {
+/** Starts the person's own `claude` program in a new terminal in `folder`, as if they had typed its name there. The program does not see the sign-in or the conversation: both stay between the person and that program.
+ * `last`: it goes on with the last conversation it has kept for the folder. */
+export async function openClaude(folder: string, last = false): Promise<void> {
   if (!terminalState.detected.length) await loadShells();
   // What is installed inside WSL cannot be seen from here; its shell will say it.
   if (defaultShellId() !== "wsl" && !await hasProgram("claude")) {
@@ -64,7 +65,7 @@ export async function openClaude(folder: string): Promise<void> {
   }
   // Without a project folder of its own, so that it is not saved in the project with the terminals of the team.
   const tab = createTerminal({ name: "Claude", root: null, folder });
-  if (tab) await runIn(tab, "claude");
+  if (tab) await runIn(tab, last ? "claude --continue" : "claude");
 }
 
 /** Types the code of a block into a terminal and runs it. Called when the user clicks "Run" on a block, which shows the code. */

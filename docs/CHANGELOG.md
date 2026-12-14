@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.192] - 2026-12-15
+
+### Added
+
+- **"Go on with the last conversation"** beside "Open Claude in the terminal", in the menu of a session and in the command palette: starts the installed `claude` command with the last conversation it has kept for the chosen folder.
+
 ## [0.5.191] - 2026-12-14
 
 ### Added

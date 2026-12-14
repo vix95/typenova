@@ -22,11 +22,13 @@ async function startWith(PATH, folder) {
 }
 
 test("the claude command of this computer is started in a terminal in the chosen folder", { skip, timeout: 180000 }, async () => {
-  const folder = project("code-terminal", { "a.md": "one\n" }), bin = writeFiles(workspace("claude-bin"), { "claude.cmd": "@echo off\r\necho STAND-IN [%CD%]\r\n" });
+  const folder = project("code-terminal", { "a.md": "one\n" }), bin = writeFiles(workspace("claude-bin"), { "claude.cmd": "@echo off\r\necho STAND-IN [%CD%] [%*]\r\n" });
   const app = await startWith(bin, folder);
   try {
     await press(app, BUTTON);
-    await app.waitFor(`${SCREEN}.includes(${JSON.stringify(`STAND-IN [${folder}]`)})`, { timeout: 30000, what: "the stand-in in the folder" });
+    await app.waitFor(`${SCREEN}.includes(${JSON.stringify(`STAND-IN [${folder}] []`)})`, { timeout: 30000, what: "the stand-in in the folder" });
+    await press(app, "/Wróć do ostatniej rozmowy|Go on with the last conversation/");
+    await app.waitFor(`${SCREEN}.includes(${JSON.stringify(`STAND-IN [${folder}] [--continue]`)})`, { timeout: 30000, what: "the last conversation in a terminal of its own" });
     assert.match(await app.text("#terminalPanel"), /Claude/, "the terminal has its name");
     await app.sleep(1500);
     await shot(app, "terminal");

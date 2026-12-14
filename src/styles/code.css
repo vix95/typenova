@@ -128,6 +128,8 @@
 .code-welcome > .code-note { width: 100%; }
 .code-welcome > .code-note > .primary { min-height: 32px; padding: 0 14px; border-radius: 7px; }
 
+.code-claude { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+
 /* ---- Servers and hooks ---- */
 .code-extras-dialog { width: min(620px, calc(100vw - 32px)); }
 .code-extras { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
