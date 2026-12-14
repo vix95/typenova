@@ -1,7 +1,7 @@
-/** The pages that take the place of the document: the start page, the tasks and the map of links. One at a time, or none. Each has a button that is pressed while it is shown. */
+/** The pages that take the place of the document: the start page, the tasks, the work with the agent and the map of links. One at a time, or none. Each has a button that is pressed while it is shown. */
 import { $ } from "./dom";
 
-export type PageName = "start" | "tasks" | "map";
+export type PageName = "start" | "tasks" | "code" | "map";
 export interface Page { element: string; button: string; shown?: () => void; hidden?: () => void }
 
 const pages = new Map<PageName, Page>();

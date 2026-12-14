@@ -186,6 +186,9 @@ fn default_shell_id(shells: &[ShellProfile]) -> Option<String> {
   login.filter(|name| shells.iter().any(|shell| &shell.id == name)).or_else(|| shells.first().map(|shell| shell.id.clone()))
 }
 
+/// The shells of this computer by id, for the commands of the agent.
+pub fn known_shells() -> Vec<(String, String)> { detect_shells().into_iter().map(|shell| (shell.id, shell.path)).collect() }
+
 #[tauri::command(async)]
 pub fn terminal_shells() -> ShellList {
   let shells = detect_shells();

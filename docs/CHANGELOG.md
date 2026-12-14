@@ -2,6 +2,18 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.189] - 2026-12-14
+
+### Added
+
+- **The "Code" page: a coding agent for Claude through the API**, with the person's own key. It works in a folder or repository of this computer: it reads and searches the project, changes files, runs commands, and says what it did. It is in the list at the bottom of the files.
+  - **Sessions**: as many as wanted, by folder, several at work at once; they come back after a restart and go on where they stopped.
+  - **Choices under the message field**, also in the middle of a session: the model, its effort, the size of the context (up to a million tokens), and the way of working: ask about changes, change files, plan only, or without asking.
+  - **The person decides**: a change is shown as a difference before it is written, a command before it runs. What cannot be undone, or lies outside the folder, is asked about in every way of working.
+  - **Beside the conversation**: the steps the agent has set itself and the files it has changed, each with its difference and a way to undo it. Above it: how full the context is and what the session has cost.
+  - **What is written for the project is used**: `CLAUDE.md` (or `AGENTS.md`), rules, skills and commands of the project and of the person. `/` offers commands and skills, `@` files of the project, and pictures can be pasted.
+  - A long conversation is summed up by itself when it reaches the chosen size, or with `/compact`.
+
 ## [0.5.188] - 2026-12-14
 
 ### Added

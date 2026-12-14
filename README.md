@@ -40,6 +40,8 @@ Everything runs locally. There's no account, no sync service and no telemetry. T
 
 ![The list of all highlights next to the note they are in](docs/screenshots/typenova-highlights.png)
 
+**A coding agent in your project.** The **Code** page works with Claude through the API, with your own key: choose a folder or a repository, say what to do, and watch it read, change files and run commands. You see every change as a difference and every command before it happens, and decide how much it may do by itself. Keep as many sessions as you like, switch the model, its effort and the size of the context at any time, and let it use the instructions, skills and commands your project already has (`CLAUDE.md`, `.claude/`).
+
 **An AI assistant you control.** It's off until you set it up. Pick one provider in the assistant options: Claude, OpenAI, Gemini, a model running in Ollama on your computer, or any service that speaks the OpenAI protocol (LM Studio, OpenRouter, a company gateway). **Check the connection** lists the models the service offers and says plainly what's wrong if it doesn't work. API keys are encrypted on disk (AES-256-GCM, the same way on Windows and Linux), requests are made by the Rust side so the interface never holds a key, and once saved a key is shown only by its last characters.
 
 ![The assistant options: the list of providers, the model and the connection check](docs/screenshots/typenova-ai-options.png)
