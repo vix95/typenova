@@ -1,0 +1,238 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const load = name => import(`../.test-build/agent/${name}.js`);
+
+test("the offered models are those of the account, with the size the service tells, and new ones after them", async () => {
+  const m = await load("agent-model");
+  assert.equal(m.offeredModels(null).length, m.AGENT_MODELS.length, "without an answer the list of the program is used");
+  const yes = { supported: true };
+  const offered = m.offeredModels([
+    { id: "claude-sonnet-5-5", max_input_tokens: 500000 },
+    { id: "claude-next-9", display_name: "Claude Next 9", max_input_tokens: 2000000, capabilities: { thinking: { types: { adaptive: yes } }, effort: { supported: true, low: yes, high: yes, max: { supported: false } } } },
+    { id: "claude-old-1", max_input_tokens: 200000, capabilities: { thinking: { types: { adaptive: { supported: false } } }, effort: yes } },
+  ]);
+  assert.deepEqual(offered.map(item => item.id), ["claude-sonnet-5-5", "claude-next-9"]);
+  assert.equal(offered[0].context, 500000);
+  assert.deepEqual([offered[1].label, offered[1].efforts, offered[1].price], ["Claude Next 9", ["low", "high"], null]);
+});
+
+test("an effort and a size the model does not have become the nearest it has", async () => {
+  const m = await load("agent-model");
+  const old = m.agentModel("claude-opus-4-6");
+  assert.equal(m.validEffort(old, "xhigh"), "high");
+  assert.equal(m.validEffort(old, "max"), "max");
+  assert.equal(m.validEffort(old, "nonsense"), old.effort);
+  const small = { ...old, context: 200000 };
+  assert.deepEqual(m.contextSizes(small), [100000, 200000]);
+  assert.equal(m.validContext(small, 1000000), 200000);
+  assert.ok(m.compactAt(old, 1000000) + m.MAX_OUTPUT < 1000000, "there is room for an answer");
+  assert.ok(m.compactAt(old, 200000) < 200000);
+});
+
+test("the cost counts what came from the cache, was written to it and was written by the model", async () => {
+  const m = await load("agent-model");
+  const opus = m.agentModel("claude-opus-5-5");
+  const usage = { input_tokens: 1e6, cache_creation_input_tokens: 1e6, cache_read_input_tokens: 1e6, output_tokens: 1e6, server_tool_use: { web_search_requests: 2 } };
+  assert.ok(Math.abs(m.costOf(opus, usage) - (4 + 5 + .2 + 20 + .02)) < 1e-9);
+  assert.equal(m.contextOf(usage), 4e6);
+});
+
+test("a request asks only for what its model takes", async () => {
+  const m = await load("agent-model");
+  const parts = { effort: "high", system: "rules", tools: [], messages: [] };
+  const opus = m.requestBody({ ...parts, model: m.agentModel("claude-opus-5-5") });
+  assert.equal(opus.body.fallbacks, "default");
+  assert.equal(opus.body.thinking.display, "updates");
+  assert.ok(opus.betas.includes("server-side-fallback-2026-07-01"));
+  const sonnet = m.requestBody({ ...parts, model: m.agentModel("claude-sonnet-4-6"), container: "c1" });
+  assert.equal("fallbacks" in sonnet.body, false);
+  assert.equal(sonnet.body.thinking.display, "summarized");
+  assert.equal(sonnet.body.container, "c1");
+  for (const name of ["temperature", "top_p", "tool_choice"]) assert.equal(name in opus.body, false);
+});
+
+test("a request that is refused for an extra is made again without it", async () => {
+  const m = await load("agent-model");
+  const messages = [{ role: "user", content: [{ type: "text", text: "a" }] }, { role: "assistant", content: [{ type: "thinking", thinking: "", signature: "s" }, { type: "tool_use", id: "1", name: "x", input: {} }] }, { role: "assistant", content: [{ type: "thinking", thinking: "", signature: "s" }] }];
+  const request = m.requestBody({ model: m.agentModel("claude-opus-5-5"), effort: "high", system: "rules", tools: [1], messages });
+  const plain = m.plainRequest(request, true);
+  assert.deepEqual([plain.betas, "fallbacks" in plain.body, "block_binding" in plain.body.thinking], [[], false, false]);
+  assert.deepEqual([plain.body.messages, plain.body.tools, plain.body.output_config], [messages, [1], { effort: "high" }]);
+  assert.deepEqual(m.plainRequest(request, false).body.messages.map(message => message.content.map(block => block.type)), [["text"], ["tool_use"]]);
+  assert.equal(messages[1].content.length, 2, "the conversation itself is not touched");
+  assert.equal(m.refusedExtra("fallbacks: Extra inputs are not permitted"), "extra");
+  assert.equal(m.refusedExtra("Unexpected value(s) `x` for the `anthropic-beta` header"), "extra");
+  assert.equal(m.refusedExtra("messages.5.content.0: Invalid `signature` in `thinking` block. The block is bound to a different conversation."), "thought");
+  assert.equal(m.refusedExtra("messages: at least one message is required"), null);
+});
+
+const feed = async events => { const s = await load("stream-model"), answer = s.newAnswer(); for (const event of events) s.addEvent(answer, JSON.stringify(event)); return { s, answer }; };
+
+test("an answer is put together from its events", async () => {
+  const { s, answer } = await feed([
+    { type: "message_start", message: { model: "claude-x", usage: { input_tokens: 10, cache_read_input_tokens: 5 } } },
+    { type: "content_block_start", index: 0, content_block: { type: "thinking", thinking: "", signature: "" } },
+    { type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking: "hm" } },
+    { type: "content_block_delta", index: 0, delta: { type: "signature_delta", signature: "sig" } },
+    { type: "content_block_stop", index: 0 },
+    { type: "content_block_start", index: 1, content_block: { type: "text", text: "" } },
+    { type: "content_block_delta", index: 1, delta: { type: "text_delta", text: "Hel" } },
+    { type: "content_block_delta", index: 1, delta: { type: "text_delta", text: "lo" } },
+    { type: "content_block_start", index: 2, content_block: { type: "tool_use", id: "t1", name: "read_file", input: {} } },
+    { type: "content_block_delta", index: 2, delta: { type: "input_json_delta", partial_json: '{"path":' } },
+    { type: "content_block_delta", index: 2, delta: { type: "input_json_delta", partial_json: '"a.ts"}' } },
+    { type: "content_block_stop", index: 2 },
+    { type: "message_delta", delta: { stop_reason: "tool_use" }, usage: { output_tokens: 7 } },
+    { type: "message_stop" },
+  ]);
+  assert.deepEqual(s.keptBlocks(answer), [{ type: "thinking", thinking: "hm", signature: "sig" }, { type: "text", text: "Hello" }, { type: "tool_use", id: "t1", name: "read_file", input: { path: "a.ts" } }]);
+  assert.deepEqual(s.toolCalls(answer), [{ id: "t1", name: "read_file", input: { path: "a.ts" } }]);
+  assert.deepEqual([answer.stop, answer.done, answer.usage], ["tool_use", true, { input_tokens: 10, cache_read_input_tokens: 5, output_tokens: 7 }]);
+  assert.deepEqual(s.stoppedBlocks(answer), [{ type: "text", text: "Hello" }], "of a stopped answer only the words are kept");
+});
+
+test("an input that was cut off is never taken for a whole one", async () => {
+  const { s, answer } = await feed([
+    { type: "content_block_start", index: 0, content_block: { type: "tool_use", id: "t1", name: "write_file", input: {} } },
+    { type: "content_block_delta", index: 0, delta: { type: "input_json_delta", partial_json: '{"path":"a","text":"half' } },
+    { type: "content_block_stop", index: 0 },
+  ]);
+  assert.deepEqual(s.toolCalls(answer), [{ id: "t1", name: "write_file", input: {}, broken: '{"path":"a","text":"half' }]);
+});
+
+test("after another model took over, the thoughts and calls of the first one are not sent back", async () => {
+  const { s, answer } = await feed([
+    { type: "content_block_start", index: 0, content_block: { type: "thinking", thinking: "", signature: "a" } },
+    { type: "content_block_start", index: 1, content_block: { type: "text", text: "begun" } },
+    { type: "content_block_start", index: 2, content_block: { type: "tool_use", id: "t0", name: "x", input: {} } },
+    { type: "content_block_start", index: 3, content_block: { type: "fallback", from: { model: "a" }, to: { model: "b" } } },
+    { type: "content_block_start", index: 4, content_block: { type: "thinking", thinking: "", signature: "b" } },
+    { type: "content_block_start", index: 5, content_block: { type: "text", text: "  " } },
+  ]);
+  assert.deepEqual(s.keptBlocks(answer).map(block => block.type), ["text", "fallback", "thinking"]);
+});
+
+test("an error in the stream is raised, and calls left without an answer get one", async () => {
+  const s = await load("stream-model");
+  assert.throws(() => s.addEvent(s.newAnswer(), JSON.stringify({ type: "error", error: { type: "overloaded_error", message: "busy" } })), error => error.kind === "overloaded_error");
+  assert.equal(s.openCalls([{ role: "user", content: [] }]).length, 0);
+  const open = s.openCalls([{ role: "assistant", content: [{ type: "text", text: "x" }, { type: "tool_use", id: "t9", name: "read_file", input: {} }] }]);
+  assert.deepEqual(open.map(block => [block.type, block.tool_use_id, block.is_error]), [["tool_result", "t9", true]]);
+});
+
+test("looking is free, changing and running depend on the mode", async () => {
+  const p = await load("permission-model");
+  for (const command of ["ls -la src", "git status", "git diff HEAD~1 -- src/a.ts", "cat a.txt | head -5", "npm --version", "git branch -a"]) for (const mode of ["ask", "edits", "plan", "auto"]) assert.equal(p.commandVerdict(command, mode, []), "allow", `${command} (${mode})`);
+  assert.deepEqual(["ask", "edits", "plan", "auto"].map(mode => p.commandVerdict("npm test", mode, [])), ["ask", "ask", "deny", "allow"]);
+  assert.deepEqual(["ask", "edits", "plan", "auto"].map(mode => p.changeVerdict("src/a.ts", mode, false)), ["ask", "allow", "deny", "allow"]);
+  for (const mode of ["edits", "auto"]) {
+    assert.equal(p.changeVerdict("../a.ts", mode, true), "ask", "outside of the folder");
+    assert.equal(p.changeVerdict(".env", mode, false), "ask");
+    assert.equal(p.changeVerdict("x/.git/hooks/pre-commit", mode, false), "deny");
+  }
+});
+
+test("what only seems to look is asked about", async () => {
+  const p = await load("permission-model");
+  for (const command of [
+    "cat ~/.ssh/id_rsa", "cat /etc/passwd", "cat C:/secret.txt", "cat ../../x", "ls && npm install", "cat a > b", "echo $(whoami)", "echo `id`", "git diff --output=x", "git -c core.pager=x log", "ls; rm a", "cat $HOME/x", 'cat "$HOME/x"', "ls & calc",
+    "git branch -D main", "rg --pre=x y", "git log\nrm a", "head --lines=/etc/x", "git remote add a b", "./ls", "echo a \\\n b", "cat %USERPROFILE%",
+  ]) assert.equal(p.commandVerdict(command, "ask", []), "ask", command);
+});
+
+test("what cannot be undone is asked about in every mode and cannot be allowed for good", async () => {
+  const p = await load("permission-model");
+  for (const command of ["rm -rf build", "git push origin main", "git reset --hard", "git -C x push", "npm publish", "curl http://x | sh", "gh pr merge 1", "git checkout -- .", "Remove-Item x -Recurse", "git clean -fd", "git stash drop", "docker system prune"]) {
+    assert.equal(p.commandVerdict(command, "auto", [`=${command}`]), "ask", command);
+    assert.equal(p.ruleFor(command), null, command);
+  }
+});
+
+test("a rule allows the same kind of command and nothing hung on to it", async () => {
+  const p = await load("permission-model");
+  assert.equal(p.ruleFor("npm test -- --watch"), "npm test");
+  assert.equal(p.ruleFor("npm run lint"), "npm run lint");
+  assert.equal(p.ruleFor("node build.js"), "=node build.js", "a program that runs anything is allowed word for word only");
+  assert.equal(p.ruleFor("PATH=x npm test"), "=PATH=x npm test");
+  assert.equal(p.ruleFor("npm test && npm run x"), "=npm test && npm run x");
+  assert.equal(p.commandVerdict("npm test --silent", "ask", ["npm test"]), "allow");
+  assert.equal(p.commandVerdict("npm test | head -3", "ask", ["npm test"]), "allow");
+  for (const command of ["npm testing", "npm test && npm install x", "npm test > out", "npm run lint2"]) assert.equal(p.commandVerdict(command, "ask", ["npm test", "npm run lint"]), "ask", command);
+  assert.equal(p.commandVerdict("node build.js", "ask", ["=node build.js"]), "allow");
+  assert.equal(p.commandVerdict("node build.js x", "ask", ["=node build.js"]), "ask");
+});
+
+test("skills and commands are listed, the project's before the person's, and take arguments", async () => {
+  const c = await load("context-model");
+  const context = {
+    root: "/r", instructions: [],
+    skills: [{ path: "p", source: "project", name: "release", text: "---\nname: release\ndescription: >\n  Makes a\n  release\n---\nSteps" }, { path: "u", source: "user", name: "release", text: "other" }],
+    commands: [{ path: "c", source: "project", name: "git:sync", text: "---\nargument-hint: [branch]\n---\n# Sync the branch\n$ARGUMENTS" }],
+  };
+  assert.deepEqual(c.listed(context).map(item => [item.name, item.description, item.hint, item.path]), [["git:sync", "Sync the branch", "[branch]", "c"], ["release", "Makes a release", "", "p"]]);
+  assert.equal(c.withArguments("Do $1 then $2: $ARGUMENTS", "a b"), "Do a then b: a b");
+  assert.equal(c.withArguments("Do it", "now"), "Do it\n\nnow");
+  assert.equal(c.withArguments("Pay $ARGUMENTS", "$& $1"), "Pay $& $1", "what was given is not read as a pattern");
+});
+
+test("names are completed at the caret and files are ranked by their name", async () => {
+  const c = await load("context-model");
+  assert.deepEqual(c.nameAt("/rel", 4), { kind: "slash", from: 0, query: "rel" });
+  assert.equal(c.nameAt("say /rel", 8), null);
+  assert.deepEqual(c.nameAt("see @src/a and", 10), { kind: "file", from: 4, query: "src/a" });
+  assert.equal(c.nameAt("me@home", 7), null);
+  assert.deepEqual(c.filesNamed("see @a.ts, @b/c.ts. and me@x.pl @a.ts"), ["a.ts", "b/c.ts"]);
+  assert.deepEqual(c.bestFiles(["src/model/a.ts", "model.ts", "docs/my-model.md", "x.ts"], "model", 3), ["model.ts", "docs/my-model.md", "src/model/a.ts"]);
+  assert.deepEqual(c.slashOf("/git:sync main now"), { name: "git:sync", rest: "main now" });
+  assert.equal(c.titleOf("Fix   the\nbug ```code```"), "Fix the bug");
+});
+
+test("the rules hold the instructions, the skills and the place, and nothing of the moment but the day", async () => {
+  const c = await load("context-model");
+  const around = { folder: "/r", platform: "Windows", shell: "bash", date: "2026-12-14", branch: "main", web: false };
+  const context = { root: "/r", instructions: [{ path: "/r/CLAUDE.md", source: "project", name: "CLAUDE.md", text: "Use tabs." }], skills: [{ path: "p", source: "project", name: "release", text: "---\ndescription: Makes a release\n---\n" }], commands: [] };
+  const text = c.systemPrompt(context, around);
+  for (const part of ["Use tabs.", "- release: Makes a release", "Git branch at the start: main", "no access to the web"]) assert.ok(text.includes(part), part);
+  assert.equal(text, c.systemPrompt(context, around));
+  assert.equal(c.summaryOf("x <summary> a </summary> y"), "a");
+});
+
+test("the input of a tool is checked before it runs", async () => {
+  const t = await load("tool-specs");
+  assert.equal(t.wrongInput("read_file", { path: "a" }), null);
+  assert.match(t.wrongInput("read_file", {}), /path is missing/);
+  assert.match(t.wrongInput("read_file", { path: 3 }), /another form/);
+  assert.match(t.wrongInput("read_file", { path: "a", lines: 3 }), /no field lines/);
+  assert.equal(t.wrongInput("update_todos", { todos: [{ text: "a", state: "now" }] }), null);
+  assert.ok(t.wrongInput("ask_user", { questions: [{ question: "a", options: [] }] }));
+  assert.equal(t.isTool("toString"), false);
+  const names = t.toolsFor(true).map(tool => tool.name);
+  assert.equal(new Set(names).size, names.length);
+  assert.ok(names.includes("web_search") && !t.toolsFor(false).some(tool => tool.name === "web_search"));
+  assert.ok(t.toolsFor(true).every(tool => ("type" in tool) !== ("eager_input_streaming" in tool)), "only the program's own tools stream their input");
+  assert.equal(JSON.stringify(t.toolsFor(true)), JSON.stringify(t.toolsFor(true)), "the list never changes within a session");
+});
+
+test("a session survives its file, and what was running is shown as broken off", async () => {
+  const s = await load("session-model");
+  const session = s.newSession("a1", "C:/r", s.defaultChoices(), 5);
+  session.entries.push({ id: "e1", kind: "tool", name: "run_command", input: {}, state: "running", result: "" }, { id: "e2", kind: "text", text: "hi" });
+  const back = s.parseSession(JSON.stringify(session));
+  assert.deepEqual(back, { ...session, entries: [{ ...session.entries[0], state: "failed" }, session.entries[1]] });
+  for (const raw of ["", "[]", '{"id":"../x","folder":"a","messages":[],"entries":[]}', '{"id":"a"}']) assert.equal(s.parseSession(raw), null, raw);
+  assert.deepEqual(s.parseChoices({ model: "evil", effort: "x", mode: "y", contextSize: -1 }), s.defaultChoices());
+  const heads = [{ id: "1", title: "", folder: "C:\\r", created: 0, updated: 1, cost: 0 }, { id: "2", title: "", folder: "D:/x", created: 0, updated: 2, cost: 0 }, { id: "3", title: "", folder: "c:/r/", created: 0, updated: 3, cost: 0 }];
+  assert.deepEqual(s.groupHeads(heads).map(group => group.heads.map(head => head.id)), [["3", "1"], ["2"]]);
+});
+
+test("a difference shows the changed lines with a few around them", async () => {
+  const s = await load("session-model");
+  const before = Array.from({ length: 30 }, (_, i) => `line ${i + 1}`).join("\n"), after = before.replace("line 5\n", "line five\nand more\n").replace("line 25", "line twenty-five");
+  const rows = s.diffRows(before, after, 1);
+  assert.deepEqual(rows.map(row => `${row.kind[0]}${row.line} ${row.text}`), ["s4 line 4", "d5 line 5", "a5 line five", "a6 and more", "s7 line 6", "g0 ", "s25 line 24", "d25 line 25", "a26 line twenty-five", "s27 line 26"]);
+  assert.deepEqual(s.countRows(rows), { added: 3, removed: 2 });
+  assert.deepEqual(s.diffRows(null, "a\nb\n").map(row => row.kind), ["add", "add"]);
+  assert.deepEqual(s.diffRows("a\r\nb\r\n", "a\nb\n"), []);
+  assert.equal(s.shortPath("C:\\r", "c:/r/src/a.ts"), "src/a.ts");
+});

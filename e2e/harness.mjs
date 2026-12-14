@@ -162,6 +162,9 @@ export async function startApp({ args = [], reset = true, projects = [], exe = E
   await app.waitFor(`document.readyState === 'complete' && !!window.__TAURI_INTERNALS__`, { timeout: 60000, what: "the first load" });
   const modeSet = await evaluate(`!localStorage.getItem('typenova.viewMode') && (localStorage.setItem('typenova.viewMode', ${JSON.stringify(viewMode)}), true)`);
   if (projects.length || modeSet) {
+    // The program hands the files it was started with to the page once: they must be open (and so in the stored session) before the page is loaded again.
+    const files = args.filter(arg => fs.existsSync(arg) && fs.statSync(arg).isFile()).map(arg => path.basename(arg));
+    for (const name of files) await app.waitFor(`(localStorage.getItem('typenova.openSession.v1') ?? '').includes(${JSON.stringify(name)})`, { what: `${name} opened at the start` });
     if (projects.length) await evaluate(`localStorage.setItem('typenova.projectRoots', ${JSON.stringify(JSON.stringify(projects))})`);
     await send("Page.reload");
     await sleep(1500);

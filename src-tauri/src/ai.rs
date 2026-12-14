@@ -13,7 +13,7 @@ mod gemini;
 mod ollama;
 mod openai;
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 
 use crate::secrets;
 use serde::{Deserialize, Serialize};
@@ -76,7 +76,7 @@ pub struct AiFailure {
   pub message: String,
 }
 
-fn failure(kind: &str, status: Option<u16>, message: impl Into<String>) -> AiFailure {
+pub(crate) fn failure(kind: &str, status: Option<u16>, message: impl Into<String>) -> AiFailure {
   AiFailure { kind: kind.into(), status, message: message.into() }
 }
 
@@ -160,7 +160,7 @@ fn stop_reason_of(reason: &str) -> &'static str {
 }
 
 /// The text of a `data:` line of a server-sent-events stream.
-fn sse_data(line: &str) -> Option<&str> { line.strip_prefix("data:").map(str::trim) }
+pub(crate) fn sse_data(line: &str) -> Option<&str> { line.strip_prefix("data:").map(str::trim) }
 
 fn kind_of_error_type(error_type: &str) -> &'static str {
   match error_type {
@@ -210,7 +210,7 @@ fn failure_from_response(status: u16, body: &str) -> AiFailure {
   classify(Some(status), &value, body)
 }
 
-fn failure_from_ureq(error: ureq::Error) -> AiFailure {
+pub(crate) fn failure_from_ureq(error: ureq::Error) -> AiFailure {
   match error {
     ureq::Error::Status(status, response) => {
       let mut body = String::new();
@@ -221,7 +221,7 @@ fn failure_from_ureq(error: ureq::Error) -> AiFailure {
   }
 }
 
-fn agent(connect_secs: u64, read_secs: u64) -> ureq::Agent {
+pub(crate) fn agent(connect_secs: u64, read_secs: u64) -> ureq::Agent {
   ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(connect_secs)).timeout_read(Duration::from_secs(read_secs)).build()
 }
 
@@ -271,9 +271,9 @@ fn cancels() -> &'static Mutex<HashMap<String, Arc<AtomicBool>>> {
 }
 
 /// Registers a request for cancelling, and forgets it when it ends.
-struct Registered(String);
+pub(crate) struct Registered(String);
 impl Registered {
-  fn new(id: &str) -> (Self, Arc<AtomicBool>) {
+  pub(crate) fn new(id: &str) -> (Self, Arc<AtomicBool>) {
     let flag = Arc::new(AtomicBool::new(false));
     if let Ok(mut map) = cancels().lock() {
       map.insert(id.to_string(), flag.clone());

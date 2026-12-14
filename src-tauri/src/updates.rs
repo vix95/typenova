@@ -54,7 +54,7 @@ pub async fn update_install(app: AppHandle, pending: State<'_, PendingUpdate>) -
         let _ = progress_app.emit("update-progress", Progress { downloaded, total });
       },
       // The shells of the terminal are stopped before the program ends for the installer, as when it is closed.
-      move || { crate::terminal::kill_all(&exit_app); },
+      move || { crate::terminal::kill_all(&exit_app); crate::agent::command::end_all(); },
     )
     .await
     .map_err(|error| error.to_string())
