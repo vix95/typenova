@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.192", date: "2026-12-15", pl: "Kod: powrót do ostatniej rozmowy z Claude w terminalu jednym kliknięciem.", en: "Code: back to the last conversation with Claude in the terminal with one click." },
   { version: "0.5.191", date: "2026-12-14", pl: "Kod: Claude w terminalu jednym kliknięciem, także z abonamentem.", en: "Code: Claude in the terminal with one click, also with a subscription." },
   { version: "0.5.190", date: "2026-12-14", pl: "Kod: serwery MCP, hooki i osobna kopia repozytorium dla sesji.", en: "Code: MCP servers, hooks and a copy of the repository for a session." },
   { version: "0.5.189", date: "2026-12-14", pl: "Kod: agent Claude, który pracuje w Twoim projekcie, z Twoim kluczem API.", en: "Code: a Claude agent that works in your project, with your own API key." },
