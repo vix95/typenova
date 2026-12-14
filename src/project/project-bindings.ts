@@ -22,7 +22,7 @@ const rememberedRoots = rememberedProjectRoots();
 export function initProjectBindings(): void {
   $("openProject").addEventListener("click", () => void openProject());
   $("openProjectPrompt").addEventListener("click", () => void openProject());
-  $("addProjectFolder").addEventListener("click", () => void addProjectFolder());
+  for (const id of ["addProjectFolder", "addFolderFromMenu"]) $(id).addEventListener("click", () => void addProjectFolder());
   $("refreshProject").addEventListener("click", () => void refreshProjectTree());
   $("expandAllFolders").addEventListener("click", () => void expandAllFolders());
   $("collapseAllFolders").addEventListener("click", () => void collapseAllFolders());
