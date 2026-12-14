@@ -16,7 +16,8 @@ test("the menu of the side panel offers the commands of the view that is shown",
     await app.click("#viewMore");
     let now = await menu(app);
     assert.deepEqual([now.hidden, now.expanded], [false, "true"]);
-    assert.deepEqual(now.items, ["openProject", "refreshProject", "expandAllFolders", "collapseAllFolders", "closeProject"]);
+    if (process.env.E2E_SHOTS) await app.screenshot(`${process.env.E2E_SHOTS}/menu-files.png`);
+    assert.deepEqual(now.items, ["addFolderFromMenu", "openProject", "refreshProject", "expandAllFolders", "collapseAllFolders", "closeProject"]);
     const box = await app.evaluate(`(() => { const r = document.getElementById('viewMoreMenu').getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: innerWidth, h: innerHeight }; })()`);
     assert.ok(box.left >= 0 && box.right <= box.w && box.top >= 0 && box.bottom <= box.h, "the menu is inside the window");
     await app.key("Escape", "Escape", 27);

@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.188] - 2026-12-14
+
+### Added
+
+- **"Add a folder…" in the menu of the files** (the three dots above the tree), beside the button at the bottom of the panel.
+
 ## [0.5.187] - 2026-12-14
 
 ### Changed
