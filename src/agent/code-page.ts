@@ -17,25 +17,34 @@ import { el, iconButton, textButton } from "../ui/element";
 import { ICONS } from "../ui/icons";
 import { menuButton, type MenuItem } from "../ui/menu-button";
 import { askForName } from "../ui/name-dialog";
-import { showActionToast } from "../ui/toast";
+import { showActionToast, showToast } from "../ui/toast";
 import { listFiles, readContext, stopCommand } from "./agent-backend";
 import { compactNow, say, tryAgain } from "./agent-loop";
 import { agentModel } from "./agent-model";
 import { isRunning, isWaiting, onSessionWork, setStaying, stayingIn, stopAll, stopRun, type Message } from "./agent-run";
 import { createChanges, type ChangesView } from "./changes-view";
 import { createComposer, tokens, type Composer } from "./composer";
-import { listed, type Listed } from "./context-model";
+import { listed, titleOf, type Listed } from "./context-model";
 import { ConversationView } from "./conversation-view";
+import { addCopy, extrasOf, removeCopy } from "./extras";
+import { openExtras } from "./extras-dialog";
+import { branchName } from "./extras-model";
 import { hasAgentKey, installModels, knownModels } from "./models";
 import { createSession, deleteSession, flushSessions, lastChoices, onSessionsChanged, openSession, rememberChoices, renameSession, rulesOf, sessionHeads, sessionsReady, setRules } from "./session-store";
-import { groupHeads, type Choices, type Session, type SessionHead } from "./session-model";
+import { groupHeads, homeOf, type Choices, type Session, type SessionHead } from "./session-model";
 
 const SIDE_KEY = "typenova.agent.side", LAST_KEY = "typenova.agent.last", FILES_FRESH_MS = 20_000;
 const INIT = "Get to know this project: its purpose, its structure, how it is built, run and tested, and the conventions its code follows. Then write what an agent that comes here for the first time has to know into CLAUDE.md in this folder, short and exact: the commands, the structure in a few lines, the rules that cannot be seen from a single file. If there is a CLAUDE.md already, read it and improve it. Leave out what is obvious from the names of the files.";
 
 let current: Session | null = null;
-let draft: { folder: string | null; choices: Choices } = { folder: null, choices: lastChoices() };
+/** `copy`: the session is to work in a copy of the repository. */
+let draft: { folder: string | null; choices: Choices; copy: boolean } = { folder: null, choices: lastChoices(), copy: false };
 let branch: string | null = null;
+/** The repository the folder is in, and how many of its servers and hooks are on, of how many. */
+let repository: string | null = null;
+let extras = { on: 0, all: 0 };
+/** The folder all this is known of. */
+let looked: string | null = null;
 let commands: Listed[] = [];
 let files: { folder: string; at: number; list: Promise<string[]> } | null = null;
 let sideOpen = localStorage.getItem(SIDE_KEY) !== "closed";
@@ -56,14 +65,21 @@ const titleNow = (session: { title: string }): string => session.title || langTe
 
 async function lookAtFolder(): Promise<void> {
   const folder = folderNow();
-  branch = null; commands = []; files = null;
+  files = null;
+  // What is known of the same folder stays until it has been read again, so that nothing flickers.
+  if (folder !== looked) { branch = null; repository = null; commands = []; extras = { on: 0, all: 0 }; }
+  looked = folder;
   if (!folder) { drawHead(); return; }
-  const [context, repo] = await Promise.all([readContext(folder).catch(() => null), gitRepoRoot(folder).catch(() => null)]);
+  const [context, repo, added] = await Promise.all([readContext(folder).catch(() => null), gitRepoRoot(folder).catch(() => null), extrasOf(current ? homeOf(current) : folder).catch(() => null)]);
   const overview = repo ? await gitOverview(repo).catch(() => null) : null;
   if (folder !== folderNow()) return;
   commands = context ? listed(context) : [];
   branch = overview?.head ?? null;
+  repository = repo;
+  const items = [...added?.servers ?? [], ...added?.hooks ?? []];
+  extras = { on: items.filter(item => item.on).length, all: items.length };
   drawHead();
+  composer.refresh();
   if (!current) drawWelcome();
   conversation.setFiles(await filesNow());
 }
@@ -92,7 +108,7 @@ async function show(id: string): Promise<void> {
 }
 
 function beginNew(folder: string | null = folderNow()): void {
-  draft = { folder: folder ?? defaultTerminalRoot(), choices: lastChoices() };
+  draft = { folder: folder ?? defaultTerminalRoot(), choices: lastChoices(), copy: false };
   current = null;
   draw();
   void lookAtFolder();
@@ -127,14 +143,32 @@ function folderItems(): (MenuItem | null)[] {
 
 // ---- Sending
 
-function send(message: Message): void {
+/** A session that works in a copy of the repository, so that several can change it at once and the person's own files stay as they are. */
+async function sessionInCopy(folder: string, repo: string, text: string): Promise<Session> {
+  const made = await addCopy(repo, branchName(titleOf(text), crypto.randomUUID())), inner = folder.replace(/\\/g, "/").slice(repo.replace(/[\\/]+$/, "").length).replace(/^\/+/, "");
+  const session = createSession(inner ? `${made.path}/${inner}` : made.path, { ...draft.choices });
+  session.origin = { repo, copy: made.path, folder, branch: made.branch };
+  return session;
+}
+
+/** A copy is being made for the first message; another one waits in the field meanwhile. */
+let making = false;
+
+async function send(message: Message): Promise<void> {
+  if (making) { composer.setText(message.text); return; }
   const own = /^\/(compact|clear|init)\s*$/.exec(message.text)?.[1];
   if (own === "clear") { beginNew(); return; }
   if (own === "compact") { if (current && !isRunning(current.id)) void compactNow(current); return; }
   if (!hasAgentKey()) { composer.setText(message.text); openAiOptions(); return; }
   if (!current) {
     if (!draft.folder) { composer.setText(message.text); void pickFolder(); return; }
-    current = createSession(draft.folder, { ...draft.choices });
+    making = true;
+    try { current = draft.copy && repository ? await sessionInCopy(draft.folder, repository, message.text) : createSession(draft.folder, { ...draft.choices }); } catch (error) {
+      composer.setText(message.text);
+      showToast(`${langText("Nie udało się utworzyć kopii repozytorium", "The copy of the repository could not be made")}: ${String(error)}`);
+      return;
+    } finally { making = false; }
+    if (current.origin) branch = current.origin.branch;
     rememberLast(current.id);
     draw();
     void lookAtFolder();
@@ -154,9 +188,11 @@ async function erase(target: SessionHead): Promise<void> {
   const sure = await appConfirm(langText(`Usunąć sesję „${titleNow(target)}”? Rozmowa zniknie na stałe. Zmienione pliki zostają.`, `Delete the session “${titleNow(target)}”? The conversation is gone for good. The changed files stay.`), { confirmLabel: langText("Usuń", "Delete"), primaryAction: "cancel" });
   if (!sure) return;
   stopRun(target.id);
-  for (const id of stayingIn(target.id)) void stopCommand(id);
+  await Promise.allSettled(stayingIn(target.id).map(stopCommand));
+  const origin = (await openSession(target.id))?.origin;
   await deleteSession(target.id);
   if (current?.id === target.id) beginNew(target.folder);
+  if (origin) await removeCopy(origin.repo, origin.copy).catch(() => showActionToast(langText(`Kopia repozytorium zostaje, bo są w niej niezapisane w Git zmiany: ${origin.copy}`, `The copy of the repository stays, as it holds changes that are not in Git: ${origin.copy}`), langText("Otwórz", "Open"), () => beginNew(origin.copy)));
 }
 
 function sessionRow(item: SessionHead): HTMLElement {
@@ -176,7 +212,11 @@ function sessionRow(item: SessionHead): HTMLElement {
   return row;
 }
 
+let listTimer = 0;
 function drawList(): void {
+  window.clearTimeout(listTimer);
+  // An open menu belongs to a row that would go: the list waits until it is closed.
+  if (list.querySelector(".pop-menu:not([hidden])")) { listTimer = window.setTimeout(drawList, 250); return; }
   const top = list.scrollTop, groups = groupHeads(sessionHeads());
   list.setAttribute("aria-label", langText("Sesje agenta", "Sessions of the agent"));
   list.replaceChildren(textButton("plain-button code-new", langText("Nowa sesja", "New session"), () => beginNew(), "plus"), ...groups.flatMap(group => [el("div", "side-label", basename(group.folder)), ...group.heads.map(sessionRow)]));
@@ -190,17 +230,20 @@ function drawList(): void {
 // ---- The head of the conversation
 
 function sessionMenu(session: Session): (MenuItem | null)[] {
-  const rules = rulesOf(session.folder), staying = stayingIn(session.id);
+  const home = homeOf(session), rules = rulesOf(home), staying = stayingIn(session.id);
   return [
     { label: langText("Zmień nazwę…", "Rename…"), run: () => void rename(session) },
     { label: langText("Podsumuj rozmowę i zwolnij miejsce", "Sum the conversation up and make room"), disabled: isRunning(session.id) || !session.messages.length, run: () => void compactNow(session) },
-    { label: langText("Nowa sesja w tym folderze", "New session in this folder"), run: () => beginNew(session.folder) },
+    { label: langText("Nowa sesja w tym folderze", "New session in this folder"), run: () => beginNew(home) },
+    { label: langText("Serwery MCP i hooki…", "MCP servers and hooks…"), run: () => void showExtras(home) },
     ...(staying.length ? [{ label: langText(`Zatrzymaj polecenia w tle (${staying.length})`, `Stop the commands in the background (${staying.length})`), run: () => { for (const id of staying) void stopCommand(id).then(() => setStaying(session, id, false)); } }] : []),
-    ...(rules.length ? [{ label: langText(`Zapomnij dozwolone polecenia (${rules.length})`, `Forget the allowed commands (${rules.length})`), run: () => setRules(session.folder, []) }] : []),
+    ...(rules.length ? [{ label: langText(`Zapomnij stałe zezwolenia (${rules.length})`, `Forget what is always allowed (${rules.length})`), run: () => setRules(home, []) }] : []),
     null,
     { label: langText("Usuń sesję…", "Delete the session…"), danger: true, run: () => void erase(session) },
   ];
 }
+
+async function showExtras(folder: string): Promise<void> { await openExtras(folder); void lookAtFolder(); }
 
 function meter(session: Session): HTMLElement {
   const box = el("span", "code-meter"), bar = el("span", "code-meter-bar"), fill = el("span"), share = Math.min(1, session.context / session.contextSize);
@@ -222,18 +265,26 @@ function toggleSide(): void {
   drawHead();
 }
 
+// The head is drawn again with every step of the agent; its buttons stay the same ones, so that no click is lost and an open menu stays open.
+const headNow = el("div", "code-head-now"), sideButton = textButton("code-choice", "", toggleSide), moreButton = iconButton("more", "", () => undefined);
+const moreMenu = menuButton(moreButton, "", () => (current ? sessionMenu(current) : []));
+head.append(headNow, sideButton, moreMenu);
+
 function drawHead(): void {
   const session = current;
   head.hidden = !session;
   page.classList.toggle("is-side-open", !!session && sideShown());
   if (!session) return;
-  const names = el("div", "code-names-now"), where = el("small", "", [basename(session.folder), branch].filter(Boolean).join(" · ")), count = changes.count();
+  const names = el("div", "code-names-now"), where = el("small", "", [basename(homeOf(session)), session.origin ? langText(`kopia na gałęzi ${session.origin.branch}`, `copy on the branch ${session.origin.branch}`) : branch].filter(Boolean).join(" · ")), count = changes.count();
   where.dataset.tooltip = session.folder;
   names.append(el("h1", "", titleNow(session)), where);
-  const side = textButton("code-choice", `${langText("Zmiany", "Changes")}${count ? ` ${count}` : ""}`, toggleSide);
-  side.setAttribute("aria-pressed", String(sideShown()));
-  side.dataset.tooltip = langText("Pokaż albo ukryj kroki i zmienione pliki", "Show or hide the steps and the changed files");
-  head.replaceChildren(names, meter(session), side, menuButton(iconButton("more", langText("Więcej poleceń sesji", "More commands of the session"), () => undefined), langText("Polecenia sesji", "Commands of the session"), () => sessionMenu(session)));
+  headNow.replaceChildren(names, meter(session));
+  sideButton.querySelector("span")!.textContent = `${langText("Zmiany", "Changes")}${count ? ` ${count}` : ""}`;
+  sideButton.setAttribute("aria-pressed", String(sideShown()));
+  sideButton.dataset.tooltip = langText("Pokaż albo ukryj kroki i zmienione pliki", "Show or hide the steps and the changed files");
+  moreButton.dataset.tooltip = langText("Więcej poleceń sesji", "More commands of the session");
+  moreButton.setAttribute("aria-label", moreButton.dataset.tooltip);
+  moreMenu.querySelector(".pop-menu")!.setAttribute("aria-label", langText("Polecenia sesji", "Commands of the session"));
 }
 
 function drawWelcome(): void {
@@ -250,6 +301,7 @@ function drawWelcome(): void {
     el("h1", "", langText("Co robimy?", "What shall we do?")),
     el("p", "", langText("Agent czyta projekt, zmienia pliki i uruchamia polecenia w wybranym folderze. Korzysta z Twoich instrukcji (CLAUDE.md), umiejętności i poleceń.", "The agent reads the project, changes files and runs commands in the folder you choose. It uses your instructions (CLAUDE.md), skills and commands.")),
     menuButton(choose, langText("Folder sesji", "Folder of the session"), folderItems),
+    ...(folder ? [textButton("quiet-button", extras.all ? langText(`Serwery MCP i hooki: włączone ${extras.on} z ${extras.all}`, `MCP servers and hooks: ${extras.on} of ${extras.all} on`) : langText("Dodaj serwer MCP", "Add an MCP server"), () => void showExtras(folder), "settings")] : []),
   );
   if (hasAgentKey()) return;
   const note = el("div", "code-note is-info");
@@ -288,11 +340,19 @@ function tell(session: Session): void {
 }
 
 let headFrame = 0;
+let filesTimer = 0;
+/** The agent may have made new files: the places it names are to open them. */
+function filesChanged(): void {
+  window.clearTimeout(filesTimer);
+  filesTimer = window.setTimeout(() => { files = null; void filesNow().then(list => conversation.setFiles(list)); }, 400);
+}
+
 function onWork(session: Session, entry: Parameters<Parameters<typeof onSessionWork>[0]>[1]): void {
   tell(session);
   if (current?.id !== session.id) return;
   conversation.changed(entry);
   if (entry?.kind === "tool" && (entry.name === "edit_file" || entry.name === "write_file" || entry.name === "update_todos") && entry.state === "done") changes.show(session);
+  if (entry?.kind === "tool" && (entry.name === "write_file" || entry.name === "run_command") && entry.state === "done") filesChanged();
   headFrame ||= requestAnimationFrame(() => { headFrame = 0; drawHead(); composer.refresh(); });
 }
 
@@ -300,7 +360,7 @@ function build(): void {
   conversation = new ConversationView(session => void tryAgain(session));
   changes = createChanges(() => drawHead());
   composer = createComposer({
-    choices: choicesNow, setChoices, canSetWeb: () => !current, running: () => !!current && isRunning(current.id), send, stop: () => { if (current) stopRun(current.id); }, commands: () => commands, files: filesNow,
+    choices: choicesNow, setChoices, isNew: () => !current, copy: () => (repository && branch ? draft.copy : null), setCopy: on => { draft.copy = on; composer.refresh(); }, running: () => !!current && isRunning(current.id), send: message => void send(message), stop: () => { if (current) stopRun(current.id); }, commands: () => commands, files: filesNow,
   });
   const main = el("div", "code-main"), foot = el("div", "code-foot");
   foot.append(composer.element);

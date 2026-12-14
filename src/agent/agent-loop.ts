@@ -10,6 +10,7 @@ import { agentModel, compactAt, contextOf, costOf, plainRequest, refusedExtra, r
 import { commandShell, readContext, readFile, readWritten, Stopped, streamAnswer } from "./agent-backend";
 import { runTool, seenKey, toolEntry, type Workplace } from "./agent-tools";
 import { continued, filesNamed, listed, modeNote, slashOf, summaryOf, SUMMARY_REQUEST, systemPrompt, titleOf, withArguments, type ProjectContext } from "./context-model";
+import { hooksFor, runHooks, sessionTools } from "./extras";
 import { failureText } from "./failure-text";
 import { knownModels } from "./models";
 import type { Entry, Session, ToolEntry } from "./session-model";
@@ -18,7 +19,7 @@ import { helperTools, runsBeside, toolsFor } from "./tool-specs";
 
 /** How long to wait before the service is asked again when it is busy. */
 const WAITS_MS = [2000, 5000, 12_000, 30_000, 60_000];
-const MAX_PAUSES = 10, MAX_CUT = 2, HELPER_ROUNDS = 40;
+const MAX_PAUSES = 10, MAX_CUT = 2, MAX_HELD = 5, HELPER_ROUNDS = 40;
 
 const modelOf = (session: Session): AgentModel => agentModel(session.model, knownModels());
 const textBlock = (text: string): Block => ({ type: "text", text });
@@ -130,7 +131,9 @@ function showMessage(session: Session, message: Message): void {
 /** The rules of the session, put together once. */
 async function prepare(session: Session, context: ProjectContext, branch: string | null): Promise<void> {
   if (session.system) return;
-  const shell = await commandShell();
+  const [shell, { tools, silent }] = await Promise.all([commandShell(), sessionTools(session)]);
+  session.extras = tools;
+  for (const server of silent) addEntry<Entry>(session, { kind: "note", tone: "error", text: langText(`Serwer MCP nie odpowiada, sesja zaczyna się bez niego. ${server}`, `An MCP server does not answer; the session begins without it. ${server}`) } as Entry);
   session.system = systemPrompt(context, {
     folder: session.folder, platform: navigator.userAgent.includes("Windows") ? "Windows" : navigator.userAgent.includes("Mac") ? "macOS" : "Linux",
     shell: shell.kind === "powershell" ? "PowerShell" : shell.kind, date: new Date().toISOString().slice(0, 10), branch, web: session.web,
@@ -144,7 +147,7 @@ async function sumUp(run: Run, working: boolean): Promise<void> {
   const { session } = run, of = modelOf(session), before = session.context;
   setStep(run, "summing");
   const messages: ApiMessage[] = [...session.messages, { role: "user", content: [...openCalls(session.messages), textBlock(SUMMARY_REQUEST)] }];
-  const request = requestBody({ model: of, effort: "low", system: session.system, tools: toolsFor(session.web), messages, maxTokens: 24_000 });
+  const request = requestBody({ model: of, effort: "low", system: session.system, tools: toolsFor(session.web, session.extras), messages, maxTokens: 24_000 });
   const answer = await askModel(run, request, () => undefined, () => undefined), summary = summaryOf(answerText(answer));
   count(session, of, answer);
   if (!summary) throw new AiFailure("api", langText("Nie udało się podsumować rozmowy.", "The conversation could not be summed up."));
@@ -189,7 +192,7 @@ async function carryOut(place: Workplace, calls: readonly ToolCall[]): Promise<{
 }
 
 /** A helper that reads and searches for the agent, in a conversation of its own. */
-async function help(run: Run, context: ProjectContext, task: string, entry: ToolEntry): Promise<string> {
+async function help(run: Run, context: ProjectContext, hooks: Workplace["hooks"], task: string, entry: ToolEntry): Promise<string> {
   const { session } = run, of = modelOf(session), messages: ApiMessage[] = [{ role: "user", content: [textBlock(task)] }];
   const system = `You look things up in a project for another agent. You can read and search, not change anything. Work in ${session.folder}; paths may be relative to it. Ask for everything that does not depend on another result in one go. Answer with what was asked, complete and brief, naming files and lines (path:line). Say so when you did not find something.`;
   let looked = 0;
@@ -200,7 +203,7 @@ async function help(run: Run, context: ProjectContext, task: string, entry: Tool
     if (answer.stop !== "tool_use" || !calls.length) return answerText(answer) || "The helper gave no answer.";
     const results = await Promise.all(calls.map(async call => {
       const shown: ToolEntry = { id: `${entry.id}-${call.id}`, kind: "tool", name: call.name, input: call.input, state: "running", result: "" };
-      const result = await runTool({ run: { ...run, alone: true }, context, helper: () => Promise.resolve("") }, call, shown);
+      const result = await runTool({ run: { ...run, alone: true }, context, hooks, helper: () => Promise.resolve("") }, call, shown);
       return { type: "tool_result", tool_use_id: call.id, content: result.content, ...(result.failed ? { is_error: true } : {}) } as Block;
     }));
     looked += calls.length;
@@ -221,12 +224,12 @@ async function takeQueue(run: Run, context: ProjectContext): Promise<Block[]> {
 }
 
 /** One answer of the model and what follows from it. True when the turn goes on. */
-async function step(run: Run, place: Workplace, state: { pauses: number; cut: number; container: string | null }): Promise<boolean> {
+async function step(run: Run, place: Workplace, state: { pauses: number; cut: number; held: number; container: string | null }): Promise<boolean> {
   const { session } = run, of = modelOf(session);
   if (session.context >= compactAt(of, session.contextSize)) await sumUp(run, true);
   setStep(run, "thinking");
   const display = new Display(session, of.tellsProgress);
-  const request = requestBody({ model: of, effort: session.effort, system: session.system, tools: toolsFor(session.web), messages: session.messages, container: state.container });
+  const request = requestBody({ model: of, effort: session.effort, system: session.system, tools: toolsFor(session.web, session.extras), messages: session.messages, container: state.container });
   let answer: Answer;
   try { answer = await askModel(run, request, (partial, index) => { display.show(partial, index); if (index >= 0) setStep(run, "writing"); }, () => display.takeBack()); } catch (error) {
     if (error instanceof Stopped && error.answer) { const kept = stoppedBlocks(error.answer); if (kept.length) session.messages.push({ role: "assistant", content: kept }); }
@@ -251,8 +254,12 @@ async function step(run: Run, place: Workplace, state: { pauses: number; cut: nu
   if (answer.stop === "pause_turn" && ++state.pauses <= MAX_PAUSES) return true;
   if (answer.stop === "max_tokens" && ++state.cut <= MAX_CUT) { session.messages.push({ role: "user", content: [textBlock("Your answer was cut off at its greatest length. Go on from where it stopped.")] }); return true; }
   const more = await takeQueue(run, place.context);
-  if (more.length) session.messages.push({ role: "user", content: more });
-  return more.length > 0;
+  if (more.length) { session.messages.push({ role: "user", content: more }); return true; }
+  // A hook may hold the agent at the end: it says what is still missing.
+  const end = await runHooks(session, place.hooks, { event: "Stop", again: state.held > 0 });
+  if (end.refused === null || ++state.held > MAX_HELD) return false;
+  session.messages.push({ role: "user", content: [textBlock(`A hook of the person says that the work is not done: ${end.refused}`)] });
+  return true;
 }
 
 /** Runs `work` as the work of a session and tells the person how it ended when it did not end well. */
@@ -269,8 +276,8 @@ async function during(session: Session, work: (run: Run) => Promise<void>): Prom
   }
 }
 
-async function turn(run: Run, context: ProjectContext): Promise<void> {
-  const place: Workplace = { run, context, helper: (task, entry) => help(run, context, task, entry) }, state = { pauses: 0, cut: 0, container: null };
+async function turn(run: Run, context: ProjectContext, hooks: Workplace["hooks"]): Promise<void> {
+  const place: Workplace = { run, context, hooks, helper: (task, entry) => help(run, context, hooks, task, entry) }, state = { pauses: 0, cut: 0, held: 0, container: null };
   while (await step(run, place, state)) { /* until there is nothing more to do */ }
 }
 
@@ -278,14 +285,21 @@ async function turn(run: Run, context: ProjectContext): Promise<void> {
 const unsent = new Map<string, { message: Message; branch: string | null }>();
 
 async function begin(run: Run): Promise<void> {
-  const { session } = run, waiting = unsent.get(session.id), context = await readContext(session.folder), open = openCalls(session.messages);
+  const { session } = run, waiting = unsent.get(session.id), [context, hooks] = await Promise.all([readContext(session.folder), hooksFor(session)]), open = openCalls(session.messages);
   if (waiting) {
+    const first = !session.system, start = first ? await runHooks(session, hooks, { event: "SessionStart" }) : null, sent = await runHooks(session, hooks, { event: "UserPromptSubmit", prompt: waiting.message.text });
+    if (sent.refused !== null) {
+      unsent.delete(session.id);
+      addEntry<Entry>(session, { kind: "note", tone: "error", text: langText(`Hook zatrzymał tę wiadomość: ${sent.refused}`, `A hook stopped this message: ${sent.refused}`) } as Entry);
+      return;
+    }
     await prepare(session, context, waiting.branch);
-    session.messages.push({ role: "user", content: [...open, ...await userBlocks(session, context, waiting.message)] });
+    const said = [start?.context, sent.context].filter(Boolean).join("\n");
+    session.messages.push({ role: "user", content: [...open, ...(said ? [textBlock(`<system-reminder>\nFrom the hooks of the person:\n${said}\n</system-reminder>`)] : []), ...await userBlocks(session, context, waiting.message)] });
     unsent.delete(session.id);
   } else if (open.length) session.messages.push({ role: "user", content: open });
   else if (session.messages[session.messages.length - 1]?.role !== "user") session.messages.push({ role: "user", content: [textBlock("Go on.")] });
-  await turn(run, context);
+  await turn(run, context, hooks);
 }
 
 /** Says something to the agent. While it is at work, the message is handed over at its next step. */

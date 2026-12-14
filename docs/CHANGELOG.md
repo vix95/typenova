@@ -2,6 +2,16 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.190] - 2026-12-14
+
+### Added
+
+- **MCP servers on the "Code" page**: programs on this computer and services on the web that give the agent more tools. Those set up for the project (`.mcp.json`) or by the person are listed, and a new one can be added. The agent asks before it uses such a tool, until it is allowed for good.
+- **Hooks**: the commands in `.claude/settings.json` are run when a session begins, a message is sent, before and after a tool, and at the end. A hook can refuse a step or tell the agent something.
+- **A copy of the repository for a session** ("Own copy" under the message field): the agent works on a branch of its own, and the files in the chosen folder stay as they are. Deleting the session removes the copy, unless it holds changes that are not committed; the branch stays.
+
+Servers and hooks are programs from outside, so each is off until it is switched on, and off again when its setup changes.
+
 ## [0.5.189] - 2026-12-14
 
 ### Added

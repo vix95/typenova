@@ -85,7 +85,7 @@ const definition = (name: ToolName): Record<string, unknown> => {
 const WEB = [{ type: "web_search_20260318", name: "web_search", max_uses: 8 }, { type: "web_fetch_20260318", name: "web_fetch", max_uses: 8 }];
 
 /** All tools of a session. The list is the same from its first request to its last: the thoughts of the model are tied to it, and so is the cache. */
-export const toolsFor = (web: boolean): unknown[] => [...(Object.keys(SPECS) as ToolName[]).map(definition), ...(web ? WEB : [])];
+export const toolsFor = (web: boolean, extras: readonly { definition: unknown }[] = []): unknown[] => [...(Object.keys(SPECS) as ToolName[]).map(definition), ...(web ? WEB : []), ...extras.map(extra => extra.definition)];
 
 /** What a helper may use. */
 export const LOOKING_TOOLS: readonly ToolName[] = ["read_file", "find_files", "search_text"];

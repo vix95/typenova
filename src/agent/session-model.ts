@@ -2,6 +2,7 @@
 import { agentModel, AGENT_MODELS, DEFAULT_CONTEXT, validContext, validEffort, type Effort } from "./agent-model.js";
 import { MODES, type Mode } from "./permission-model.js";
 import type { ApiMessage } from "./stream-model.js";
+import type { ExtraTool } from "./extras-model.js";
 import type { Todo } from "./tool-specs.js";
 
 export interface DiffSummary { added: number; removed: number }
@@ -44,7 +45,14 @@ export interface Session {
   seen: Record<string, string>;
   /** The way of working the model was told last. */
   toldMode: Mode | null;
+  /** The tools of servers, set with the first message. */
+  extras: ExtraTool[];
+  /** Of a session that works in a copy of the repository: where the copy was made from. */
+  origin: { repo: string; copy: string; folder: string; branch: string } | null;
 }
+
+/** The folder the person chose, also when the work goes on in a copy of it. */
+export const homeOf = (session: Session): string => session.origin?.folder ?? session.folder;
 
 /** What the list of sessions shows without opening them. */
 export interface SessionHead { id: string; title: string; folder: string; created: number; updated: number; cost: number }
@@ -53,10 +61,10 @@ export interface Choices { model: string; effort: Effort; contextSize: number; m
 export const defaultChoices = (): Choices => ({ model: AGENT_MODELS[0].id, effort: AGENT_MODELS[0].effort, contextSize: DEFAULT_CONTEXT, mode: "ask", web: true });
 
 export const newSession = (id: string, folder: string, choices: Choices, now: number): Session => ({
-  id, title: "", named: false, folder, created: now, updated: now, ...choices, system: "", messages: [], entries: [], todos: [], context: 0, cost: 0, changes: {}, seen: {}, toldMode: null,
+  id, title: "", named: false, folder, created: now, updated: now, ...choices, system: "", messages: [], entries: [], todos: [], context: 0, cost: 0, changes: {}, seen: {}, toldMode: null, extras: [], origin: null,
 });
 
-export const headOf = ({ id, title, folder, created, updated, cost }: Session): SessionHead => ({ id, title, folder, created, updated, cost });
+export const headOf = (session: Session): SessionHead => ({ id: session.id, title: session.title, folder: homeOf(session), created: session.created, updated: session.updated, cost: session.cost });
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -84,6 +92,7 @@ export function parseSession(raw: string): Session | null {
     id: text(value.id), title: text(value.title), named: value.named === true, folder: text(value.folder), created: amount(value.created), updated: amount(value.updated), ...parseChoices(value),
     system: text(value.system), messages: value.messages as ApiMessage[], entries, todos: Array.isArray(value.todos) ? value.todos as Todo[] : [], context: amount(value.context), cost: amount(value.cost),
     changes: isRecord(value.changes) ? value.changes as Record<string, ChangedFile> : {}, seen: isRecord(value.seen) ? value.seen as Record<string, string> : {}, toldMode: MODES.includes(value.toldMode as Mode) ? value.toldMode as Mode : null,
+    extras: Array.isArray(value.extras) ? value.extras as ExtraTool[] : [], origin: isRecord(value.origin) ? value.origin as Session["origin"] : null,
   };
 }
 

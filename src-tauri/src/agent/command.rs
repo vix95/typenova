@@ -80,7 +80,21 @@ pub fn shell() -> Shell {
   }).clone()
 }
 
-fn prepared(shell: &Shell, root: &Path, command: &str) -> Command {
+/// Without a window of its own, and in a group of its own, so that what it starts can be ended with it.
+pub fn quietly(call: &mut Command) {
+  #[cfg(windows)]
+  {
+    use std::os::windows::process::CommandExt;
+    call.creation_flags(0x0800_0000);
+  }
+  #[cfg(unix)]
+  {
+    use std::os::unix::process::CommandExt;
+    call.process_group(0);
+  }
+}
+
+pub fn prepared(shell: &Shell, root: &Path, command: &str) -> Command {
   let mut call = Command::new(&shell.path);
   if shell.kind == "powershell" {
     use base64::Engine;
@@ -94,23 +108,13 @@ fn prepared(shell: &Shell, root: &Path, command: &str) -> Command {
   call.current_dir(shown(root)).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
   // Nobody is there to answer a question or to turn a page.
   for (name, value) in [("GIT_TERMINAL_PROMPT", "0"), ("GIT_PAGER", "cat"), ("PAGER", "cat"), ("NO_COLOR", "1"), ("TERM", "dumb"), ("PYTHONIOENCODING", "utf-8"), ("GIT_EDITOR", "true")] { call.env(name, value); }
-  #[cfg(windows)]
-  {
-    use std::os::windows::process::CommandExt;
-    call.creation_flags(0x0800_0000); // no console window
-  }
-  #[cfg(unix)]
-  {
-    use std::os::unix::process::CommandExt;
-    call.process_group(0); // its children end with it
-  }
+  quietly(&mut call);
   call
 }
 
-/// Ends a command with everything it has started.
-fn end(running: &mut Running) {
-  running.stopped = true;
-  let id = running.child.id();
+/// Ends a program with everything it has started.
+pub fn end_tree(child: &mut Child) {
+  let id = child.id();
   #[cfg(windows)]
   {
     use std::os::windows::process::CommandExt;
@@ -120,7 +124,12 @@ fn end(running: &mut Running) {
   {
     let _ = Command::new("kill").args(["-9", "--", &format!("-{id}")]).stdout(Stdio::null()).stderr(Stdio::null()).status();
   }
-  let _ = running.child.kill();
+  let _ = child.kill();
+}
+
+fn end(running: &mut Running) {
+  running.stopped = true;
+  end_tree(&mut running.child);
 }
 
 fn listen(mut from: impl Read + Send + 'static, output: Arc<Mutex<Output>>, tell: Tell) -> std::thread::JoinHandle<()> {
@@ -222,6 +231,7 @@ pub async fn agent_shell() -> Result<Shell, String> { blocking(|| Ok(shell())).a
 pub fn end_all() {
   let left: Vec<_> = all().lock().map(|mut all| all.drain().map(|(_, running)| running).collect()).unwrap_or_default();
   for running in left { stop(&running); }
+  super::mcp::end_all();
 }
 
 #[cfg(test)]

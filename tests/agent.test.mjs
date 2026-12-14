@@ -236,3 +236,52 @@ test("a difference shows the changed lines with a few around them", async () => 
   assert.deepEqual(s.diffRows("a\r\nb\r\n", "a\nb\n"), []);
   assert.equal(s.shortPath("C:\\r", "c:/r/src/a.ts"), "src/a.ts");
 });
+
+test("the tools of a server get names of their own, and its answers become parts of a message", async () => {
+  const x = await load("extras-model");
+  const server = { name: "my server", source: "project", what: "", stamp: "s1" };
+  const tools = x.extraTools(server, [{ name: "b.c", description: "", inputSchema: null, readOnly: false }, { name: "b c", description: "D", inputSchema: { type: "object", properties: { a: {} } }, readOnly: true }]);
+  assert.deepEqual(tools.map(tool => [tool.name, tool.tool]), [["mcp__my_server__b_c", "b c"], ["mcp__my_server__b_c_2", "b.c"]]);
+  assert.ok(tools.every(tool => /^[A-Za-z0-9_-]{1,64}$/.test(tool.name) && tool.definition.input_schema.type === "object" && tool.definition.description));
+  const result = x.serverResult({ isError: true, content: [{ type: "text", text: "t" }, { type: "image", mimeType: "image/png", data: "AA" }, { type: "resource", resource: { uri: "u", text: "r" } }, { type: "audio" }] });
+  assert.deepEqual([result.failed, result.content.map(block => block.type), result.text], [true, ["text", "image", "text", "text"], "t\nr\n[audio]"]);
+  assert.equal(x.serverResult({}).content.length, 1);
+});
+
+test("a hook fits by the names these files use, and refuses by its exit code or in words", async () => {
+  const x = await load("extras-model");
+  const hook = { source: "project", event: "PreToolUse", matcher: "Edit|Write", command: "c", seconds: 5 };
+  assert.deepEqual(["edit_file", "write_file", "run_command", "mcp__Edit"].map(tool => x.hookFits(hook, "PreToolUse", tool)), [true, true, false, false]);
+  assert.equal(x.hookFits({ ...hook, matcher: "(" }, "PreToolUse", "edit_file"), false, "a broken pattern fits nothing");
+  assert.equal(x.hookFits(hook, "Stop", null), false);
+  assert.deepEqual(x.hookToolInput("edit_file", { path: "a", old_text: "x", new_text: "y" }, path => "/r/" + path), { file_path: "/r/a", old_string: "x", new_string: "y", replace_all: false });
+  const says = (code, output = "", errors = "", event = "PreToolUse") => x.hookAnswer(event, { code, output, errors });
+  assert.equal(says(2, "", "no").refused, "no");
+  assert.equal(says(1, "", "broken").refused, null);
+  assert.equal(says(0, '{"decision":"block","reason":"why"}').refused, "why");
+  assert.equal(says(0, '{"hookSpecificOutput":{"permissionDecision":"deny","permissionDecisionReason":"never"}}').refused, "never");
+  assert.equal(says(0, '{"hookSpecificOutput":{"permissionDecision":"allow"}}').refused, null);
+  assert.deepEqual([says(0, "words").context, says(0, "words", "", "SessionStart").context], ["", "words"]);
+});
+
+test("what sets up servers and hooks is not changed without a question", async () => {
+  const p = await load("permission-model");
+  assert.deepEqual([".mcp.json", "sub/.mcp.json", ".claude/settings.json", "a.json"].map(path => p.changeVerdict(path, "auto", false)), ["ask", "ask", "ask", "allow"]);
+});
+
+test("a server or a hook is off until it is switched on, and again when it has changed", async () => {
+  const x = await load("extras-model");
+  const server = { name: "a", source: "project", what: "", stamp: "1" };
+  const allowed = x.withAllowed({}, "project", "C:\\R\\", x.serverMark(server), true);
+  assert.equal(x.isAllowed(allowed, "project", "c:/r", x.serverMark(server)), true);
+  assert.equal(x.isAllowed(allowed, "project", "c:/other", x.serverMark(server)), false);
+  assert.equal(x.isAllowed(allowed, "user", "c:/r", x.serverMark(server)), false);
+  assert.equal(x.isAllowed(allowed, "project", "c:/r", x.serverMark({ ...server, stamp: "2" })), false);
+  assert.equal(x.isAllowed(x.withAllowed(allowed, "project", "c:/r", x.serverMark(server), false), "project", "c:/r", x.serverMark(server)), false);
+  assert.deepEqual(x.parseAllowed("nonsense"), {});
+  assert.deepEqual(x.setupOf('npx -y "a b" c'), { command: "npx", args: ["-y", "a b", "c"] });
+  assert.deepEqual(x.setupOf("https://x.example/mcp"), { url: "https://x.example/mcp" });
+  assert.equal(x.setupOf("  "), null);
+  assert.equal(x.branchName("Popraw błąd w żółtym menu!", "AB-12cd9"), "popraw-blad-w-zoltym-menu-ab12c");
+  assert.equal(x.branchName("???", "12345"), "session-12345");
+});
