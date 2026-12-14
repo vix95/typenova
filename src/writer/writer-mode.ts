@@ -23,7 +23,13 @@ function applyEverywhere(): void {
   }
   syncPreviewForActiveDocument();
   if (previewState.previewVisible) schedulePreview();
-  requestAnimationFrame(() => { view.requestMeasure(); view.focus(); });
+  // The next frame may be late (a busy computer, a covered window): who has moved to another place by then keeps the keyboard there.
+  const before = document.activeElement;
+  requestAnimationFrame(() => {
+    view.requestMeasure();
+    const now = document.activeElement;
+    if (now === before || now === document.body) view.focus();
+  });
 }
 
 /** A Ctrl+click on a link: a web address opens in the browser, a path opens the note (relative to the document), an anchor is not followed here. */

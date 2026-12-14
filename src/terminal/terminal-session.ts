@@ -6,7 +6,7 @@ import "@xterm/xterm/css/xterm.css";
 import { langText } from "../i18n/language";
 import { bytesOfBase64, killTerminal, resizeTerminal, spawnTerminal, writeTerminal, type TerminalEvent } from "./terminal-backend";
 import { isScreenAnswer, KEPT_LINES, parseMark, typedText } from "./terminal-memory-model";
-import { fontSizeFor } from "./terminal-model";
+import { fontSizeFor, windowsBuildOf } from "./terminal-model";
 import { terminalTheme } from "./terminal-theme";
 
 export interface SessionHooks {
@@ -26,6 +26,8 @@ export interface StartOptions {
   shell: string; args: string[]; folders: string[]; startup: string;
   /** Ask the shell to tell its folder and its commands. */
   marks: boolean;
+  /** The commands of this terminal (see `SpawnOptions`). */
+  history: string[] | null;
   /** The picture of the last session, drawn before the shell starts, and the line under it. */
   picture?: { screen: string; note: string };
 }
@@ -55,6 +57,12 @@ function letterWidth(): number {
   probe.font = `100px ${FONT_FAMILY}`;
   return letterRatio = probe.measureText("W").width / 100 || 0.55;
 }
+
+interface AgentData { getHighEntropyValues: (hints: string[]) => Promise<{ platformVersion?: string }> }
+let build: Promise<number | null> | null = null;
+/** The build of Windows (see `windowsBuildOf`), asked for once. */
+const windowsBuild = (): Promise<number | null> => build ??= Promise.resolve((navigator as Navigator & { userAgentData?: AgentData }).userAgentData?.getHighEntropyValues(["platformVersion"]))
+  .then(told => windowsBuildOf(told?.platformVersion), () => null);
 
 /** Pending paste of text read from the clipboard (xterm turns it into a bracketed paste when the shell asks for that). */
 function pasteFromClipboard(term: Terminal): void {
@@ -112,7 +120,9 @@ export class TerminalSession {
     this.term.parser.registerOscHandler(MARK_CODE, data => { this.handleMark(data); return true; });
     this.term.attachCustomKeyEventHandler(event => this.handleKey(event));
     this.term.onData(data => this.handleInput(data));
-    this.term.onResize(() => void this.tellSize());
+    this.term.onResize(() => { void this.tellSize(); this.markScroll(); });
+    this.term.onWriteParsed(() => this.markScroll());
+    this.term.buffer.onBufferChange(() => this.markScroll());
   }
 
   /**
@@ -281,7 +291,9 @@ export class TerminalSession {
   show(visible: boolean): void { this.element.hidden = !visible; if (visible) { this.scheduleFit(); } }
   setFontSize(size: number, fits: boolean): void { this.fontSize = size; this.fitsFont = fits; this.scheduleFit(); }
   refreshTheme(): void { this.term.options.theme = terminalTheme(); }
-  clear(): void { this.term.clear(); this.hooks.onChange(); }
+  /** The scroll bar is shown while there is something to scroll to, as in the rest of the program. */
+  private markScroll(): void { this.element.classList.toggle("can-scroll", this.term.buffer.active.length > this.term.rows); }
+  clear(): void { this.term.clear(); this.markScroll(); this.hooks.onChange(); }
 
   private get isBlank(): boolean {
     const buffer = this.term.buffer.active;
@@ -313,9 +325,12 @@ export class TerminalSession {
   /** Starts the shell. The screen must be mounted (it tells the shell its size). */
   async start(options: StartOptions): Promise<void> {
     if (this.alive) return;
-    this.fitNow();
     const run = ++this.run;
     this.alive = true;
+    const buildNumber = navigator.userAgent.includes("Windows") ? await windowsBuild() : null;
+    if (run !== this.run) return;
+    if (buildNumber) this.term.options.windowsPty = { backend: "conpty", buildNumber };
+    this.fitNow();
     this.told = null;
     this.key = options.marks ? newKey() : "";
     this.tellsCommands = false;
@@ -328,7 +343,7 @@ export class TerminalSession {
     this.showWaiting();
     const { cols, rows } = this.term;
     try {
-      await spawnTerminal({ id: this.id, shell: options.shell, args: options.args, folders: options.folders, marks: this.key || null, cols, rows }, event => { if (run === this.run) this.handleEvent(event); });
+      await spawnTerminal({ id: this.id, shell: options.shell, args: options.args, folders: options.folders, marks: this.key || null, history: options.history, cols, rows }, event => { if (run === this.run) this.handleEvent(event); });
     } catch (error) {
       this.alive = false;
       this.hideWaiting();

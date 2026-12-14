@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.187", date: "2026-12-14", pl: "Każdy terminal ma własną historię poleceń pod strzałkami, a pasek przewijania jest jeden.", en: "Every terminal has its own commands under the arrows, and there is one scroll bar." },
   { version: "0.5.186", date: "2026-12-14", pl: "Terminale na pełnym ekranie, do czterech obok siebie, i nic nie jest już ucinane.", en: "Terminals on the full screen, up to four side by side, and nothing is cut off." },
   { version: "0.5.185", date: "2026-12-14", pl: "Mapa dokumentu pokazuje całość także w bardzo długich plikach.", en: "The map of the document shows all of it, also in very long files." },
   { version: "0.5.184", date: "2026-12-14", pl: "Świeższy wygląd, prawdziwie ciemny motyw, mapa dokumentu i ikony plików w drzewie.", en: "A fresher look, a really dark theme, a map of the document and icons in the file tree." },

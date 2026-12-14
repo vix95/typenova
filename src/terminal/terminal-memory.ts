@@ -8,6 +8,9 @@ const inAppData = { baseDir: BaseDirectory.AppData };
 /** Output can go on for long: a screen is saved this long after its first unsaved change, not after the last one. */
 const SAVE_DELAY_MS = 1000;
 
+/** The commands the arrows up and down go through in this terminal: written by its shell (`terminal_marks.rs`). */
+const arrowsOf = (id: string): string => `${FOLDER}/arrows-${id}.txt`;
+const removeFile = async (file: string): Promise<void> => { try { await remove(file, inAppData); } catch { /* there was none */ } };
 const fileOf = (id: string): string => `${FOLDER}/screen-${id}.json`;
 export const rememberTerminals = (): boolean => readPreferenceFlag(KEY, true);
 
@@ -53,7 +56,7 @@ export async function recallTerminal(id: string): Promise<SavedTerminal | null> 
 export function forgetTerminal(id: string): void {
   const entry = waiting.get(id);
   if (entry) { window.clearTimeout(entry.timer); waiting.delete(id); }
-  void inTurn(async () => { try { await remove(fileOf(id), inAppData); } catch { /* there was none */ } });
+  void inTurn(async () => { await removeFile(fileOf(id)); await removeFile(arrowsOf(id)); });
 }
 
 // ---- History
@@ -67,6 +70,11 @@ const readHistory = async (): Promise<CommandEntry[]> => { try { return parseHis
 export async function commandHistory(): Promise<CommandEntry[]> {
   history ??= await readHistory();
   return withCommands(history, added);
+}
+
+/** The commands run in one terminal, the oldest first; null when nothing is to be remembered. */
+export async function commandsOf(id: string): Promise<string[] | null> {
+  return rememberTerminals() ? (await commandHistory()).filter(entry => entry.terminal === id).map(entry => entry.command).reverse() : null;
 }
 
 function saveHistory(): void {
@@ -87,10 +95,11 @@ export function addToHistory(entry: CommandEntry & { corrects?: string }): void 
   if (!historyTimer) historyTimer = window.setTimeout(saveHistory, SAVE_DELAY_MS);
 }
 
-export function clearHistory(): Promise<void> {
+export async function clearHistory(): Promise<void> {
+  const terminals = new Set((await commandHistory()).map(entry => entry.terminal).filter(id => /^[A-Za-z0-9_-]+$/.test(id)));
   added = [];
   history = [];
-  return inTurn(async () => { try { await remove(HISTORY_FILE, inAppData); } catch { /* there was none */ } });
+  await inTurn(async () => { await removeFile(HISTORY_FILE); for (const id of terminals) await removeFile(arrowsOf(id)); });
 }
 
 /** Switching it off also removes what was kept. */

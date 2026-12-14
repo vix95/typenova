@@ -293,6 +293,15 @@ export function moveId(ids: readonly string[], id: string, slot: number): string
   return rest;
 }
 
+/**
+ * The build of Windows the screen has to know of, from the version the browser tells ("13.0.0" and higher is Windows 11, "1.0.0" to "10.0.0" is Windows 10; "0" is older), or null when it is not told.
+ * Windows 10 draws the screen of a shell again by itself after a change of the width; the screen must then not break its lines anew too, or the cursor ends in another row than the prompt.
+ */
+export function windowsBuildOf(platformVersion: string | undefined): number | null {
+  const major = Number.parseInt(platformVersion ?? "", 10);
+  return Number.isNaN(major) ? null : major >= 13 ? 22000 : 19041;
+}
+
 /** The terminals as a grid that fills the window: one alone, two or three side by side, four in two rows of two. */
 export function gridLayout(ids: readonly string[]): Layout | null {
   const row = (part: readonly string[]): Layout => (part.length === 1 ? paneOf(part[0]) : { kind: "split", dir: "columns", children: part.map(paneOf) });

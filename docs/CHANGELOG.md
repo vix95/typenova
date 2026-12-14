@@ -2,6 +2,19 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.187] - 2026-12-14
+
+### Changed
+
+- **Every terminal has its own commands under the arrows up and down**, also after the program was closed, in PowerShell, Git Bash, bash and WSL. A terminal that is already in use begins with the commands the program knows of it; a new one begins empty. cmd forgets them when it ends. With "Remember the screen, the folder and the command history" switched off, the shells share their usual history.
+- **One scroll bar in the whole program**: the terminal has the one of the editor, and it stays in view while there is something to scroll to.
+
+### Fixed
+
+- On Windows 10 the cursor of a terminal could stand some rows below the prompt after a change of its width: the screen did not know the version of Windows and broke the lines a second time.
+- The list of the notes that link to the one in use could stay empty when the note was edited while the list was being made.
+- On a busy computer the editor could take the keyboard back a moment after the way of working was changed.
+
 ## [0.5.186] - 2026-12-14
 
 ### Added

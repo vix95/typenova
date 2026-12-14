@@ -17,20 +17,22 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export const exeExists = () => fs.existsSync(EXE);
 
-/** A program ended by force can leave a WebView process behind that holds the profile. Only those of the isolated profile are ended (by the path of it in their command line). */
+/** A program ended by force can leave a WebView process behind that holds the profile. Only those of the isolated profile (by the path of it in their command line) and a left program of the isolated build (by its path) are ended. */
 function endLeftWebViews() {
   if (process.platform !== "win32") return;
   const profile = ["", IDENTIFIER, "EBWebView"].join(path.sep);
-  const script = `Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains('${profile}') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+  const script = `Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains('${profile}') } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; Get-CimInstance Win32_Process -Filter "Name='typenova.exe'" | Where-Object { $_.ExecutablePath -eq '${EXE}' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
   try { execSync(`powershell -NoProfile -EncodedCommand ${Buffer.from(script, "utf16le").toString("base64")}`, { stdio: "ignore" }); } catch { /* the next try tells */ }
 }
 
-/** The WebView of the previous run may still be letting go of its files. The retries of `rmSync` do not cover every refusal (EPERM comes at once), so it is asked again. */
+/** The WebView of the previous run may still be letting go of its files. The retries of `rmSync` do not cover every refusal (EPERM comes at once), so it is asked again.
+ * Another program (a virus scanner, the index of the system) can hold the folder itself for longer: an empty one is as good as none. */
 function removeFolder(folder) {
-  const deadline = Date.now() + 30000;
+  const deadline = Date.now() + 60000;
+  const isEmpty = () => { try { return fs.readdirSync(folder).length === 0; } catch { return false; } };
   for (;;) {
     try { fs.rmSync(folder, { recursive: true, force: true }); return; }
-    catch (error) { if (Date.now() > deadline) throw error; endLeftWebViews(); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300); }
+    catch (error) { if (isEmpty()) return; if (Date.now() > deadline) throw error; endLeftWebViews(); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300); }
   }
 }
 

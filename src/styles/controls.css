@@ -125,10 +125,15 @@ input.switch::after { display: none; }
 
 
 /* Scroll bars are quiet: a thin handle, without a track or arrows. */
-::-webkit-scrollbar { width: 10px; height: 10px; }
+/* One scroll bar for the whole program. The terminal draws its own element instead of the one of the browser; it gets the same look here, so that there is one place to change. */
+:root { --scroll-width: 10px; --scroll-thumb: color-mix(in srgb, var(--soft) 45%, transparent); --scroll-thumb-hover: var(--soft); }
+::-webkit-scrollbar { width: var(--scroll-width); height: var(--scroll-width); }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
-::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 5px; background: color-mix(in srgb, var(--soft) 45%, transparent) padding-box; }
-::-webkit-scrollbar-thumb:hover { background-color: var(--soft); }
+::-webkit-scrollbar-thumb, .terminal-host .xterm .xterm-scrollable-element > .scrollbar.vertical > .slider { border: 3px solid transparent; border-radius: 5px; background: var(--scroll-thumb) padding-box; }
+::-webkit-scrollbar-thumb:hover, .terminal-host .xterm .xterm-scrollable-element > .scrollbar.vertical > .slider:is(:hover, .active) { background-color: var(--scroll-thumb-hover); }
+/* The library writes the place and the width on the element itself, and hides the bar while the pointer is elsewhere. */
+.terminal-host .xterm .xterm-scrollable-element > .scrollbar.vertical > .slider { right: 0; left: auto !important; box-sizing: border-box; width: var(--scroll-width) !important; }
+.terminal-host.can-scroll .xterm .xterm-scrollable-element > .scrollbar.vertical { opacity: 1; pointer-events: auto; }
 
 /* No transition at all, not a very short one: even that shows the old value for a moment, and a script that measures right after a change (the letters of the terminal) would get it. */
 @media (prefers-reduced-motion: reduce) {
