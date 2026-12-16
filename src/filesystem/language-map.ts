@@ -2,7 +2,7 @@
 import { fileKind, MARKDOWN_EXTENSIONS } from "./file-types.js";
 
 /** Formats shown as plain text on purpose. */
-const PLAIN_EXTENSIONS = new Set(["txt", "text", "log", "csv", "tsv", "env", "lock", "pem", "cer", "crt", "key", "bat", "cmd", "graphql", "gql", "rst", "adoc", "asciidoc", "org", "typ", "wiki", "creole", "srt", "vtt", "ass", "lrc", "nfo", "url", "tf", "tfvars", "hcl", "nix", "bicep", "cue", "zig", "nim", "sol", "ex", "exs", "mmd", "mermaid", "puml", "plantuml", "pu", "dot", "gv", "base", "ics", "vcf", "eml"]);
+const PLAIN_EXTENSIONS = new Set(["txt", "text", "log", "csv", "tsv", "lock", "pem", "cer", "crt", "key", "bat", "cmd", "graphql", "gql", "rst", "adoc", "asciidoc", "org", "typ", "wiki", "creole", "srt", "vtt", "ass", "lrc", "nfo", "url", "tf", "tfvars", "hcl", "nix", "bicep", "cue", "zig", "nim", "sol", "ex", "exs", "mmd", "mermaid", "puml", "plantuml", "pu", "dot", "gv", "base", "ics", "vcf", "eml"]);
 
 /** Extension (or file name) of a format the highlighter knows that stands in for the format's own. */
 const EXTENSION_ALIASES: Record<string, string> = {
@@ -25,7 +25,8 @@ export function highlightFilename(path: string): string | null {
   const extension = base.includes(".") ? base.split(".").pop() || "" : "";
   if (MARKDOWN_EXTENSIONS.has(extension) || fileKind(base) === "binary") return null;
   if (base === "cargo.lock" || base === "poetry.lock" || base === "pipfile") return "file.toml";
-  if (base === ".env" || base.startsWith(".env.")) return null;
+  // Settings in the form KEY=value: their own colours (`dotenv-language.ts`), whatever comes after .env (.env.local, .env.template).
+  if (base === ".env" || base.startsWith(".env.") || extension === "env") return "file.env";
   if (base === "dockerfile" || base.startsWith("dockerfile.") || base.endsWith(".dockerfile")) return "Dockerfile";
   if (PLAIN_EXTENSIONS.has(extension)) return null;
   const alias = EXTENSION_ALIASES[extension] ?? EXTENSION_ALIASES[base.replace(/^\./, "")];

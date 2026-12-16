@@ -9,6 +9,8 @@ export interface SectionNode {
   parent: string | null;
   links: string[];
   content: string;
+  /** Links in the section that lead nowhere: no heading and no note of that name (only when there are some). */
+  broken?: string[];
 }
 
 export interface MarkdownSourceFile {
@@ -68,10 +70,10 @@ export const WIKI_LINK_PATTERN = /\[\[([^\]|#]+)?(?:#([^\]|]+))?(?:\|[^\]]+)?\]\
 
 export const normalizeFileKey = (value: string) => value.replace(/\\\\/g, "/").replace(/^\.\//, "").toLocaleLowerCase();
 
-function pushIndexed<K>(index: Map<K, SectionNode[]>, key: K, section: SectionNode): void {
+function pushIndexed<K, V>(index: Map<K, V[]>, key: K, value: V): void {
   const bucket = index.get(key);
-  if (bucket) bucket.push(section);
-  else index.set(key, [section]);
+  if (bucket) bucket.push(value);
+  else index.set(key, [value]);
 }
 
 /** Tracks whether a line sits inside a fenced code block (``` or ~~~, closed by a matching, long-enough fence). */
@@ -266,9 +268,28 @@ function resolveWikiLink(match: RegExpMatchArray, sourcePath: string, index: Sec
   return candidates.find(candidate => candidate.path === sourcePath) || candidates[0];
 }
 
+const stemOf = (name: string): string => name.replace(/^.*[\\/]/, "").replace(/\.[a-z0-9]{1,8}$/i, "").toLocaleLowerCase();
+
+/** A link that resolved to no section is broken only when it names no note either (a note without headings, or a picture, is still there). */
+function leadsNowhere(match: RegExpMatchArray, noteNames: ReadonlySet<string>): boolean {
+  const target = (match[1] || "").trim();
+  if (!target) return true;
+  const extension = /\.([a-z0-9]{1,8})$/i.exec(target)?.[1]?.toLowerCase();
+  if (extension && !MARKDOWN_LINK_EXTENSIONS.has(extension)) return false;
+  return !noteNames.has(stemOf(target));
+}
+/** The Markdown extensions of `file-types.ts`, written out here: this module imports nothing, so the benchmark compiles it alone. */
+const MARKDOWN_LINK_EXTENSIONS = new Set(["md", "markdown", "mdown", "mkd", "mdx", "rmd", "qmd", "mdc"]);
+
+function addBroken(section: SectionNode, link: string): void {
+  const broken = section.broken ??= [];
+  if (!broken.includes(link)) broken.push(link);
+}
+
 /** Pass 3: resolves the wiki links of every section. Returns false when cancelled. */
 async function resolveSectionLinks(ctx: IndexContext, index: SectionIndexes): Promise<boolean> {
   const { files, fileTotal } = ctx;
+  const noteNames = new Set(files.map(file => stemOf(file.name)));
   for (let fileIndex = 0; fileIndex < files.length; fileIndex++) {
     const file = files[fileIndex];
     const lines = index.linesByPath.get(file.path) || [];
@@ -280,6 +301,7 @@ async function resolveSectionLinks(ctx: IndexContext, index: SectionIndexes): Pr
       for (const match of body.matchAll(WIKI_LINK_PATTERN)) {
         const destination = resolveWikiLink(match, file.path, index);
         if (destination && destination.id !== section.id && !section.links.includes(destination.id)) section.links.push(destination.id);
+        else if (!destination && leadsNowhere(match, noteNames)) addBroken(section, match[0]);
       }
       if (i > 0 && i % 200 === 0) {
         ctx.report("links", 75 + ((fileIndex + i / Math.max(1, sourceSections.length)) / fileTotal) * 19, fileIndex + 1, i);
@@ -322,12 +344,10 @@ export function buildSectionGraphModel(sections: readonly SectionNode[]): Sectio
   const byId = new Map(sections.map(section => [section.id, section] as const));
   const childrenByParentId = new Map<string, string[]>();
   const sectionsByFile = new Map<string, SectionNode[]>();
-  const degreeById = new Map<string, number>();
-  const adjacencyById = new Map<string, Set<string>>();
-  const edgeByPair = new Map<string, SectionRelation>();
+  // A pair of sections is one number (their places in the list): a map of numbers is several times faster than one of joined ids.
+  const placeById = new Map(sections.map((section, place) => [section.id, place] as const));
+  const edgeByPair = new Map<number, SectionRelation>();
   for (const section of sections) {
-    degreeById.set(section.id, 0);
-    adjacencyById.set(section.id, new Set());
     if (section.parent && byId.has(section.parent)) {
       const children = childrenByParentId.get(section.parent) || [];
       children.push(section.id);
@@ -338,8 +358,9 @@ export function buildSectionGraphModel(sections: readonly SectionNode[]): Sectio
     sectionsByFile.set(section.path, fileSections);
   }
   const addRelation = (sourceId: string, targetId: string, kind: SectionRelationKind) => {
-    if (sourceId === targetId || !byId.has(sourceId) || !byId.has(targetId)) return;
-    const pair = sourceId < targetId ? `${sourceId}\u0000${targetId}` : `${targetId}\u0000${sourceId}`;
+    const source = placeById.get(sourceId), target = placeById.get(targetId);
+    if (source === undefined || target === undefined || source === target) return;
+    const pair = source < target ? source * sections.length + target : target * sections.length + source;
     const current = edgeByPair.get(pair);
     if (current) {
       current.kind = preferredSectionRelationKind(current.kind, kind);
@@ -358,21 +379,78 @@ export function buildSectionGraphModel(sections: readonly SectionNode[]): Sectio
       if (target && target.parent !== section.id && section.parent !== target.id) addRelation(section.id, targetId, "link");
     }
   }
-  const relations = [...edgeByPair.values()];
-  const relationsByNodeId = new Map<string, SectionRelation[]>();
-  for (const relation of relations) {
-    degreeById.set(relation.sourceId, (degreeById.get(relation.sourceId) || 0) + 1);
-    degreeById.set(relation.targetId, (degreeById.get(relation.targetId) || 0) + 1);
-    adjacencyById.get(relation.sourceId)?.add(relation.targetId);
-    adjacencyById.get(relation.targetId)?.add(relation.sourceId);
-    const sourceRelations = relationsByNodeId.get(relation.sourceId) || [];
-    sourceRelations.push(relation);
-    relationsByNodeId.set(relation.sourceId, sourceRelations);
-    const targetRelations = relationsByNodeId.get(relation.targetId) || [];
-    targetRelations.push(relation);
-    relationsByNodeId.set(relation.targetId, targetRelations);
+  return assembleSectionGraphModel(sections, [...edgeByPair.values()], byId, childrenByParentId, sectionsByFile);
+}
+
+/** Gives `model` the fields `keys`, worked out together by `compute` the first time one of them is read. */
+function lazyFields<T extends object, K extends keyof T>(model: T, keys: readonly K[], compute: () => Pick<T, K>): void {
+  let values: Pick<T, K> | null = null;
+  for (const key of keys) {
+    Object.defineProperty(model, key, { enumerable: true, configurable: true, get: () => (values ??= compute())[key] });
   }
-  return { sections: [...sections], byId, relations, relationsByNodeId, degreeById, adjacencyById, childrenByParentId, sectionsByFile };
+}
+
+/**
+ * The lookup tables of a model from its sections and relations. The indexing worker sends only those two lists
+ * (copying maps of sets between threads took longer than building them again). The tables are built the first time
+ * one is read: the full map needs only the lists, and on 100 000 sections the tables took half a second.
+ */
+export function assembleSectionGraphModel(
+  sections: readonly SectionNode[], relations: SectionRelation[],
+  knownById?: Map<string, SectionNode>,
+  knownChildren?: Map<string, string[]>, knownByFile?: Map<string, SectionNode[]>
+): SectionGraphModel {
+  const model = { sections: [...sections], relations } as SectionGraphModel;
+  lazyFields(model, ["byId"], () => ({ byId: knownById ?? new Map(sections.map(section => [section.id, section] as const)) }));
+  lazyFields(model, ["childrenByParentId", "sectionsByFile"], () => {
+    if (knownChildren && knownByFile) return { childrenByParentId: knownChildren, sectionsByFile: knownByFile };
+    const childrenByParentId = new Map<string, string[]>(), sectionsByFile = new Map<string, SectionNode[]>();
+    for (const section of sections) {
+      if (section.parent && model.byId.has(section.parent)) pushIndexed(childrenByParentId, section.parent, section.id);
+      pushIndexed(sectionsByFile, section.path, section);
+    }
+    for (const group of sectionsByFile.values()) group.sort((a, b) => a.line - b.line);
+    return { childrenByParentId, sectionsByFile };
+  });
+  lazyFields(model, ["relationsByNodeId", "degreeById", "adjacencyById"], () => {
+    const degreeById = new Map<string, number>();
+    const adjacencyById = new Map<string, Set<string>>();
+    for (const section of sections) { degreeById.set(section.id, 0); adjacencyById.set(section.id, new Set()); }
+    const relationsByNodeId = new Map<string, SectionRelation[]>();
+    for (const relation of relations) {
+      degreeById.set(relation.sourceId, (degreeById.get(relation.sourceId) || 0) + 1);
+      degreeById.set(relation.targetId, (degreeById.get(relation.targetId) || 0) + 1);
+      adjacencyById.get(relation.sourceId)?.add(relation.targetId);
+      adjacencyById.get(relation.targetId)?.add(relation.sourceId);
+      pushIndexed(relationsByNodeId, relation.sourceId, relation);
+      pushIndexed(relationsByNodeId, relation.targetId, relation);
+    }
+    return { relationsByNodeId, degreeById, adjacencyById };
+  });
+  return model;
+}
+
+/** The relations as three lists of numbers (the places of their sections and their kind), which pass between threads without copying. */
+export interface PackedRelations { sources: Int32Array; targets: Int32Array; kinds: Uint8Array }
+const RELATION_KINDS: readonly SectionRelationKind[] = ["tree", "section", "link"];
+
+export function packRelations(sections: readonly SectionNode[], relations: readonly SectionRelation[]): PackedRelations {
+  const placeById = new Map(sections.map((section, place) => [section.id, place] as const));
+  const packed = { sources: new Int32Array(relations.length), targets: new Int32Array(relations.length), kinds: new Uint8Array(relations.length) };
+  relations.forEach((relation, index) => {
+    packed.sources[index] = placeById.get(relation.sourceId)!;
+    packed.targets[index] = placeById.get(relation.targetId)!;
+    packed.kinds[index] = RELATION_KINDS.indexOf(relation.kind);
+  });
+  return packed;
+}
+
+export function unpackRelations(sections: readonly SectionNode[], packed: PackedRelations): SectionRelation[] {
+  const relations = new Array<SectionRelation>(packed.sources.length);
+  for (let index = 0; index < relations.length; index++) {
+    relations[index] = { sourceId: sections[packed.sources[index]].id, targetId: sections[packed.targets[index]].id, kind: RELATION_KINDS[packed.kinds[index]] };
+  }
+  return relations;
 }
 
 const sectionGraphViewCache = new WeakMap<SectionGraphModel, Map<string, SectionGraphModel>>();

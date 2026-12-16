@@ -5,6 +5,7 @@ import { closeGraphPreview } from "./filter-panel";
 import { renderGraph } from "./graph-renderer";
 import { graphUi } from "./graph-state";
 import { buildGraph } from "./indexing";
+import { setupInsightsPanel } from "./insights-panel";
 import { applyGraphPreviewHeight, applyGraphPreviewWidth, syncGraphPreviewResizer } from "./preview-resizer";
 import { updateGraphRelatedPanel } from "./related-panel";
 import { openGraphSection } from "./selection";
@@ -35,6 +36,7 @@ export function syncGraphSearchClear() { if (graphSearchClear) { const label = g
 function applyGraphSearchFilter() { window.clearTimeout(graphFilterTimer); graphFilterTimer = window.setTimeout(() => { graphUi.graphZoom = 1; graphUi.graphPanX = 28; graphUi.graphPanY = 24; graphUi.graphAutoFitNextRender = true; graphUi.graphAnimateNextRender = false; renderGraph(); }, 90); }
 
 export function initGraphInteractions(): void {
+  setupInsightsPanel();
   $("brainOpenSection").addEventListener("click", () => { if (graphUi.selectedGraphSection) void openGraphSection(graphUi.selectedGraphSection); });
   $("brainClosePreview").addEventListener("click", () => closeGraphPreview(true));
   $("brainExit").addEventListener("click", () => showGraph(false));

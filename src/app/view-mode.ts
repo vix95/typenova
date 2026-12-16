@@ -5,6 +5,7 @@ import { documentMode } from "../documents/document-stats";
 import { langText } from "../i18n/language";
 import { isMarkdownPath } from "../filesystem/path-utils";
 import { sideModeActive } from "../terminal/terminal-side-mode";
+import { groupsState } from "../documents/groups-state";
 
 export type ViewMode = "write" | "source" | "split";
 
@@ -26,8 +27,12 @@ let sourceMode: ViewMode = chosen === "write" ? "source" : chosen;
 
 const documentName = (): string => documentState.currentPath || documentState.untitledLabel;
 
+/** With several editor groups each group shows its source or its page by its own switch (`group-page.ts`), so there is no preview beside them. */
+const severalGroups = (): boolean => groupsState.groups.length > 1;
+
 function canShow(mode: ViewMode, name: string): boolean {
   if (mode === "source") return true;
+  if (mode === "split" && severalGroups()) return false;
   return mode === "write" ? isMarkdownPath(name) : documentMode(name) !== "plain";
 }
 
@@ -73,7 +78,9 @@ const TEXTS: Record<ViewMode, { label: () => string; tooltip: () => string; unav
   split: {
     label: () => langText("Podział", "Split"),
     tooltip: () => langText("Źródło po lewej, podgląd po prawej", "The source on the left, the preview on the right"),
-    unavailable: () => langText("Ten rodzaj pliku nie ma podglądu", "This kind of file has no preview"),
+    unavailable: () => severalGroups()
+      ? langText("Przy kilku grupach edytora każda ma własny przycisk podglądu", "With several editor groups each has its own preview button")
+      : langText("Ten rodzaj pliku nie ma podglądu", "This kind of file has no preview"),
   },
 };
 

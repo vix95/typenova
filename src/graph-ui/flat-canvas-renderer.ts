@@ -52,8 +52,8 @@ function buildCanvasModel(scene: CanvasScene): void {
   scene.needsLayout = false;
   for (const n of scene.nodes) { const pos = scene.saved[n.key]; if (pos && Number.isFinite(pos.x) && Number.isFinite(pos.y)) { n.x = pos.x; n.y = pos.y; } else scene.needsLayout = true; }
   scene.edgeList = [];
-  scene.edgeByPair = new Map<string, Edge>();
-  scene.addEdge = (a: Node, b: Node, kind: Edge["kind"]) => { if (a === b) return; const pair = [a.s.id, b.s.id].sort().join("|"); const existing = scene.edgeByPair.get(pair); if (existing) { const preferred = preferredSectionRelationKind(existing.kind, kind); if (preferred !== existing.kind) { existing.kind = preferred; existing.color = preferred === "link" ? "accent" : "border"; } return; } const edge: Edge = { a, b, kind, color: kind === "link" ? "accent" : "border", drawStamp: 0 }; scene.edgeList.push(edge); scene.edgeByPair.set(pair, edge); };
+  scene.edgeByPair = new Map<number, Edge>();
+  scene.addEdge = (a: Node, b: Node, kind: Edge["kind"]) => { if (a === b) return; const pair = a.index < b.index ? a.index * scene.nodes.length + b.index : b.index * scene.nodes.length + a.index; const existing = scene.edgeByPair.get(pair); if (existing) { const preferred = preferredSectionRelationKind(existing.kind, kind); if (preferred !== existing.kind) { existing.kind = preferred; existing.color = preferred === "link" ? "accent" : "border"; } return; } const edge: Edge = { a, b, kind, color: kind === "link" ? "accent" : "border", drawStamp: 0 }; scene.edgeList.push(edge); scene.edgeByPair.set(pair, edge); };
   for (const relation of scene.sectionGraphModel.relations) {
     const source = scene.byId.get(relation.sourceId), target = scene.byId.get(relation.targetId);
     if (source && target) scene.addEdge(source, target, relation.kind);

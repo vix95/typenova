@@ -1,11 +1,12 @@
 /** Project scan, section-index worker orchestration and indexing progress. */
-import { type MarkdownSourceFile, type SectionGraphModel, buildSectionGraphModel } from "../graph/section-model";
+import { type MarkdownSourceFile, type PackedRelations, type SectionGraphModel, assembleSectionGraphModel, buildSectionGraphModel, unpackRelations } from "../graph/section-model";
 import { scanMarkdownProject } from "../filesystem/markdown-project";
 import { $ } from "../app/dom";
 import { documentState } from "../documents/document-state";
 import { persistGraphFileSelection, renderGraphFilterTree } from "./filter-panel";
 import { renderGraph } from "./graph-renderer";
 import { graphWorkspaceController, graphUi, type GraphSection } from "./graph-state";
+import { refreshMapInsights } from "./insights-panel";
 import { renderGraphTree } from "./tree-renderer";
 import { langText } from "../i18n/language";
 import { showToast } from "../ui/toast";
@@ -50,8 +51,7 @@ async function scanProjectForIndexing(projectRoot: string, token: number, status
   const scanIssues: Array<{ path: string; operation: "read-directory" | "read-file"; message: string }> = [];
   const files: MarkdownSourceFile[] = await scanMarkdownProject(projectRoot, {
     isCancelled: () => !graphWorkspaceController.isCurrent(token),
-    yieldControl: yieldGraphIndexToUI,
-    onProgress: visited => setGraphIndexProgress(0, langText(`Skanowanie plików Markdown… (${visited})`, `Scanning Markdown files… (${visited})`), true),
+    onProgress: visited => { if (visited) setGraphIndexProgress(0, langText(`Skanowanie plików Markdown… (${visited})`, `Scanning Markdown files… (${visited})`), true); },
     onError: issue => scanIssues.push(issue)
   });
   if (!graphWorkspaceController.isCurrent(token)) return null;
@@ -78,7 +78,7 @@ function describeIndexProgress(progress: IndexProgress): string {
   }
 }
 
-type IndexWorkerMessage = { type?: string; requestId?: number; progress?: IndexProgress; sections?: GraphSection[]; model?: SectionGraphModel; message?: string };
+type IndexWorkerMessage = { type?: string; requestId?: number; progress?: IndexProgress; sections?: GraphSection[]; relations?: PackedRelations; message?: string };
 
 /**
  * Sends the files to the indexing worker and resolves with its result. `registerCancel` receives a
@@ -100,9 +100,9 @@ async function requestSectionIndex(
         return;
       }
       if (message.type === "done") {
-        if (!message.model) { reject(new Error("Section index worker returned no graph model")); return; }
-        model = message.model;
-        resolve(message.model.sections || message.sections || []);
+        if (!message.sections || !message.relations) { reject(new Error("Section index worker returned no graph model")); return; }
+        model = assembleSectionGraphModel(message.sections, unpackRelations(message.sections, message.relations));
+        resolve(message.sections);
         return;
       }
       if (message.type === "error") reject(new Error(message.message || "Section indexing failed"));
@@ -126,7 +126,7 @@ function updateAvailableFiles(files: readonly MarkdownSourceFile[], sections: re
   const previousWasAll = graphUi.graphSelectedFiles === null || (previousAvailableCount > 0 && graphUi.graphAvailableFiles.every(f => graphUi.graphSelectedFiles!.has(f.path)));
   const indexedPaths = new Set(sections.map(section => section.path));
   graphUi.graphAvailableFiles = files.filter(f => indexedPaths.has(f.path)).map(f => ({ path: f.path, name: f.name })).sort((a, b) => a.name.localeCompare(b.name, document.documentElement.lang === "en" ? "en" : "pl") || a.path.localeCompare(b.path));
-  if (previousWasAll) graphUi.graphSelectedFiles = null; else if (graphUi.graphSelectedFiles !== null) graphUi.graphSelectedFiles = new Set([...graphUi.graphSelectedFiles].filter(path => graphUi.graphAvailableFiles.some(f => f.path === path)));
+  if (previousWasAll) graphUi.graphSelectedFiles = null; else if (graphUi.graphSelectedFiles !== null) graphUi.graphSelectedFiles = new Set([...graphUi.graphSelectedFiles].filter(path => indexedPaths.has(path)));
 }
 
 export async function buildGraph() {
@@ -177,5 +177,6 @@ export async function buildGraph() {
   if (!graphWorkspaceController.isCurrent(token)) return;
   const summary = langText(`${sections.length} nagłówków w ${files.length} plikach`, `${sections.length} headings in ${files.length} files`);
   status.textContent = summary; setGraphIndexProgress(100, summary);
+  refreshMapInsights();
   graphIndexProgressHideTimer = window.setTimeout(() => { if (graphWorkspaceController.isCurrent(token)) setGraphIndexProgress(null); }, 650);
 }

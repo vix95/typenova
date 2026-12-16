@@ -1,6 +1,8 @@
 /** The window "Agent files": where the agent files of a project are kept (outside of the repository, in the data of the program, or in the repository), the person's own instructions, skills and commands for every project, and taking all of it to another computer. */
 import { open as choose } from "@tauri-apps/plugin-dialog";
+import { documentState } from "../documents/document-state";
 import { basename } from "../filesystem/path-utils";
+import { normalizedFsPath as normalizedPath } from "../filesystem/project-tree-operations";
 import { langText } from "../i18n/language";
 import { el, iconButton, textButton } from "../ui/element";
 import { askForName } from "../ui/name-dialog";
@@ -59,9 +61,27 @@ function modeChoice(view: Window, value: KitMode, mode: KitMode, title: string, 
   return box;
 }
 
+/** The choice of the project the upper part is about: the project folders open in TypeNova, and the folder of the session if it is another one. */
+function projectChooser(view: Window): HTMLElement {
+  const folders = [...documentState.projectRoots];
+  if (view.folder && !folders.some(folder => normalizedPath(folder) === normalizedPath(view.folder!))) folders.unshift(view.folder);
+  const row = el("label", "code-kit-default code-kit-project"), select = el("select");
+  for (const folder of folders) {
+    const option = el("option", "", basename(folder));
+    option.value = folder;
+    option.title = folder;
+    option.selected = !!view.folder && normalizedPath(folder) === normalizedPath(view.folder);
+    select.append(option);
+  }
+  if (!folders.length) { select.disabled = true; select.append(el("option", "", langText("Brak otwartych projektów", "No open projects"))); }
+  select.addEventListener("change", () => { view.folder = select.value; view.status.textContent = ""; void view.draw().then(() => view.body.querySelector<HTMLSelectElement>(".code-kit-project select")?.focus()); });
+  row.append(el("span", "", langText("Projekt:", "Project:")), select);
+  return row;
+}
+
 function projectPart(view: Window, state: KitState): HTMLElement[] {
   const project = state.project;
-  if (!project) return [el("h2", "", langText("Ten projekt", "This project")), el("p", "muted", langText("Wybierz folder sesji, aby ustawić, gdzie są pliki agenta tego projektu.", "Choose the folder of a session to set where the agent files of that project are."))];
+  if (!project) return [projectChooser(view), el("p", "muted", langText("Otwórz folder projektu w TypeNova, aby ustawić, gdzie są jego pliki agenta.", "Open a project folder in TypeNova to set where its agent files are."))];
   const group = el("div", "code-kit-choices");
   group.setAttribute("role", "radiogroup");
   group.setAttribute("aria-label", langText("Gdzie są pliki agenta tego projektu", "Where the agent files of this project are"));
@@ -69,7 +89,7 @@ function projectPart(view: Window, state: KitState): HTMLElement[] {
     modeChoice(view, "outside", project.mode, langText("Poza repozytorium", "Outside of the repository"), langText("CLAUDE.md, folder .claude i inne pliki agenta są w TypeNova, nie w git. Agent strony Kod i Claude otwierany z TypeNova czytają je stamtąd; inne programy ich nie widzą.", "CLAUDE.md, the .claude folder and other agent files are in TypeNova, not in git. The agent of the Code page and Claude opened from TypeNova read them from there; other programs do not see them.")),
     modeChoice(view, "repo", project.mode, langText("W repozytorium", "In the repository"), langText("Pliki agenta są w projekcie, a Twoje instrukcje, umiejętności i polecenia są kopiowane do jego folderu .claude. Trafiają do git razem z kodem.", "The agent files are in the project, and your instructions, skills and commands are copied into its .claude folder. They go into git with the code.")),
   );
-  const parts: HTMLElement[] = [el("h2", "", langText(`Ten projekt: ${basename(project.folder)}`, `This project: ${basename(project.folder)}`)), group];
+  const parts: HTMLElement[] = [projectChooser(view), group];
   if (project.mode === "outside") {
     parts.push(el("p", "muted", langText(`Plików tego projektu w TypeNova: ${project.stored}.`, `Files of this project in TypeNova: ${project.stored}.`)));
     if (project.waiting) {
@@ -163,10 +183,10 @@ export async function openKit(folder: string | null): Promise<void> {
   status.setAttribute("role", "status");
   title.id = "codeKitTitle";
   dialog.setAttribute("aria-labelledby", title.id);
-  const view: Window = { folder, dialog, body, status, draw: async () => undefined };
+  const view: Window = { folder: folder ?? documentState.projectRoots[0] ?? null, dialog, body, status, draw: async () => undefined };
   view.draw = async () => {
     let state: KitState;
-    try { state = await kitState(folder); } catch (error) { body.replaceChildren(el("p", "muted", String(error))); return; }
+    try { state = await kitState(view.folder); } catch (error) { body.replaceChildren(el("p", "muted", String(error))); return; }
     const mine = el("section", "code-kit-mine");
     mine.append(el("h2", "", langText("Twoje instrukcje, umiejętności i polecenia", "Your instructions, skills and commands")), el("p", "muted", langText("Działają w każdym projekcie otwieranym w TypeNova, bez kopiowania ich ręcznie.", "They work in every project opened in TypeNova, without copying them by hand.")), ...KIT_KINDS.map(kind => kindPart(view, kind, state.items.filter(item => item.kind === kind))));
     body.replaceChildren(...projectPart(view, state), status, mine, ...defaultsPart(state));

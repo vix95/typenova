@@ -27,3 +27,12 @@ test("a stored value is read defensively and the list stays bounded", async () =
   assert.equal(kept.length, m.MAX_REMEMBERED_FOLDERS);
   assert.equal(kept.at(-1), many.at(-1), "the newest are kept");
 });
+
+test("a project folder left closed stays closed at the next start, a new one opens", async () => {
+  const m = await model();
+  const BS = String.fromCharCode(92);
+  const closed = m.closedRootsAfter(["D:/other"], ["D:/a", "D:/b"], ["D:/a", "D:/a/src", "D:/b/x"]);
+  assert.deepEqual(closed, ["D:/other", "D:/b"], "b is closed even though a folder inside it is remembered open");
+  assert.deepEqual(m.rootsToOpen(["D:" + BS + "A", "D:/b", "D:/new"], closed), ["D:" + BS + "A", "D:/new"]);
+  assert.deepEqual(m.closedRootsAfter(closed, ["D:/b"], ["d:/B"]), ["D:/other"], "opened again, however the path is written");
+});

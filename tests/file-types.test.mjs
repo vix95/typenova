@@ -27,7 +27,22 @@ test("syntax highlighting is chosen for the formats TypeNova opens", async () =>
     "a.bib": "LaTeX", "a.diff": "diff", "a.patch": "diff", "Dockerfile": "Dockerfile", "Cargo.lock": "TOML", "a.toml": "TOML", "a.yaml": "YAML",
     "a.hs": "Haskell", "a.cmake": "CMake", "a.ml": "OCaml", "a.sql": "SQL", "a.rs": "Rust", "a.ts": "TypeScript", "a.vue": "Vue",
     "a.glsl": "C", "a.cu": "C++", "a.ejs": "HTML",
-    "a.txt": null, "a.csv": null, "a.log": null, ".env": null, "a.md": null, "a.mmd": null, "a.dot": null, "a.pem": null, "noext": null, "a.exe": null,
+    "a.txt": null, "a.csv": null, "a.log": null, "a.md": null, "a.mmd": null, "a.dot": null, "a.pem": null, "noext": null, "a.exe": null,
   };
   for (const [path, language] of Object.entries(expected)) assert.equal(languageOf(path), language, path);
+});
+
+test("settings in the form KEY=value get their own colours: keys, values, references and green comments", async () => {
+  const { highlightFilename } = await import("../.test-build/filesystem/language-map.js");
+  for (const name of [".env", ".env.template", ".env.local", "D:/app/.ENV.example", "prod.env"]) assert.equal(highlightFilename(name), "file.env", name);
+  const { dotenvParser } = await import("../.test-build/editor/dotenv-language.js");
+  const { StringStream } = await import("@codemirror/language");
+  const tokens = line => {
+    const state = dotenvParser.startState(2), stream = new StringStream(line, 2, 2), out = [];
+    while (!stream.eol()) { stream.start = stream.pos; const style = dotenvParser.token(stream, state); if (style) out.push([stream.current(), style]); }
+    return out;
+  };
+  assert.deepEqual(tokens("# the database"), [["# the database", "dotenvComment"]]);
+  assert.deepEqual(tokens("export DB_URL=postgres://${HOST}:5432 # local"), [["export", "keyword"], ["DB_URL", "def"], ["=", "operator"], ["postgres://", "string"], ["${HOST}", "dotenvReference"], [":5432", "string"], ["# local", "dotenvComment"]]);
+  assert.deepEqual(tokens('KEY="a#b"'), [["KEY", "def"], ["=", "operator"], ['"a#b"', "string"]]);
 });

@@ -23,3 +23,18 @@ export function replaceUnder(list: readonly string[], roots: readonly string[], 
   const current = [...open].filter(path => insideAny(roots, path));
   return [...others, ...current].slice(-MAX_REMEMBERED_FOLDERS);
 }
+
+const samePath = (a: string, b: string): boolean => pathIsInside(a, b) && pathIsInside(b, a);
+
+/**
+ * The project folders left closed, after the open folders of the current ones changed: a project folder is open by default,
+ * so only those closed are remembered (closed ones of other projects stay in the list).
+ */
+export function closedRootsAfter(closed: readonly string[], roots: readonly string[], open: Iterable<string>): string[] {
+  const openNow = [...open];
+  const others = closed.filter(path => !roots.some(root => samePath(root, path)));
+  return [...others, ...roots.filter(root => !openNow.some(path => samePath(root, path)))].slice(-MAX_REMEMBERED_FOLDERS);
+}
+
+/** The project folders to open at start: all but those left closed. */
+export const rootsToOpen = (roots: readonly string[], closed: readonly string[]): string[] => roots.filter(root => !closed.some(path => samePath(root, path)));

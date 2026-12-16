@@ -10,6 +10,7 @@ import { projectTreeState } from "./project-tree-ops";
 import { refreshProjectTree } from "./project-tree-sync";
 import { collapseAllFolders, expandAllFolders } from "./project-tree-fold";
 import { installRevealActiveDocument } from "./reveal-active-document";
+import { openRootsAtStart } from "./expanded-folders";
 import { addProjectFolder, closeProject, openProject, renderProjectTree } from "./project-tree-view";
 
 async function confirmCloseProject(): Promise<void> {
@@ -37,8 +38,8 @@ export function initProjectRestore(): void {
   if (isDetachedWindow) return;
   if (rememberedRoots.length) {
     setProjectRoots(rememberedRoots);
-    // The project folders start open.
-    for (const folder of rememberedRoots) projectTreeState.expandedFolders.add(folder);
+    // The project folders start open, but those that were closed when the app was left stay closed.
+    for (const folder of openRootsAtStart(rememberedRoots)) projectTreeState.expandedFolders.add(folder);
     void renderProjectTree();
   }
 }

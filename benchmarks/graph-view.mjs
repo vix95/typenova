@@ -18,7 +18,7 @@ const result = {};
 try {
   await app.ready();
   let start = Date.now();
-  await app.evaluate(`document.getElementById('sidebarBrainTab').click()`);
+  await app.evaluate(`document.getElementById('sidebarMapTab').click()`);
   await app.waitFor(`/\\d/.test(document.getElementById('brainStatus')?.textContent ?? '') && !!document.querySelector('#brainGraph canvas')`, { timeout: 180000, what: "the graph" });
   result.firstGraphMs = Date.now() - start;
   await app.waitFor(`!document.getElementById('brainIndexProgress') || document.getElementById('brainIndexProgress').hidden`, { timeout: 180000, what: "the index" });

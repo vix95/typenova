@@ -6,6 +6,8 @@ import { langText } from "../i18n/language";
 import { dropZone, groupIds, normalizeWeights, resizeWeights, zoneRect, type Layout, type Zone } from "./group-model";
 import { focusGroup, persistGroups } from "./groups";
 import { groupById, groupsState, type EditorGroup } from "./groups-state";
+import { showsPage, syncGroupPages } from "./group-page";
+import { syncPreviewForActiveDocument } from "../preview/preview-scheduler";
 import { insertionIndex } from "./tab-order";
 import { createEditorState, createNewTab, installTabStrip } from "./tabs";
 import { installTabStripInteractions } from "./tab-interactions";
@@ -161,9 +163,14 @@ export function renderLayout(): void {
   });
 }
 
+let wasMulti = false;
+
 /** Which group has the focus, the labels of the dividers and strips, and the split toggle. */
 export function refreshGroupsUi(): void {
   const multi = groupsState.groups.length > 1;
+  syncGroupPages();
+  // From one group to several and back: the preview beside the editor is there only for one group.
+  if (multi !== wasMulti) { wasMulti = multi; syncPreviewForActiveDocument(); }
   groupsState.groups.forEach((group, index) => {
     group.el?.classList.toggle("is-focused", multi && group.id === groupsState.focusId);
     group.el?.setAttribute("aria-label", langText(`Grupa edytora ${index + 1} z ${groupsState.groups.length}`, `Editor group ${index + 1} of ${groupsState.groups.length}`));
@@ -181,7 +188,8 @@ export function refreshGroupsUi(): void {
 
 // ---- Where a dragged tab would land
 
-export type DropTarget = { kind: "strip"; groupId: string; slot: number } | { kind: "zone"; groupId: string; zone: Zone };
+/** `page`: dropped on the preview beside the editor, the tab opens beside it as a page. */
+export type DropTarget = { kind: "strip"; groupId: string; slot: number } | { kind: "zone"; groupId: string; zone: Zone; page?: boolean };
 
 const contains = (rect: DOMRect, x: number, y: number, slack = 0) => x >= rect.left && x <= rect.right && y >= rect.top - slack && y <= rect.bottom + slack;
 
@@ -194,17 +202,24 @@ export function dropTargetAt(x: number, y: number, draggedTabId: string): DropTa
       const middles = tabs.map(tab => { const box = tab.getBoundingClientRect(); return box.left + box.width / 2; });
       return { kind: "strip", groupId: group.id, slot: insertionIndex(middles, x) };
     }
-    const host = group.host?.getBoundingClientRect();
+    const host = bodyOf(group)?.getBoundingClientRect();
     if (host && contains(host, x, y)) return { kind: "zone", groupId: group.id, zone: dropZone(host.width, host.height, x - host.left, y - host.top) };
   }
+  // The preview beside the only group: a tab dropped there opens beside it, shown as a page.
+  const pane = document.getElementById("previewPane");
+  if (pane && !pane.classList.contains("hidden") && groupsState.groups.length === 1 && contains(pane.getBoundingClientRect(), x, y)) return { kind: "zone", groupId: groupsState.groups[0].id, zone: "right", page: true };
   return null;
 }
+
+/** The part of a group under its strip: its editor, or its page. */
+const bodyOf = (group: EditorGroup): HTMLElement | null | undefined => (showsPage(group) ? group.pageEl : group.host);
 
 let overlay: HTMLElement | null = null;
 
 /** Shows where the tab would land: the half of the group beside which a new group would open, or the whole group. */
-export function showDropZone(groupId: string, zone: Zone): void {
-  const host = groupById(groupId)?.host?.getBoundingClientRect();
+export function showDropZone(groupId: string, zone: Zone, page = false): void {
+  const group = groupById(groupId);
+  const host = (page ? document.getElementById("previewPane") : group && bodyOf(group))?.getBoundingClientRect();
   if (!host) { hideDropZone(); return; }
   if (!overlay) {
     overlay = document.createElement("div");
@@ -212,13 +227,14 @@ export function showDropZone(groupId: string, zone: Zone): void {
     overlay.setAttribute("aria-hidden", "true");
     document.body.append(overlay);
   }
-  const part = zoneRect(zone);
+  const part = page ? { left: 0, top: 0, width: 1, height: 1 } : zoneRect(zone);
   overlay.style.left = `${host.left + part.left * host.width}px`;
   overlay.style.top = `${host.top + part.top * host.height}px`;
   overlay.style.width = `${part.width * host.width}px`;
   overlay.style.height = `${part.height * host.height}px`;
   overlay.dataset.zone = zone;
-  overlay.textContent = zone === "center" ? langText("Upuść, aby otworzyć w tej grupie", "Drop to open in this group")
+  overlay.textContent = page ? langText("Upuść, aby otworzyć obok jako podgląd", "Drop to open beside as a preview")
+    : zone === "center" ? langText("Upuść, aby otworzyć w tej grupie", "Drop to open in this group")
     : langText("Upuść, aby otworzyć w nowej grupie", "Drop to open in a new group");
 }
 

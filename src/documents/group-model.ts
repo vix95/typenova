@@ -128,7 +128,8 @@ export function replacementTab(tabIds: readonly string[], removedIndex: number):
 }
 
 /** What a group needs to be remembered: the files of its tabs and the one shown. */
-export interface StoredGroup { paths: string[]; active: string }
+/** `page`: the group shows its Markdown document as a page. */
+export interface StoredGroup { paths: string[]; active: string; page?: boolean }
 export interface StoredGroups { layout: Layout; groups: Record<string, StoredGroup>; focus: string; version: 1 }
 
 export function serializeGroups(stored: StoredGroups | null): string { return stored ? JSON.stringify(stored) : ""; }
@@ -154,7 +155,7 @@ export function parseGroups(raw: string | null | undefined): StoredGroups | null
     const groups: Record<string, StoredGroup> = {};
     for (const [id, item] of Object.entries(value.groups)) {
       if (!isRecord(item) || !Array.isArray(item.paths)) continue;
-      groups[id] = { paths: item.paths.filter((path): path is string => typeof path === "string" && path !== ""), active: typeof item.active === "string" ? item.active : "" };
+      groups[id] = { paths: item.paths.filter((path): path is string => typeof path === "string" && path !== ""), active: typeof item.active === "string" ? item.active : "", ...(item.page === true ? { page: true } : {}) };
     }
     const ids = groupIds(layout);
     if (ids.length < 2 || ids.length > MAX_GROUPS || ids.some(id => !groups[id])) return null;
@@ -169,7 +170,7 @@ export function pruneStored(stored: StoredGroups, isOpen: (path: string) => bool
   for (const id of groupIds(stored.layout)) {
     const paths = stored.groups[id].paths.filter(isOpen);
     if (!paths.length) { layout = layout ? removeFromLayout(layout, id) : null; continue; }
-    groups[id] = { paths, active: paths.includes(stored.groups[id].active) ? stored.groups[id].active : paths[0] };
+    groups[id] = { paths, active: paths.includes(stored.groups[id].active) ? stored.groups[id].active : paths[0], ...(stored.groups[id].page ? { page: true } : {}) };
   }
   if (!layout) return null;
   const ids = groupIds(layout);

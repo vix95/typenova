@@ -35,6 +35,8 @@ let height = readPreferenceNumber(HEIGHT_KEY, 230, MIN_HEIGHT, 4000);
 let maximized = readPreferenceFlag(MAXIMIZED_KEY, false);
 /** The terminals fill the whole window (not remembered: the program always starts in the normal layout). */
 const onStage = (): boolean => terminalState.stage !== null;
+/** Two clicks on one tab within this time are a double click (the usual setting of the system). */
+const DOUBLE_CLICK_MS = 500;
 /** The tab being renamed in place. */
 let renaming: string | null = null;
 
@@ -224,8 +226,17 @@ function onTabsKey(event: KeyboardEvent): void {
 function setupTabs(): void {
   const tabs = byId("terminalTabs");
   const tabOf = (event: Event): TerminalTab | undefined => { const id = (event.target as HTMLElement).closest<HTMLElement>(".terminal-tab")?.dataset.id; return id ? tabById(id) : undefined; };
-  tabs.addEventListener("click", event => { const tab = tabOf(event); if (tab && renaming !== tab.setup.id) { activateTerminal(tab.setup.id); focusActive(); } });
-  tabs.addEventListener("dblclick", event => { const tab = tabOf(event); if (tab) startRename(tab); });
+  // A double click renames. The first click draws the tabs again (the tab in use changes), so the browser would not see the second
+  // as a double click on the same element: two clicks on the same tab within the time of a double click are counted here.
+  let lastClick = { id: "", at: 0 };
+  tabs.addEventListener("click", event => {
+    const tab = tabOf(event);
+    if (!tab || renaming === tab.setup.id) return;
+    const now = event.timeStamp, twice = lastClick.id === tab.setup.id && now - lastClick.at < DOUBLE_CLICK_MS;
+    lastClick = twice ? { id: "", at: 0 } : { id: tab.setup.id, at: now };
+    if (twice) { startRename(tab); return; }
+    activateTerminal(tab.setup.id); focusActive();
+  });
   tabs.addEventListener("auxclick", event => { const tab = tabOf(event); if (tab && (event as MouseEvent).button === 1) { event.preventDefault(); void closeTerminal(tab); } });
   tabs.addEventListener("contextmenu", event => { const tab = tabOf(event); if (tab) { event.preventDefault(); tabMenu(tab, { x: (event as MouseEvent).clientX, y: (event as MouseEvent).clientY }); } });
   tabs.addEventListener("keydown", onTabsKey);

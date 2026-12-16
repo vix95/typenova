@@ -2,6 +2,24 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.194] - 2026-12-16
+
+### Added
+
+- **Insights on the map of links** ("Insights" above the map, in both of its views): the sections most other notes link to, the notes without any link, the links that lead nowhere and how many separate groups the notes make. Choosing one shows it on the map.
+- **A preview in each editor group**: with the editor split, every group showing a Markdown document has its own preview button, so a program can be on one side and the preview of a note on the other. "Open beside" and "Open the preview beside" in the menu of a file in the tree; a tab dropped on the preview opens beside as a preview.
+- **Icons of the kind of file on the tabs**, the same as in the tree.
+- **Colours for `.env` files** (also `.env.template`, `.env.local` and others): keys, values, references and comments, the comments in green.
+- **Choosing the project in the window "Agent files"**.
+
+### Changed
+
+- **Terminal tabs**: a double click renames a terminal also when its tab was not the one in use, and a dragged tab makes the others step aside (gliding, unless the system asks for less motion).
+- **The start of a new session on the Code page stands in the middle of the window**, with the message field.
+- **Dragging a document's tab** no longer stops halfway over the editor, and the editor groups come back after a restart.
+- **Project folders closed in the tree stay closed** after the app is started again; before, every project folder came back open.
+- **The map of links opens several times faster**: the notes of the project are read in one go instead of one by one, and the indexing no longer pauses after every few files (2000 notes: about 1 second instead of 8).
+
 ## [0.5.193] - 2026-12-16
 
 ### Added

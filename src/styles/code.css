@@ -116,8 +116,10 @@
 
 /* ---- A new session ---- */
 .code-welcome { display: grid; align-content: end; justify-items: start; gap: 12px; flex: 1 1 auto; width: calc(100% - 48px); padding: 24px 0 14px; }
+/* A new session: the welcome and the message field together in the middle of the height (equal room above and below). */
 .code-inner.is-new .code-main { justify-content: center; }
-.code-inner.is-new .code-foot { margin-bottom: 22vh; }
+.code-inner.is-new .code-welcome { flex: 0 0 auto; margin-block-start: auto; }
+.code-inner.is-new .code-foot { margin-block-end: auto; }
 .code-welcome > h1 { margin: 0; font-size: 28px; letter-spacing: -.02em; }
 .code-welcome > p { max-width: 60ch; margin: 0; color: var(--soft); font-size: 14.5px; line-height: 1.5; }
 .code-welcome .menu-holder { max-width: 100%; }
