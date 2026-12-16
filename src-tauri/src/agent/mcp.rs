@@ -70,6 +70,8 @@ fn servers(root: &Path, home: &Path) -> Vec<(String, String, ServerSetup)> {
   }
   add("user", servers_in(&own["mcpServers"]));
   add("project", servers_in(&json_of(&root.join(".mcp.json"))["mcpServers"]));
+  // Those of a project kept outside of the repository are in the data of the program.
+  if let Some(kept) = super::kit::view(root).and_then(|view| view.stealth) { add("project", servers_in(&json_of(&kept.join(".mcp.json"))["mcpServers"])); }
   found
 }
 
@@ -270,10 +272,10 @@ pub async fn agent_server_stop(root: String, name: String) -> Result<(), String>
   blocking(move || { let key = key(&root_of(&root)?, &name); drop(all().lock().ok().and_then(|mut all| all.remove(&key))); Ok(()) }).await
 }
 
-/// Puts a server in the `.mcp.json` of the project, where other programs find it too. What else is in the file stays.
+/// Puts a server in the `.mcp.json` of the project, where other programs find it too (in the data of the program for a project kept outside of the repository). What else is in the file stays.
 fn add(root: &Path, name: &str, setup: &ServerSetup) -> Result<(), String> {
   if name.is_empty() || name.len() > 40 || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') { return Err("A name has letters, digits, - and _ only.".into()); }
-  let file = root.join(".mcp.json");
+  let file = super::kit::redirect(root, &root.join(".mcp.json")).unwrap_or_else(|| root.join(".mcp.json"));
   let mut config = if file.exists() { json_of(&file) } else { json!({}) };
   if !config.is_object() { return Err(".mcp.json could not be read, so it was not changed.".into()); }
   let mut entry = json!({});

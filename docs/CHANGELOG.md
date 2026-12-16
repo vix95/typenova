@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.193] - 2026-12-16
+
+### Added
+
+- **Agent files** on the Code page, in the settings of AI and in the command palette: your own instructions, skills and commands, which reach every project opened in TypeNova, and for each project the choice whether its agent files (CLAUDE.md, the .claude folder and others) are in the repository or kept outside of it, in TypeNova. Switching moves the files that git does not keep; all of it can be exported to a folder, such as a pen drive, and imported on another computer.
+
 ## [0.5.192] - 2026-12-15
 
 ### Added

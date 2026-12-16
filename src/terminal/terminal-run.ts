@@ -4,6 +4,7 @@ import { showActionToast, showToast } from "../ui/toast";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { hasProgram, writeTerminal } from "./terminal-backend";
 import { commandText, languageFamily, pickProfile, pickShellFor, shellFamily, type ShellFamily } from "./terminal-model";
+import { addedFolders, claudeLine } from "../agent/kit-model";
 import { showTerminalPanel } from "./terminal-panel";
 import { activateTerminal, createTerminal, defaultShellId, loadShells, recentTerminals, shellProfiles, tabById, terminalState, type TerminalTab } from "./terminal-store";
 
@@ -63,9 +64,13 @@ export async function openClaude(folder: string, last = false): Promise<void> {
     showActionToast(langText("Na tym komputerze nie ma polecenia claude. Zainstaluj je i spróbuj ponownie.", "There is no claude command on this computer. Install it and try again."), langText("Jak zainstalować", "How to install"), () => void openUrl(CLAUDE_HELP));
     return;
   }
+  // The agent files of a project kept outside of the repository, and the person's own files, are given to it from the data of the program.
+  const kit = await import("../agent/kit"), state = await kit.prepareKit(folder).then(() => kit.kitState(folder)).catch(() => null);
+  const shell = defaultShellId(), profile = pickProfile(shellProfiles(), "", shell);
+  const line = claudeLine(profile ? shellFamily(profile.id) : null, last, state ? addedFolders(state) : [], shell === "wsl");
   // Without a project folder of its own, so that it is not saved in the project with the terminals of the team.
   const tab = createTerminal({ name: "Claude", root: null, folder });
-  if (tab) await runIn(tab, last ? "claude --continue" : "claude");
+  if (tab) await runIn(tab, line);
 }
 
 /** Types the code of a block into a terminal and runs it. Called when the user clicks "Run" on a block, which shows the code. */

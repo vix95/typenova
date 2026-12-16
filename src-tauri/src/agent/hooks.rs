@@ -44,6 +44,8 @@ fn hooks(root: &Path, home: &Path) -> Vec<Hook> {
   let (project, own) = (root.join(".claude"), home.join(".claude"));
   let mut found = hooks_in(&settings(&own.join("settings.json")), "user");
   if project.canonicalize().ok() != own.canonicalize().ok() { for name in ["settings.json", "settings.local.json"] { found.extend(hooks_in(&settings(&project.join(name)), "project")); } }
+  // Those of a project kept outside of the repository are in the data of the program.
+  if let Some(kept) = super::kit::view(root).and_then(|view| view.stealth) { for name in ["settings.json", "settings.local.json"] { found.extend(hooks_in(&settings(&kept.join(".claude").join(name)), "project")); } }
   found
 }
 

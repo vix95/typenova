@@ -1,0 +1,186 @@
+/** The window "Agent files": where the agent files of a project are kept (outside of the repository, in the data of the program, or in the repository), the person's own instructions, skills and commands for every project, and taking all of it to another computer. */
+import { open as choose } from "@tauri-apps/plugin-dialog";
+import { basename } from "../filesystem/path-utils";
+import { langText } from "../i18n/language";
+import { el, iconButton, textButton } from "../ui/element";
+import { askForName } from "../ui/name-dialog";
+import { showActionToast, showToast } from "../ui/toast";
+import { addToKit, editKitFile, exportKit, importKit, kitState, newInKit, removeFromKit, setKitDefaults, setKitMode } from "./kit";
+import { aboutItem, extraOf, KIT_KINDS, type KitItem, type KitKind, type KitMode, type KitReport, type KitState } from "./kit-model";
+
+const KIND_TEXT: Record<KitKind, { title: () => string; note: () => string; add: () => string; fresh: () => string; ask: () => string }> = {
+  rules: {
+    title: () => langText("Instrukcje i reguły", "Instructions and rules"),
+    note: () => langText("Agent czyta je zawsze, jak CLAUDE.md.", "The agent always reads them, like CLAUDE.md."),
+    add: () => langText("Dodaj z pliku…", "Add from a file…"), fresh: () => langText("Nowa…", "New…"), ask: () => langText("Nazwa instrukcji", "Name of the instruction"),
+  },
+  skills: {
+    title: () => langText("Umiejętności", "Skills"),
+    note: () => langText("Agent sięga po nie, gdy pasują do zadania. Umiejętność to folder z plikiem SKILL.md.", "The agent uses them when they fit the task. A skill is a folder with a SKILL.md file."),
+    add: () => langText("Dodaj folder…", "Add a folder…"), fresh: () => langText("Nowa…", "New…"), ask: () => langText("Nazwa umiejętności", "Name of the skill"),
+  },
+  commands: {
+    title: () => langText("Polecenia", "Commands"),
+    note: () => langText("Wywołujesz je w wiadomości: /nazwa.", "You call them in a message: /name."),
+    add: () => langText("Dodaj z pliku…", "Add from a file…"), fresh: () => langText("Nowe…", "New…"), ask: () => langText("Nazwa polecenia", "Name of the command"),
+  },
+};
+
+const list = (names: readonly string[]): string => (names.length > 6 ? `${names.slice(0, 6).join(", ")}… (+${names.length - 6})` : names.join(", "));
+
+/** What a move did, in a few sentences. */
+export function reportText(report: KitReport): string {
+  const parts: string[] = [];
+  if (report.moved) parts.push(langText(`Przeniesiono plików: ${report.moved}.`, `Files moved: ${report.moved}.`));
+  if (report.copied) parts.push(langText(`Skopiowano Twoich plików: ${report.copied}.`, `Your files copied: ${report.copied}.`));
+  if (report.kept.length) parts.push(langText(`Zostały na miejscu, bo po drugiej stronie jest inny plik o tej nazwie: ${list(report.kept)}.`, `Left where they were, as the other side has another file of that name: ${list(report.kept)}.`));
+  if (report.committed.length) parts.push(langText(`Są już w historii git, więc zostały w repozytorium: ${list(report.committed)}. Jeśli mają z niego zniknąć, usuń je commitem.`, `They are in the history of git already, so they stayed in the repository: ${list(report.committed)}. Remove them with a commit if they are to go.`));
+  return parts.join(" ") || langText("Gotowe. Nie było czego przenosić.", "Done. There was nothing to move.");
+}
+
+const failed = (error: unknown): void => showToast(String(error));
+
+interface Window { folder: string | null; dialog: HTMLDialogElement; body: HTMLElement; status: HTMLElement; draw: () => Promise<void> }
+
+function modeChoice(view: Window, value: KitMode, mode: KitMode, title: string, about: string): HTMLElement {
+  const box = el("label", "code-kit-choice"), input = el("input"), words = el("span", "code-extra-words");
+  input.type = "radio";
+  input.name = "codeKitMode";
+  input.value = value;
+  input.checked = value === mode;
+  words.append(el("b", "", title), el("small", "", about));
+  input.addEventListener("change", () => {
+    if (!input.checked || !view.folder) return;
+    for (const radio of view.body.querySelectorAll<HTMLInputElement>("input[name=codeKitMode]")) radio.disabled = true;
+    view.status.textContent = langText("Przenoszę pliki…", "Moving the files…");
+    void setKitMode(view.folder, value).then(report => { view.status.textContent = reportText(report); }, error => { view.status.textContent = String(error); }).finally(() => void view.draw().then(() => view.body.querySelector<HTMLInputElement>(`input[value=${value}]`)?.focus()));
+  });
+  box.append(input, words);
+  return box;
+}
+
+function projectPart(view: Window, state: KitState): HTMLElement[] {
+  const project = state.project;
+  if (!project) return [el("h2", "", langText("Ten projekt", "This project")), el("p", "muted", langText("Wybierz folder sesji, aby ustawić, gdzie są pliki agenta tego projektu.", "Choose the folder of a session to set where the agent files of that project are."))];
+  const group = el("div", "code-kit-choices");
+  group.setAttribute("role", "radiogroup");
+  group.setAttribute("aria-label", langText("Gdzie są pliki agenta tego projektu", "Where the agent files of this project are"));
+  group.append(
+    modeChoice(view, "outside", project.mode, langText("Poza repozytorium", "Outside of the repository"), langText("CLAUDE.md, folder .claude i inne pliki agenta są w TypeNova, nie w git. Agent strony Kod i Claude otwierany z TypeNova czytają je stamtąd; inne programy ich nie widzą.", "CLAUDE.md, the .claude folder and other agent files are in TypeNova, not in git. The agent of the Code page and Claude opened from TypeNova read them from there; other programs do not see them.")),
+    modeChoice(view, "repo", project.mode, langText("W repozytorium", "In the repository"), langText("Pliki agenta są w projekcie, a Twoje instrukcje, umiejętności i polecenia są kopiowane do jego folderu .claude. Trafiają do git razem z kodem.", "The agent files are in the project, and your instructions, skills and commands are copied into its .claude folder. They go into git with the code.")),
+  );
+  const parts: HTMLElement[] = [el("h2", "", langText(`Ten projekt: ${basename(project.folder)}`, `This project: ${basename(project.folder)}`)), group];
+  if (project.mode === "outside") {
+    parts.push(el("p", "muted", langText(`Plików tego projektu w TypeNova: ${project.stored}.`, `Files of this project in TypeNova: ${project.stored}.`)));
+    if (project.waiting) {
+      const row = el("div", "code-kit-waiting"), folder = project.folder;
+      row.append(el("span", "", langText(`W projekcie są pliki agenta spoza git (${project.waiting}), np. zapisane przez inne programy.`, `The project has agent files that git does not keep (${project.waiting}), such as those other programs wrote.`)),
+        textButton("plain-button", langText("Przenieś do TypeNova", "Move them into TypeNova"), () => { view.status.textContent = langText("Przenoszę pliki…", "Moving the files…"); void setKitMode(folder, "outside").then(report => { view.status.textContent = reportText(report); }, failed).finally(() => void view.draw()); }));
+      parts.push(row);
+    }
+  }
+  return parts;
+}
+
+async function addFrom(kind: KitKind): Promise<string[]> {
+  const picked = await choose(kind === "skills" ? { directory: true, multiple: true, title: KIND_TEXT.skills.add() } : { multiple: true, title: KIND_TEXT[kind].add(), filters: [{ name: "Markdown", extensions: ["md"] }] });
+  const paths = picked === null ? [] : Array.isArray(picked) ? picked : [picked];
+  const added: string[] = [];
+  for (const path of paths) { try { added.push(await addToKit(kind, path)); } catch (error) { showToast(`${basename(path)}: ${String(error)}`); } }
+  return added;
+}
+
+function itemRow(view: Window, item: KitItem): HTMLElement {
+  const row = el("li", "code-kit-item"), words = el("span", "code-kit-words"), about = aboutItem(item);
+  words.append(el("b", "", item.name), ...(about ? [el("small", "", about)] : []));
+  const edit = iconButton("edit", langText(`Edytuj: ${item.name}`, `Edit: ${item.name}`), () => { view.dialog.close(); void editKitFile(item.path).catch(failed); });
+  const remove = iconButton("trash", langText(`Usuń: ${item.name}`, `Remove: ${item.name}`), () => {
+    void removeFromKit(item.kind, item.name).then(kept => {
+      void view.draw();
+      showActionToast(langText(`Usunięto: ${item.name}`, `Removed: ${item.name}`), langText("Cofnij", "Undo"), () => void addToKit(item.kind, kept).then(() => view.draw(), failed));
+    }, failed);
+  });
+  row.append(words, edit, remove);
+  return row;
+}
+
+function kindPart(view: Window, kind: KitKind, items: readonly KitItem[]): HTMLElement {
+  const part = el("section", "code-kit-group"), head = el("div", "code-kit-head"), text = KIND_TEXT[kind], title = el("h3", "", text.title());
+  title.id = `codeKit-${kind}`;
+  part.setAttribute("aria-labelledby", title.id);
+  const add = textButton("quiet-button", text.add(), () => void addFrom(kind).then(added => { if (added.length) void view.draw(); }), "plus");
+  const fresh = textButton("quiet-button", text.fresh(), () => void askForName({ title: text.ask(), label: text.ask(), validate: name => (name.trim() ? null : langText("Wpisz nazwę.", "Write a name.")), confirmLabel: langText("Utwórz", "Create") }).then(async name => {
+    if (!name) return;
+    try { const path = await newInKit(kind, name); view.dialog.close(); await editKitFile(path); } catch (error) { failed(error); }
+  }), "edit");
+  head.append(title, add, fresh);
+  const rows = el("ul", "code-kit-list");
+  rows.setAttribute("aria-labelledby", title.id);
+  rows.append(...items.map(item => itemRow(view, item)));
+  part.append(head, el("p", "muted", text.note()), ...(items.length ? [rows] : [el("p", "muted code-kit-empty", langText("Jeszcze nic tu nie ma.", "Nothing here yet."))]));
+  return part;
+}
+
+function defaultsPart(state: KitState): HTMLElement[] {
+  const select = el("select"), extra = el("input"), row = el("div", "code-kit-default"), extraRow = el("label", "code-kit-extra");
+  select.setAttribute("aria-label", langText("Pliki agenta nowych projektów", "Agent files of new projects"));
+  for (const [value, text] of [["outside", langText("Poza repozytorium", "Outside of the repository")], ["repo", langText("W repozytorium", "In the repository")]] as const) {
+    const option = el("option", "", text);
+    option.value = value;
+    option.selected = state.newProjects === value;
+    select.append(option);
+  }
+  extra.type = "text";
+  extra.spellcheck = false;
+  extra.autocomplete = "off";
+  extra.value = state.extra.join(", ");
+  extra.placeholder = langText(".folder-agenta, NOTATKI-AGENTA.md", ".agent-folder, AGENT-NOTES.md");
+  const save = (): void => { void setKitDefaults(select.value as KitMode, extraOf(extra.value)).catch(failed); };
+  select.addEventListener("change", save);
+  extra.addEventListener("change", save);
+  row.append(el("span", "", langText("Pliki agenta nowych projektów:", "Agent files of new projects:")), select);
+  extraRow.append(el("span", "", langText("Inne pliki agentów (ścieżki w projekcie, po przecinku):", "Other agent files (paths in the project, separated by commas):")), extra);
+  return [el("h2", "", langText("Nowe projekty", "New projects")), row, extraRow, el("p", "muted", langText("CLAUDE.md, CLAUDE.local.md, AGENTS.md, .claude i .mcp.json są plikami agenta zawsze.", "CLAUDE.md, CLAUDE.local.md, AGENTS.md, .claude and .mcp.json are always agent files."))];
+}
+
+async function carryOut(view: Window): Promise<void> {
+  const target = await choose({ directory: true, title: langText("Gdzie zapisać pliki agenta", "Where to save the agent files") });
+  if (typeof target !== "string") return;
+  const date = new Date().toISOString().slice(0, 10);
+  try { const folder = await exportKit(`${target.replace(/[\\/]+$/, "")}/${langText("TypeNova - pliki agenta", "TypeNova - agent files")} ${date}`); view.status.textContent = langText(`Zapisano w: ${folder}`, `Saved in: ${folder}`); } catch (error) { failed(error); }
+}
+
+async function bringIn(view: Window): Promise<void> {
+  const from = await choose({ directory: true, title: langText("Folder wyeksportowany z TypeNova", "A folder exported from TypeNova") });
+  if (typeof from !== "string") return;
+  try { const report = await importKit(from); view.status.textContent = langText(`Zaimportowano plików: ${report.copied}. Projekty z innego komputera zostaną rozpoznane po nazwie albo adresie repozytorium.`, `Files imported: ${report.copied}. Projects from the other computer are recognised by their name or the address of their repository.`); await view.draw(); } catch (error) { failed(error); }
+}
+
+/** Resolves when the window is closed. `folder` is the folder of the session, if one is chosen. */
+export async function openKit(folder: string | null): Promise<void> {
+  const dialog = el("dialog", "code-kit-dialog"), content = el("div", "dialog-content"), title = el("div", "dialog-title", langText("Pliki agenta", "Agent files")), body = el("div", "code-extras code-kit"), actions = el("div", "dialog-actions");
+  const status = el("p", "code-kit-status");
+  status.setAttribute("role", "status");
+  title.id = "codeKitTitle";
+  dialog.setAttribute("aria-labelledby", title.id);
+  const view: Window = { folder, dialog, body, status, draw: async () => undefined };
+  view.draw = async () => {
+    let state: KitState;
+    try { state = await kitState(folder); } catch (error) { body.replaceChildren(el("p", "muted", String(error))); return; }
+    const mine = el("section", "code-kit-mine");
+    mine.append(el("h2", "", langText("Twoje instrukcje, umiejętności i polecenia", "Your instructions, skills and commands")), el("p", "muted", langText("Działają w każdym projekcie otwieranym w TypeNova, bez kopiowania ich ręcznie.", "They work in every project opened in TypeNova, without copying them by hand.")), ...KIT_KINDS.map(kind => kindPart(view, kind, state.items.filter(item => item.kind === kind))));
+    body.replaceChildren(...projectPart(view, state), status, mine, ...defaultsPart(state));
+  };
+  const carry = textButton("plain-button", langText("Eksportuj…", "Export…"), () => void carryOut(view), "save"), bring = textButton("plain-button", langText("Importuj…", "Import…"), () => void bringIn(view), "folder");
+  carry.dataset.tooltip = langText("Zapisuje wszystkie pliki agenta w wybranym folderze, np. na pendrive.", "Saves all agent files in a folder you choose, such as on a pen drive.");
+  bring.dataset.tooltip = langText("Wczytuje pliki agenta wyeksportowane z TypeNova na innym komputerze.", "Reads agent files exported from TypeNova on another computer.");
+  actions.append(carry, bring, textButton("primary", langText("Gotowe", "Done"), () => dialog.close()));
+  content.append(title, body, actions);
+  dialog.append(content);
+  document.body.append(dialog);
+  await view.draw();
+  dialog.showModal();
+  // The scrolled part could take the focus first; the way the project is kept is what the window is opened for.
+  (body.querySelector<HTMLElement>("input[name=codeKitMode]:checked") ?? actions.querySelector<HTMLElement>(".primary"))?.focus();
+  await new Promise<void>(resolve => dialog.addEventListener("close", () => { dialog.remove(); resolve(); }, { once: true }));
+}

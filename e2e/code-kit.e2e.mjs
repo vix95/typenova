@@ -1,0 +1,100 @@
+// The agent files of the "Code" page against the real program: the person's own instructions and skills for every project, a project whose agent files are
+// kept outside of the repository (in the data of the program), and moving them into the repository and out again. The Claude API is played by a server
+// on this computer.
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { appData, exeExists, readText, writeFiles } from "./harness.mjs";
+import { git, waitUntil } from "./helpers.mjs";
+import { giveKey, idle, press, project, shot, start, write } from "./code-steps.mjs";
+import { startFakeClaude, text, tool } from "./fake-claude.mjs";
+
+const skip = !exeExists() && "the end-to-end build is missing (npm run e2e:build)";
+const DIALOG = ".code-kit-dialog[open]";
+const status = app => app.evaluate(`document.querySelector('${DIALOG} .code-kit-status')?.textContent ?? ''`);
+
+/** Chooses how the project is kept and waits for the report of the move. */
+async function keep(app, mode) {
+  await app.evaluate(`document.querySelector('${DIALOG} .code-kit-status').textContent = ''`);
+  await app.evaluate(`document.querySelector('${DIALOG} input[value=${mode}]').click()`);
+  await app.waitFor(`/Przeniesiono|Files moved|Gotowe|Done\\./.test(document.querySelector('${DIALOG} .code-kit-status')?.textContent ?? '')`, { timeout: 30000, what: `the move to ${mode}` });
+  await app.waitFor(`document.querySelector('${DIALOG} input[value=${mode}]')?.checked && !document.querySelector('${DIALOG} input[value=${mode}]').disabled`, { what: "the window drawn again" });
+  return status(app);
+}
+
+test("the person's own files reach every project, and a project's agent files stay out of the repository until it is told otherwise", { skip, timeout: 300000 }, async () => {
+  const folder = project("code-kit", { "a.md": "one\n", "AGENTS.md": "Committed rule: sparrow.\n" });
+  git(folder, "add", "AGENTS.md");
+  fs.writeFileSync(path.join(folder, "CLAUDE.md"), "Kept rule: owl.\n");
+  const claude = await startFakeClaude((_body, number) => [
+    { blocks: [text("Hello.")] },
+    { blocks: [tool("r1", "read_file", { path: "CLAUDE.md" })] },
+    { blocks: [tool("w1", "write_file", { path: "CLAUDE.md", text: "Changed by the agent.\n" })] },
+    { blocks: [text("Done.")] },
+  ][number - 1] ?? { blocks: [text("Nothing more.")] });
+  const app = await start(claude, { projects: [folder] });
+  const kit = path.join(appData(), "agent-files");
+  try {
+    writeFiles(path.join(kit, "library", ".claude"), { "skills/heron/SKILL.md": "---\nname: heron\ndescription: Watches birds by the water\n---\nLook at the water.\n", "rules/mine.md": "Always greet with: heron.\n" });
+    await giveKey(app);
+    await app.click("#sidebarCodeTab");
+    await app.waitFor(`document.querySelector('.code-folder small')?.textContent === 'main'`, { what: "the folder with its branch" });
+    await app.waitFor(`[...document.querySelectorAll('#codePage button')].some(b => /Pliki agenta: w repozytorium|Agent files: in the repository/.test(b.textContent))`, { what: "how the agent files are kept" });
+    await waitUntil(() => fs.existsSync(path.join(folder, ".claude", "rules", "mine.md")), { what: "the person's rule copied into a project kept in the repository" });
+    await shot(app, "kit-welcome");
+    await press(app, "/Pliki agenta|Agent files/");
+    await app.waitFor(`document.querySelector('${DIALOG} .code-kit-item')`, { what: "the window of the agent files" });
+    assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('${DIALOG} .code-kit-item b')].map(b => b.textContent)`), ["mine", "heron"]);
+    assert.match(await app.evaluate(`document.querySelector('${DIALOG}').innerText`), /Watches birds by the water/);
+    assert.match(await keep(app, "outside"), /Przeniesiono plików: 1\.|Files moved: 1\./, "the untracked CLAUDE.md is moved");
+    assert.ok(!fs.existsSync(path.join(folder, ".claude")), "the unchanged copies of the person's files are taken away");
+    await press(app, "/^(Gotowe|Done)$/", DIALOG);
+    // A file another program writes into the project later is offered to be moved too.
+    fs.writeFileSync(path.join(folder, "CLAUDE.local.md"), "Local rule: wren.\n");
+    await press(app, "/Pliki agenta|Agent files/");
+    await press(app, "/Przenieś do TypeNova|Move them into TypeNova/", DIALOG);
+    await app.waitFor(`/Przeniesiono plików: 1|Files moved: 1/.test(document.querySelector('${DIALOG} .code-kit-status')?.textContent ?? '')`, { what: "CLAUDE.local.md moved" });
+    const kept = path.join(kit, "projects", path.basename(folder));
+    assert.ok(!fs.existsSync(path.join(folder, "CLAUDE.md")) && !fs.existsSync(path.join(folder, "CLAUDE.local.md")) && fs.existsSync(path.join(folder, "AGENTS.md")), "only what git does not keep left the project");
+    assert.equal(readText(path.join(kept, "CLAUDE.md")), "Kept rule: owl.\n");
+    await shot(app, "kit");
+    await press(app, "/^(Gotowe|Done)$/", DIALOG);
+
+    await write(app, "Hello");
+    await idle(app);
+    const rules = JSON.stringify(claude.requests[0].body.system);
+    assert.match(rules, /Kept rule: owl/, "the kept file is read from the data");
+    assert.match(rules, /Local rule: wren/);
+    assert.match(rules, /Always greet with: heron/, "the person's rule reaches the project");
+    assert.match(rules, /heron: Watches birds by the water/, "and the skill too");
+    assert.doesNotMatch(rules, /sparrow/, "AGENTS.md is read only when there is no CLAUDE.md");
+
+    await write(app, "Change it");
+    await app.waitFor(`document.querySelector('.code-tool.is-waiting .code-diff')`, { timeout: 60000, what: "the question about CLAUDE.md" });
+    await press(app, "/^(Zezwól|Allow)$/");
+    await idle(app);
+    assert.equal(readText(path.join(kept, "CLAUDE.md")), "Changed by the agent.\n", "the agent writes the kept file");
+    assert.ok(!fs.existsSync(path.join(folder, "CLAUDE.md")), "and nothing comes into the project");
+    assert.match(JSON.stringify(claude.requests[2].body.messages.at(-1)), /Kept rule: owl/, "it reads the kept file under the name of the project's own");
+
+    await app.evaluate(`[...document.querySelectorAll('.code-head .menu-holder > button')].at(-1).click()`);
+    await press(app, "/Pliki agenta|Agent files/", ".code-head .pop-menu:not([hidden])");
+    await app.waitFor(`document.querySelector('${DIALOG} input[value=repo]')`, { what: "the window again" });
+    assert.match(await keep(app, "repo"), /Przeniesiono plików: 2.*Skopiowano Twoich plików: 2|Files moved: 2.*Your files copied: 2/);
+    assert.equal(readText(path.join(folder, "CLAUDE.md")), "Changed by the agent.\n");
+    assert.match(readText(path.join(folder, ".claude", "skills", "heron", "SKILL.md")), /Look at the water/);
+    assert.equal(readText(path.join(folder, ".claude", "rules", "mine.md")), "Always greet with: heron.\n");
+    await shot(app, "kit-repo");
+
+    const back = await keep(app, "outside");
+    assert.match(back, /AGENTS\.md/, "what git keeps is named and stays");
+    assert.ok(!fs.existsSync(path.join(folder, "CLAUDE.md")) && !fs.existsSync(path.join(folder, ".claude")) && fs.existsSync(path.join(folder, "AGENTS.md")));
+    assert.equal(readText(path.join(kept, "CLAUDE.md")), "Changed by the agent.\n");
+    assert.ok(!fs.existsSync(path.join(kept, ".claude", "rules", "mine.md")), "the copies of the person's files are not kept twice");
+    await press(app, "/^(Gotowe|Done)$/", DIALOG);
+  } finally {
+    await app.stop();
+    await claude.close();
+  }
+});

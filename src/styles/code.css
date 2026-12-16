@@ -148,6 +148,33 @@
 .code-extra-add > input { min-width: 0; }
 .code-extra-add > p { grid-column: 1 / -1; }
 
+/* ---- Agent files ---- */
+.code-kit-dialog { width: min(680px, calc(100vw - 32px)); }
+.code-kit-dialog .dialog-content { max-height: calc(100vh - 48px); }
+.code-kit { overflow-y: auto; min-height: 0; padding-right: 4px; }
+.code-kit-choices { display: grid; gap: 6px; }
+.code-kit-choice { display: flex; align-items: flex-start; gap: 12px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+.code-kit-choice > input { margin-top: 3px; }
+.code-kit-choice:has(input:checked) { border-color: var(--ink); }
+.code-kit-choice:has(input:disabled) { cursor: progress; }
+.code-kit-choice .code-extra-words { grid-template-columns: minmax(0, 1fr); }
+.code-kit-choice .code-extra-words > small { line-height: 1.45; }
+.code-kit-waiting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 10px; border-radius: 9px; background: var(--hover); }
+.code-kit-status { color: var(--soft); line-height: 1.5; }
+.code-kit-status:empty { display: none; }
+.code-kit-mine { display: grid; gap: 6px; }
+.code-kit-mine > h2 { margin: 12px 0 2px; font-size: 14px; font-weight: 650; }
+.code-kit-group { display: grid; gap: 4px; margin-top: 6px; }
+.code-kit-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.code-kit-head > h3 { flex: 1 1 auto; margin: 0; font-size: 13px; font-weight: 650; }
+.code-kit-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.code-kit-item { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.code-kit-words { display: grid; flex: 1 1 auto; min-width: 0; gap: 1px; }
+.code-kit-words > b { font-weight: 600; overflow-wrap: anywhere; }
+.code-kit-words > small { overflow: hidden; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
+.code-kit-default, .code-kit-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.code-kit-extra > input { flex: 1 1 260px; min-width: 0; }
+
 /* ---- The message field ---- */
 .code-foot { flex: none; padding: 6px 24px 16px; }
 .code-composer { position: relative; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 13px; background: var(--page); }

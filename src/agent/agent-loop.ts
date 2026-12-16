@@ -7,6 +7,7 @@ import { AiFailure } from "../ai/ai-client";
 import { langText } from "../i18n/language";
 import { addEntry, beginRun, changed, dropEntries, endRun, runOf, setStep, type Message, type Run } from "./agent-run";
 import { agentModel, compactAt, contextOf, costOf, plainRequest, refusedExtra, requestBody, type AgentModel } from "./agent-model";
+import { prepareKit } from "./kit";
 import { commandShell, readContext, readFile, readWritten, Stopped, streamAnswer } from "./agent-backend";
 import { runTool, seenKey, toolEntry, type Workplace } from "./agent-tools";
 import { continued, filesNamed, listed, modeNote, slashOf, summaryOf, SUMMARY_REQUEST, systemPrompt, titleOf, withArguments, type ProjectContext } from "./context-model";
@@ -285,7 +286,10 @@ async function turn(run: Run, context: ProjectContext, hooks: Workplace["hooks"]
 const unsent = new Map<string, { message: Message; branch: string | null }>();
 
 async function begin(run: Run): Promise<void> {
-  const { session } = run, waiting = unsent.get(session.id), [context, hooks] = await Promise.all([readContext(session.folder), hooksFor(session)]), open = openCalls(session.messages);
+  const { session } = run, waiting = unsent.get(session.id);
+  // A project kept in the repository gets the person's own files that are missing before they are read.
+  await prepareKit(session.folder).catch(() => null);
+  const [context, hooks] = await Promise.all([readContext(session.folder), hooksFor(session)]), open = openCalls(session.messages);
   if (waiting) {
     const first = !session.system, start = first ? await runHooks(session, hooks, { event: "SessionStart" }) : null, sent = await runHooks(session, hooks, { event: "UserPromptSubmit", prompt: waiting.message.text });
     if (sent.refused !== null) {
