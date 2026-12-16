@@ -13,6 +13,7 @@ import { isMarkdownPath } from "../filesystem/path-utils";
 import { openCommandPalette } from "../app/command-palette";
 import { $ } from "../app/dom";
 import { markDirty, noteOtherEditorUpdate } from "../documents/dirty-state";
+import { scheduleGroupPages } from "../documents/group-page";
 import { tabIdInView } from "../documents/groups-state";
 import { documentState } from "../documents/document-state";
 import { updateQuickStats } from "../documents/document-stats";
@@ -155,6 +156,7 @@ export const editorExtensions = [
     ...defaultKeymap, ...historyKeymap, ...searchKeymap, ...foldKeymap, indentWithTab
   ]),
   EditorView.updateListener.of((update: ViewUpdate) => {
+    if (update.docChanged) scheduleGroupPages();
     if (update.view !== view) { noteOtherEditorUpdate(update); return; }
     if (update.docChanged) {
       hideImageHoverPreview();

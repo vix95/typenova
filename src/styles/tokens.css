@@ -8,7 +8,7 @@
   --desk: #f1f2f2; --page: #fff; --ink: #191c1c; --soft: #586060; --line: #d9dcdc; --hover: #e5e7e7;
   --mark: var(--marker-yellow); --markink: #191c1c; --link: #12685a; --chg: #a8660a; --code: #f6f7f7; --pop: #fff; --onink: #fff;
   --ui-added: #24784a; --ui-deleted: #b3372f; --ui-info: #2f62b5; --ui-special: #7c3f96;
-  --syn-keyword: #8c2f6b; --syn-string: #24784a; --syn-number: #6d3fa5; --syn-name: #2f62b5; --syn-type: #12685a;
+  --syn-keyword: #8c2f6b; --syn-string: #24784a; --syn-number: #6d3fa5; --syn-name: #2f62b5; --syn-type: #12685a; --syn-comment: #3b7d23;
   --ui-shadow-popover: 0 6px 22px rgb(20 32 30 / .16);
   --ui-scrim: rgb(20 32 30 / .28);
 }
@@ -18,7 +18,7 @@
   --desk: #181818; --page: #1f1f1f; --ink: #dcdcdc; --soft: #9d9d9d; --line: #363636; --hover: #2e2e2e;
   --mark: #f0cd4a; --markink: #1f1f1f; --link: #4daafc; --chg: #e2a84f; --code: #181818; --pop: #282828; --onink: #1f1f1f;
   --ui-added: #73c991; --ui-deleted: #f48771; --ui-info: #75beff; --ui-special: #d2a8ff;
-  --syn-keyword: #cf8ecb; --syn-string: #ce9b80; --syn-number: #b5cea8; --syn-name: #7cc4ff; --syn-type: #59c9b5;
+  --syn-keyword: #cf8ecb; --syn-string: #ce9b80; --syn-number: #b5cea8; --syn-name: #7cc4ff; --syn-type: #59c9b5; --syn-comment: #6a9955;
   --ui-selection: rgb(38 79 120 / .8); --ui-selection-solid: #264f78; --ui-active: #444;
   --ui-shadow-popover: 0 8px 24px rgb(0 0 0 / .5);
   --ui-scrim: rgb(0 0 0 / .5);

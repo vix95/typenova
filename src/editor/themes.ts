@@ -3,6 +3,7 @@ import { syntaxHighlighting, HighlightStyle } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { isDark } from "../layout/look";
+import { dotenvComment, dotenvReference } from "./dotenv-language";
 
 const MONO = "var(--tn-font-mono)";
 
@@ -11,6 +12,8 @@ const syntax = syntaxHighlighting(HighlightStyle.define([
   { tag: tags.string, color: "var(--syn-string)" },
   { tag: tags.number, color: "var(--syn-number)" },
   { tag: tags.comment, color: "var(--soft)", fontStyle: "italic" },
+  { tag: dotenvComment, color: "var(--syn-comment)", fontStyle: "italic" },
+  { tag: dotenvReference, color: "var(--syn-type)" },
   { tag: tags.function(tags.variableName), color: "var(--syn-name)" },
   { tag: tags.definition(tags.variableName), color: "var(--syn-name)" },
   { tag: [tags.typeName, tags.className], color: "var(--syn-type)" },

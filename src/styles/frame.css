@@ -24,10 +24,13 @@
 .editor-tabs { display: flex; flex: 0 1 auto; align-items: center; gap: 4px; min-width: 0; height: 32px; }
 .editor-tab-list { display: flex; flex: 0 1 auto; align-items: stretch; gap: 4px; min-width: 0; height: 32px; overflow: auto hidden; scrollbar-width: none; }
 .editor-tab { position: relative; display: flex; flex: 0 0 auto; max-width: 220px; border-radius: 8px; background: color-mix(in srgb, var(--hover) 65%, transparent); color: var(--soft); user-select: none; }
-.editor-tab-main { min-width: 0; padding: 0 30px 0 14px; overflow: hidden; border-radius: 8px; text-align: left; }
+.editor-tab-main { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 30px 0 12px; overflow: hidden; border-radius: 8px; text-align: left; }
+/* The icon of the kind of file, as in the tree (`.tree-entry-icon` in sidebar.css gives its size and colour). */
+.editor-tab-icon { flex: 0 0 15px; width: 15px; height: 15px; }
+.editor-tab-icon > svg { width: 15px; height: 15px; }
 .editor-tab-main:hover { background: none; color: var(--ink); }
 .editor-tab-main:focus-visible { outline-offset: -3px; }
-.editor-tab-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-tab-label { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Every tab is a piece of its own; the one in use has the colour of the page and a thin frame. */
 .editor-tab:not(.active):hover { background: var(--hover); }
 .editor-tab.active { background: var(--page); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-weight: 600; }
@@ -88,6 +91,15 @@ body.resizing-panels { cursor: col-resize; user-select: none; -webkit-user-selec
 .editor-pane:has(> .editor-groups.is-multi) { border-radius: 0; background: none; }
 .editor-groups.is-multi .editor { border-radius: var(--page-radius); }
 .editor-groups.is-multi .editor-tabs { margin-bottom: 4px; padding-left: 4px; }
+/* A group shows its source or its page (group-page.ts): the page reads like the preview beside a single editor. */
+.editor-group.shows-page > .editor, .editor-group:not(.shows-page) > .group-page { display: none; }
+.group-page { flex: 1 1 auto; align-self: stretch; box-sizing: border-box; width: auto; max-width: none; margin: 0; min-width: 0; min-height: 0; padding: 36px max(24px, 50% - 320px) 60px; overflow: auto; border-radius: var(--page-radius); background: var(--page); font-family: var(--tn-font-reading); font-size: var(--preview-font-size, 15px); overscroll-behavior: contain; }
+.group-page:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: -2px; }
+.group-page-toggle { display: grid; flex: 0 0 30px; place-items: center; width: 30px; height: 28px; margin-left: 2px; padding: 0; border-radius: 6px; color: var(--soft); }
+.group-page-toggle:hover { color: var(--ink); }
+.group-page-toggle[aria-pressed="true"] { background: var(--hover); color: var(--ink); }
+.group-page-toggle[hidden] { display: none; }
+.group-page-toggle .ui-icon { width: 15px; height: 15px; }
 .editor-groups.is-multi .editor-group:not(.is-focused) .editor-tab.active { color: var(--soft); font-weight: 400; }
 .editor-groups.is-multi .editor-group.is-focused .editor-tab.active .editor-tab-label { text-decoration: underline 2px; text-underline-offset: 6px; }
 .group-drop-overlay { position: fixed; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 8px; border: 2px dashed var(--ink); border-radius: 8px; background: color-mix(in srgb, var(--soft) 22%, transparent); text-align: center; pointer-events: none; }

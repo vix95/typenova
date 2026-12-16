@@ -88,3 +88,25 @@ body.page-mode .layout { position: absolute; inset: 0 8px 0 0; visibility: hidde
 #brainView .brain-related-item-relation { padding: 0; border: 0; background: none; }
 #brainView .brain-related-panel-close { border-color: transparent; background: none; }
 #brainView .brain-status { background: var(--page); }
+
+/* What the map says about the notes (insights-panel.ts): a card over the top right corner of the map, in both of its views. */
+#brainView .brain-insights { position: absolute; z-index: 14; top: 8px; right: 12px; display: flex; flex-direction: column; width: min(320px, calc(100% - 24px)); max-height: calc(100% - 64px); border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font-size: 13.5px; }
+#brainView .brain-insights[hidden] { display: none; }
+/* The card takes the focus when it opens, so the keyboard starts in it; its items show the focus. */
+#brainView .brain-insights:focus { outline: none; }
+#brainView .brain-insights-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 10px 6px 14px; }
+#brainView .brain-insights-header .brain-filter-panel-title span { display: block; }
+#brainView .brain-insights-header .brain-filter-panel-close { display: inline-grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--soft); }
+#brainView .brain-insights-header .brain-filter-panel-close:hover { background: var(--hover); color: var(--ink); }
+#brainView .brain-insights-body { min-height: 0; padding: 0 8px 10px; overflow: auto; overscroll-behavior: contain; }
+#brainView .brain-insights-group { padding: 10px 6px 4px; border-top: 1px solid var(--line); }
+#brainView .brain-insights-group:first-child { border-top: 0; }
+#brainView .brain-insights-group h3 { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: 13.5px; font-weight: 600; }
+#brainView .brain-insights-count { color: var(--soft); font-weight: 400; font-variant-numeric: tabular-nums; }
+#brainView :is(.brain-insights-about, .brain-insights-empty, .brain-insights-more) { margin: 2px 0 6px; color: var(--soft); font-size: 12.5px; line-height: 1.45; }
+#brainView .brain-insights-group ul { margin: 0; padding: 0; list-style: none; }
+#brainView .brain-insights-item { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-width: 0; padding: 5px 6px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+#brainView .brain-insights-item:hover { background: var(--hover); }
+#brainView .brain-insights-item:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: -2px; }
+#brainView .brain-insights-item-title { max-width: 100%; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+#brainView .brain-insights-item-meta { max-width: 100%; overflow: hidden; color: var(--soft); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }

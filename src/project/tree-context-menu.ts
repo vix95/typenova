@@ -2,7 +2,8 @@
 import { aiEnabled } from "../ai/ai-enabled";
 import { pasteSystemFiles, systemClipboardFiles, systemFilesAreNewer } from "./system-clipboard";
 import { normalizedFsPath, pathIsInside, parentPath } from "../filesystem/project-tree-operations";
-import { basename, isEditableTextFile, isViewerFile } from "../filesystem/path-utils";
+import { basename, isEditableTextFile, isMarkdownPath, isViewerFile } from "../filesystem/path-utils";
+import { moveActiveTabBeside } from "../documents/groups";
 import { openViewerFile } from "../preview/open-media";
 import { exists, mkdir, writeTextFile } from "@tauri-apps/plugin-fs";
 import { BinaryFileError, loadTextFile } from "../filesystem/text-io";
@@ -66,6 +67,8 @@ export function showTreeContextMenu(event: MouseEvent, row: HTMLElement | null, 
   };
   if (!refreshOnly) {
     if (!isRoot) add(langText("Otwórz", "Open"), "open");
+    if (!isRoot && !isDirectory && isEditableTextFile(path)) add(langText("Otwórz obok", "Open beside"), "open-beside");
+    if (!isRoot && !isDirectory && isMarkdownPath(path)) add(langText("Otwórz podgląd obok", "Open the preview beside"), "preview-beside");
     if (!isRoot && !isDirectory && isDataFile(path)) add(langText("Podgląd danych…", "Data view…"), "data-view");
     add(langText("Nowy plik…", "New file…"), "new-file");
   add(langText("Nowy folder…", "New folder…"), "new-folder");
@@ -316,6 +319,7 @@ export async function handleTreeContextAction(action: string) {
     else if (action === "root-alias-remove" && isRoot) await setRootAlias(path, "");
     else if (rootMove) await moveRoot(path, rootMove);
     else if (action === "open" && !isRoot) await openProjectTreeEntry(path, isDirectory);
+    else if ((action === "open-beside" || action === "preview-beside") && !isRoot && !isDirectory) { await openProjectTreeEntry(path, false); moveActiveTabBeside(action === "preview-beside"); }
     else if (action === "data-view" && !isRoot) await openInDataViewer(path);
     else if (action === "ai-summary" && isDirectory) runFolderTask("summary", path);
     else if (action === "ai-contradictions" && isDirectory) runFolderTask("contradictions", path);

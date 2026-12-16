@@ -8,6 +8,7 @@ import { graphUi } from "./graph-state";
 import { restoreGraphPreviewRenderer } from "./preview-host";
 import { updateGraphRelatedPanel } from "./related-panel";
 import { langText } from "../i18n/language";
+import { refreshMapInsights } from "./insights-panel";
 import { projectRootFor, projectRootsKey } from "../project/project-roots";
 
 export function syncGraphFilesButton() {
@@ -76,7 +77,11 @@ function createGraphFilterTree(): GraphFilterTreeNode {
   });
   return top;
 }
+/** The list of files is built when the panel is open; while it is closed it is only marked stale (thousands of rows took a good part of opening the map). */
+let filterTreeStale = false;
 export function renderGraphFilterTree() {
+  if (($("brainFilterPanel") as HTMLElement).hidden) { filterTreeStale = true; syncGraphFilesButton(); return; }
+  filterTreeStale = false;
   const list = $("brainFilesList"); list.replaceChildren();
   if (!graphUi.graphAvailableFiles.length) { const empty = document.createElement("div"); empty.className = "brain-files-empty"; empty.textContent = langText("Brak dokumentów Markdown z nagłówkami.", "No Markdown documents with headings."); list.append(empty); syncGraphFilesButton(); return; }
   const rootNode = createGraphFilterTree();
@@ -156,6 +161,7 @@ function applyGraphFilterTreeSearch() {
 }
 export function setGraphFilesPanelOpen(open: boolean, focusPanel = true) {
   const panel = $("brainFilterPanel") as HTMLElement; panel.hidden = !open; $("brainView").classList.toggle("has-filters", open);
+  if (open && filterTreeStale) { renderGraphFilterTree(); applyGraphFilterTreeSearch(); }
   try { localStorage.setItem("typenova.brain.filters.open", open ? "on" : "off"); } catch { }
   syncGraphFilesButton();
   if (open && focusPanel) { graphFilesSearch?.focus({ preventScroll: true }); }
@@ -168,7 +174,7 @@ export function closeGraphPreview(clearSelection = false, redraw = true) {
   if (redraw) requestAnimationFrame(() => renderGraph());
 }
 function commitGraphFileSelection(selection: Set<string> | null) {
-  graphUi.graphSelectedFiles = selection; persistGraphFileSelection(); syncGraphFilesButton();
+  graphUi.graphSelectedFiles = selection; persistGraphFileSelection(); syncGraphFilesButton(); refreshMapInsights();
   if (graphUi.selectedGraphSection && (selection !== null && !selection.has(graphUi.selectedGraphSection.path))) closeGraphPreview(true, false);
   graphUi.graphAutoFitNextRender = true; graphUi.graphAnimateNextRender = false; renderGraph();
 }

@@ -5,6 +5,7 @@ import { rememberViewPosition, restoreViewPosition, viewPositionsForSession } fr
 import { basename, isMarkdownPath } from "../filesystem/path-utils";
 import { LanguageDescription } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
+import { dotenvDescription } from "../editor/dotenv-language";
 import { highlightFilename } from "../filesystem/language-map";
 import { EditorState } from "@codemirror/state";
 import { editorTheme } from "../editor/themes";
@@ -35,6 +36,7 @@ import { outlineState } from "../outline/outline";
 import { clearPreviewCache, schedulePreview, syncPreviewForActiveDocument } from "../preview/preview-scheduler";
 import { appConfirm } from "../ui/dialogs";
 import { refreshDocumentMarks } from "../editor/document-marks";
+import { FILE_ICONS, iconKind } from "../ui/file-kinds";
 
 const languageLoadSequences = new WeakMap<EditorView, number>();
 export function activeTab(): DocumentTab | undefined { return documentState.tabs.find(tab => tab.id === documentState.activeTabId); }
@@ -87,6 +89,11 @@ function createTabElement(tab: DocumentTab, active: boolean): HTMLElement {
   activate.setAttribute("aria-selected", String(active));
   activate.dataset.tabId = tab.id;
   activate.title = `${tab.path || tab.label}${tab.preview ? `\n(${previewNote()})` : ""}`;
+  // The kind of the file, with the icon and colour it has in the tree; a new document without a file is a note.
+  const kind = tab.path ? iconKind(basename(tab.path)) : "note";
+  const icon = document.createElement("span");
+  icon.className = `editor-tab-icon tree-entry-icon kind-${kind}`;
+  icon.innerHTML = FILE_ICONS[kind];
   const label = document.createElement("span");
   label.className = "editor-tab-label";
   writeFileName(label, tab.label);
@@ -95,7 +102,7 @@ function createTabElement(tab: DocumentTab, active: boolean): HTMLElement {
   dirtyMark.hidden = !tab.dirty;
   dirtyMark.setAttribute("aria-hidden", "true");
   activate.setAttribute("aria-label", `${tab.label}${tab.dirty ? ` — ${langText("niezapisane zmiany", "unsaved changes")}` : ""}${tab.preview ? ` (${previewNote()})` : ""}`);
-  activate.append(label, dirtyMark);
+  activate.append(icon, label, dirtyMark);
   const close = document.createElement("button");
   close.type = "button";
   close.className = "tab-close-button";
@@ -295,7 +302,7 @@ export async function configureLanguageForTab(tab: DocumentTab, target: EditorVi
       if (wanted()) target.dispatch({ effects: languageCompartment.reconfigure([]) });
       return;
     }
-    const description = LanguageDescription.matchFilename(languages, filename);
+    const description = LanguageDescription.matchFilename([dotenvDescription, ...languages], filename);
     const support = description ? await description.load() : null;
     if (wanted()) target.dispatch({ effects: languageCompartment.reconfigure(support || []) });
   } catch (error) {

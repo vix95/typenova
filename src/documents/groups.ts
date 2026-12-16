@@ -5,8 +5,9 @@ import { destroyEditorView, setActiveView, view } from "../editor/editor-view";
 import { langText } from "../i18n/language";
 import { showToast } from "../ui/toast";
 import { documentState } from "./document-state";
-import { groupIds, leaf, MAX_GROUPS, neighborOf, parseGroups, pruneStored, removeFromLayout, replacementTab, serializeGroups, splitLayout, type Side } from "./group-model";
+import { groupIds, leaf, MAX_GROUPS, type StoredGroup, neighborOf, parseGroups, pruneStored, removeFromLayout, replacementTab, serializeGroups, splitLayout, type Side } from "./group-model";
 import { refreshGroupsUi, renderLayout } from "./groups-dom";
+import { setupGroupPages } from "./group-page";
 import { focusedGroup, groupById, groupOf, groupsState, newGroup, tabIdInView, type EditorGroup } from "./groups-state";
 import { settlePreview } from "./preview-tab";
 import { sameSessionPath, type ViewPosition } from "./session";
@@ -150,8 +151,8 @@ export function moveTabToGroup(tabId: string, toId: string, slot?: number): void
   to.view.focus();
 }
 
-/** Opens a tab in a new group beside a group (a group with only that tab gets an empty document, so it is not left empty). */
-export function splitWithTab(tabId: string, targetId: string, side: Side): void {
+/** Opens a tab in a new group beside a group (a group with only that tab gets an empty document, so it is not left empty); with `page` the new group shows a Markdown document as a page. */
+export function splitWithTab(tabId: string, targetId: string, side: Side, page = false): void {
   const target = groupById(targetId), tab = findTab(tabId);
   if (!target || !tab) return;
   if (groupsState.groups.length >= MAX_GROUPS) {
@@ -163,10 +164,23 @@ export function splitWithTab(tabId: string, targetId: string, side: Side): void 
   saveActiveTab();
   syncOtherGroups();
   const created = newGroup(`g${++groupsState.sequence}`);
+  created.page = page;
   groupsState.groups.push(created);
   groupsState.layout = splitLayout(groupsState.layout, targetId, side, created.id);
   renderLayout();
   moveTabToGroup(tabId, created.id);
+}
+
+/** The document in use goes beside: into the next group when there are several, or into a new group on the right; with `page` that group shows it as a preview. */
+export function moveActiveTabBeside(page = false): void {
+  const tabId = documentState.activeTabId, from = groupOf(tabId);
+  if (!from) return;
+  settlePreview(findTab(tabId));
+  if (groupsState.groups.length < 2) { splitWithTab(tabId, from.id, "right", page); return; }
+  const other = groupById(neighborOf(groupsState.layout, from.id, 1) ?? "");
+  if (!other) return;
+  if (page) other.page = true;
+  moveTabToGroup(tabId, other.id);
 }
 
 /** The "split" command: with one group, opens the next tab (or an empty document) in a new group on the right; with several, merges them. */
@@ -230,13 +244,17 @@ export function detachTabsFromGroups(ids: ReadonlySet<string>): void {
 
 // ---- Remembering the groups between sessions
 
+/** Until the groups of the last session are put back, nothing is written: restoring the open documents saves the session, and with one group so far that would erase the groups before they are read. */
+let restoredAtStart = false;
+
 export function persistGroups(): void {
+  if (!restoredAtStart) return;
   try {
     if (groupsState.groups.length < 2) { localStorage.removeItem(STORAGE_KEY); return; }
-    const groups: Record<string, { paths: string[]; active: string }> = {};
+    const groups: Record<string, StoredGroup> = {};
     for (const group of groupsState.groups) {
       const paths = group.tabIds.flatMap(id => { const path = findTab(id)?.path; return path ? [path] : []; });
-      groups[group.id] = { paths, active: findTab(group.activeTabId)?.path ?? "" };
+      groups[group.id] = { paths, active: findTab(group.activeTabId)?.path ?? "", ...(group.page ? { page: true } : {}) };
     }
     localStorage.setItem(STORAGE_KEY, serializeGroups({ version: 1, layout: groupsState.layout, groups, focus: groupsState.focusId }));
   } catch { /* storage unavailable: the groups are simply not remembered */ }
@@ -244,6 +262,7 @@ export function persistGroups(): void {
 
 /** After the open documents were restored: arranges them in groups again when the program was closed with several groups. */
 export function restoreGroupsAtStartup(): void {
+  restoredAtStart = true;
   let stored = null;
   try { stored = parseGroups(localStorage.getItem(STORAGE_KEY)); } catch { /* nothing remembered */ }
   if (!stored || groupsState.groups.length !== 1) return;
@@ -259,6 +278,7 @@ export function restoreGroupsAtStartup(): void {
     group.tabIds = pruned.groups[id].paths.flatMap(path => { const tab = documentState.tabs.find(item => sameSessionPath(item.path, path)); return tab ? [tab.id] : []; });
     const wanted = documentState.tabs.find(item => sameSessionPath(item.path, pruned.groups[id].active));
     group.activeTabId = wanted && group.tabIds.includes(wanted.id) ? wanted.id : group.tabIds[0];
+    group.page = pruned.groups[id].page === true;
     return group;
   });
   groupsState.groups = restored;
@@ -291,6 +311,7 @@ export function initGroups(): void {
   groupsState.focusId = "g1";
   renderLayout();
   $("splitToggle").addEventListener("click", toggleSplit);
+  setupGroupPages(() => persistGroups());
   document.addEventListener("keydown", event => {
     const backslash = event.key === "\\" || event.code === "Backslash";
     // AltGr counts as Ctrl+Alt on Windows, so a plain Ctrl is required.

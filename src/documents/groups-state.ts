@@ -18,6 +18,10 @@ export interface EditorGroup {
   ownStrip: HTMLElement | null;
   /** The list of tab buttons the group shows now. */
   list: HTMLElement | null;
+  /** The group shows its Markdown document as a page instead of its source (`group-page.ts`). */
+  page?: boolean;
+  pageEl?: HTMLElement | null;
+  pageToggle?: HTMLButtonElement | null;
 }
 
 export function newGroup(id: string): EditorGroup {

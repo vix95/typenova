@@ -67,7 +67,7 @@ function markSlot(groupId: string, slot: number, draggedId: string): void {
 /** What releasing the tab here would do, or null when nothing (over its own group's body, or where a group would be left empty). */
 function usableTarget(state: Drag, own: string): DropTarget | null {
   const target = dropTargetAt(state.pointerX, state.pointerY, state.tabId);
-  if (!target || target.kind === "strip") return target;
+  if (!target || target.kind === "strip" || target.page) return target;
   if (target.groupId === own && (target.zone === "center" || (groupById(own)?.tabIds.length ?? 0) < 2)) return null;
   return target;
 }
@@ -143,7 +143,7 @@ function installTabDrag(list: HTMLElement): void {
     state.target = usableTarget(state, own());
     if (state.target?.kind === "strip") { hideDropZone(); markSlot(state.target.groupId, state.target.slot, state.tabId); return; }
     clearAllMarks();
-    if (state.target) showDropZone(state.target.groupId, state.target.zone); else hideDropZone();
+    if (state.target) showDropZone(state.target.groupId, state.target.zone, state.target.page); else hideDropZone();
   };
   const follow = (state: Drag) => {
     const raw = state.pointerX - state.startX + (list.scrollLeft - state.startScroll);
@@ -180,7 +180,7 @@ function installTabDrag(list: HTMLElement): void {
     if (end === "reorder" && target) {
       if (target.kind === "strip") { if (target.groupId === own()) reorderInGroup(target.groupId, state.tabId, target.slot); else moveTabToGroup(state.tabId, target.groupId, target.slot); }
       else if (target.zone === "center") moveTabToGroup(state.tabId, target.groupId);
-      else splitWithTab(state.tabId, target.groupId, target.zone);
+      else splitWithTab(state.tabId, target.groupId, target.zone, target.page);
     } else if (end === "detach") void transferTabOut(state.tabId);
   };
 
@@ -193,6 +193,7 @@ function installTabDrag(list: HTMLElement): void {
   // Listening on the document (not the strip) keeps a quick pull out of the strip tracked from its first pixel.
   document.addEventListener("pointermove", event => {
     const state = drag; if (!state || state.pointerId !== event.pointerId) return;
+    if (state.active && event.buttons === 0) { finish("cancel"); return; }
     state.pointerX = event.clientX; state.pointerY = event.clientY;
     if (!state.active) {
       if (Math.hypot(event.clientX - state.startX, event.clientY - state.startY) < DRAG_THRESHOLD_PX) return;
@@ -212,7 +213,12 @@ function installTabDrag(list: HTMLElement): void {
   });
   document.addEventListener("pointerup", event => { if (drag?.pointerId === event.pointerId) finish(drag.outside ? "detach" : "reorder"); });
   document.addEventListener("pointercancel", event => { if (drag?.pointerId === event.pointerId) finish("cancel"); });
-  list.addEventListener("lostpointercapture", () => finish("cancel"));
+  // The webview can take the capture away while the pointer crosses the editor: the drag goes on (the moves are heard on the document),
+  // the capture is asked for again (it keeps the moves coming outside the window), and the drag ends only when the button is let go.
+  list.addEventListener("lostpointercapture", event => {
+    if (drag?.pointerId !== event.pointerId) return;
+    try { list.setPointerCapture(event.pointerId); } catch { /* the pointer is gone: the next move without a pressed button ends the drag */ }
+  });
   document.addEventListener("keydown", event => { if (event.key === "Escape" && drag?.active) { event.preventDefault(); finish("cancel"); } }, true);
   // The click that ends a drag must not activate the tab it happens to end on.
   list.addEventListener("click", event => { if (suppressClick) { event.stopPropagation(); event.preventDefault(); } }, true);

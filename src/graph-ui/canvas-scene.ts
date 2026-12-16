@@ -34,7 +34,8 @@ export interface CanvasScene {
   storedPositions: Record<string, unknown>;
   needsLayout: boolean;
   edgeList: Edge[];
-  edgeByPair: Map<string, Edge>;
+  /** Edges by the pair of their nodes' places (`low * count + high`). */
+  edgeByPair: Map<number, Edge>;
   addEdge: (a: Node, b: Node, kind: "tree" | "link" | "section") => void;
   edgesByNode: Map<Node, Edge[]>;
   adjByNode: Map<Node, Set<Node>>;

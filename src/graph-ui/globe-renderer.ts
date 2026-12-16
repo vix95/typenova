@@ -86,7 +86,7 @@ function buildGlobeEdges(globeScene: GlobeScene): void {
   globeScene.nodeIndex = new Map<GraphNode, number>();
   globeScene.nodes.forEach((node, index) => globeScene.nodeIndex.set(node, index));
   globeScene.addEdge = (a: GraphNode, b: GraphNode, kind: "tree" | "section" | "link") => {
-    if (a === b) return; const pair = [a.s.id, b.s.id].sort().join("|"); const existing = globeScene.edgeByPair.get(pair);
+    if (a === b) return; const pair = a.s.id < b.s.id ? `${a.s.id}\u0000${b.s.id}` : `${b.s.id}\u0000${a.s.id}`; const existing = globeScene.edgeByPair.get(pair);
     if (existing) { const preferred = preferredSectionRelationKind(existing.kind, kind); if (preferred !== existing.kind) { existing.kind = preferred; if (existing.el) { existing.el.classList.remove("tree-edge", "section-edge", "link-edge"); existing.el.classList.add(`${preferred}-edge`); existing.el.dataset.edgeKind = preferred; } } return; }
     const edge: GraphEdge = { a, b, kind, el: null }; globeScene.edgeList.push(edge); globeScene.edgeByPair.set(pair, edge);
   };

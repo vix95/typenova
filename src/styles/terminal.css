@@ -188,3 +188,8 @@ dialog.terminal-history-dialog { width: min(720px, calc(100vw - 32px)); }
 .terminal-history-about { color: var(--ui-muted); font-size: 12.5px; }
 .terminal-history-empty { flex: 0 0 auto; margin: 0; color: var(--ui-muted); font-size: 12.5px; }
 .terminal-history-empty:empty { display: none; }
+
+/* Moving a tab along the strip: the others step aside to show where it lands, and the moved one waits there, faded (terminal-drag.ts). */
+.terminal-tabs.is-reordering .terminal-tab { transition: transform .15s cubic-bezier(.2, .7, .3, 1); }
+.terminal-tab.is-drag-source { opacity: .35; }
+@media (prefers-reduced-motion: reduce) { .terminal-tabs.is-reordering .terminal-tab { transition: none; } }
