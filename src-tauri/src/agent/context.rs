@@ -1,7 +1,8 @@
 //! What a project and a person have written down for an agent: instructions (`CLAUDE.md`, or `AGENTS.md` where there is none), rules, skills and commands.
 //! The text of a project can come from anywhere, so what it pulls in with `@file` must lie in the project; the person's own files may pull in from their own folder.
 
-use super::{blocking, root_of, shown};
+use super::kit::View;
+use super::{blocking, kit, root_of, shown};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 
@@ -110,23 +111,41 @@ fn commands(base: &Path, source: &str) -> Vec<Written> {
   }).collect()
 }
 
-fn collect(root: &Path, home: &Path) -> ProjectContext {
+fn collect(root: &Path, home: &Path, view: Option<&View>) -> ProjectContext {
   let home = home.canonicalize().unwrap_or_else(|_| home.to_path_buf());
   let (own, project) = (home.join(".claude"), root.join(".claude"));
+  // A project kept outside of the repository has its agent files, and the person's own files, in the data of the program.
+  let stealth = view.and_then(|view| view.stealth.as_ref()).and_then(|folder| folder.canonicalize().ok());
+  let library = view.and_then(|view| view.library.as_ref()).and_then(|folder| folder.canonicalize().ok());
   let mut instructions = Vec::new();
   let mut seen = Vec::new();
   Collector { limit: &home, home: &home, source: "user", seen: &mut seen, out: &mut instructions }.add(&own.join("CLAUDE.md"), 0);
+  if let Some(library) = &library {
+    let mut mine = Collector { limit: library, home: &home, source: "user", seen: &mut seen, out: &mut instructions };
+    for file in markdown_in(&library.join("rules"), 0) { mine.add(&file, 0); }
+  }
   let before = instructions.len();
-  let mut of_project = Collector { limit: root, home: &home, source: "project", seen: &mut seen, out: &mut instructions };
-  for name in ["CLAUDE.md", ".claude/CLAUDE.md"] { of_project.add(&root.join(name), 0); }
-  if of_project.out.len() == before { of_project.add(&root.join("AGENTS.md"), 0); }
-  for file in markdown_in(&project.join("rules"), 0) { of_project.add(&file, 0); }
-  of_project.add(&root.join("CLAUDE.local.md"), 0);
+  let places: Vec<&Path> = std::iter::once(root).chain(stealth.as_deref()).collect();
+  for place in &places {
+    let mut of_project = Collector { limit: place, home: &home, source: "project", seen: &mut seen, out: &mut instructions };
+    for name in ["CLAUDE.md", ".claude/CLAUDE.md"] { of_project.add(&place.join(name), 0); }
+  }
+  for place in &places {
+    let mut of_project = Collector { limit: place, home: &home, source: "project", seen: &mut seen, out: &mut instructions };
+    if of_project.out.len() == before { of_project.add(&place.join("AGENTS.md"), 0); }
+  }
+  for place in &places {
+    let mut of_project = Collector { limit: place, home: &home, source: "project", seen: &mut seen, out: &mut instructions };
+    for file in markdown_in(&place.join(".claude").join("rules"), 0) { of_project.add(&file, 0); }
+    of_project.add(&place.join("CLAUDE.local.md"), 0);
+  }
   // The home folder itself may be the folder of the session.
   let same = own.canonicalize().ok().is_some_and(|own| project.canonicalize().ok() == Some(own));
   let both = |read: fn(&Path, &str) -> Vec<Written>| {
     let mut list = if same { Vec::new() } else { read(&project, "project") };
+    if let Some(stealth) = &stealth { list.extend(read(&stealth.join(".claude"), "project")); }
     list.extend(read(&own, "user"));
+    if let Some(library) = &library { list.extend(read(library, "user")); }
     list
   };
   ProjectContext { root: shown(root), instructions, skills: both(skills), commands: both(commands) }
@@ -135,12 +154,14 @@ fn collect(root: &Path, home: &Path) -> ProjectContext {
 pub fn home() -> PathBuf { std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_else(std::env::temp_dir) }
 
 #[tauri::command]
-pub async fn agent_context(root: String) -> Result<ProjectContext, String> { blocking(move || Ok(collect(&root_of(&root)?, &home()))).await }
+pub async fn agent_context(root: String) -> Result<ProjectContext, String> { blocking(move || { let root = root_of(&root)?; Ok(collect(&root, &home(), kit::view(&root).as_ref())) }).await }
 
 /// The whole text of a skill or a command that was listed: only a Markdown file in a `.claude` folder of the project or of the person.
 fn written(root: &Path, home: &Path, path: &str) -> Result<String, String> {
   let file = Path::new(path).canonicalize().map_err(|_| "The file does not exist.".to_string())?;
-  let allowed = [root.join(".claude"), home.join(".claude")].iter().any(|base| base.canonicalize().is_ok_and(|base| file.starts_with(base)));
+  let view = kit::view(root);
+  let kept = view.iter().flat_map(|view| [view.stealth.as_ref().map(|folder| folder.join(".claude")), view.library.clone()]).flatten();
+  let allowed = [root.join(".claude"), home.join(".claude")].into_iter().chain(kept).collect::<Vec<_>>().iter().any(|base| base.canonicalize().is_ok_and(|base| file.starts_with(base)));
   if !allowed || file.extension().is_none_or(|ending| ending != "md") { return Err("Not a skill or a command.".into()); }
   text_of(&file).ok_or_else(|| "The file could not be read.".into())
 }
@@ -167,7 +188,7 @@ mod tests {
     project.write(".claude/skills/release/SKILL.md", "---\nname: release\ndescription: Makes a release\n---\nSteps\n");
     project.write(".claude/commands/git/sync.md", "Sync $ARGUMENTS\n");
     let root = project.0.canonicalize().unwrap();
-    let found = collect(&root, &home.0);
+    let found = collect(&root, &home.0, None);
     let begins: Vec<&str> = found.instructions.iter().map(|item| item.text.split([',', '.']).next().unwrap()).collect();
     assert_eq!(begins, ["Be brief", "My style", "Use tabs", "Rules", "Rule one"]);
     assert_eq!(found.skills.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(), ["release"]);
@@ -180,7 +201,22 @@ mod tests {
   fn the_instructions_for_any_agent_are_read_when_there_are_no_others() {
     let (project, home) = (Folder::new("context-agents"), Folder::new("context-agents-home"));
     project.write("AGENTS.md", "for any\n");
-    let found = collect(&project.0.canonicalize().unwrap(), &home.0);
+    let found = collect(&project.0.canonicalize().unwrap(), &home.0, None);
     assert_eq!(found.instructions.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(), ["AGENTS.md"]);
+  }
+
+  #[test]
+  fn a_project_kept_outside_reads_its_files_and_the_persons_own_from_the_data() {
+    let (project, home, data) = (Folder::new("context-kept"), Folder::new("context-kept-home"), Folder::new("context-kept-data"));
+    project.write("AGENTS.md", "for any\n");
+    data.write("projects/app/CLAUDE.md", "Kept here.\n");
+    data.write("projects/app/.claude/skills/kept/SKILL.md", "---\nname: kept\n---\nx\n");
+    data.write("library/.claude/rules/mine.md", "Mine.\n");
+    data.write("library/.claude/commands/go.md", "Go\n");
+    let view = View { mode: kit::Mode::Outside, stealth: Some(data.0.join("projects/app")), library: Some(data.0.join("library/.claude")), extra: Vec::new() };
+    let found = collect(&project.0.canonicalize().unwrap(), &home.0, Some(&view));
+    assert_eq!(found.instructions.iter().map(|item| item.text.trim()).collect::<Vec<_>>(), ["Mine.", "Kept here."]);
+    assert_eq!(found.skills.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(), ["kept"]);
+    assert_eq!(found.commands.iter().map(|item| (item.name.as_str(), item.source.as_str())).collect::<Vec<_>>(), [("go", "user")]);
   }
 }

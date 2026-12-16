@@ -285,3 +285,24 @@ test("a server or a hook is off until it is switched on, and again when it has c
   assert.equal(x.branchName("Popraw błąd w żółtym menu!", "AB-12cd9"), "popraw-blad-w-zoltym-menu-ab12c");
   assert.equal(x.branchName("???", "12345"), "session-12345");
 });
+
+test("the agent files of a project kept outside are given to the claude program in the shell's own words", async () => {
+  const m = await load("kit-model");
+  const state = { data: "C:\\Data\\agent-files", newProjects: "outside", extra: [], items: [], project: { folder: "D:\\app", mode: "outside", stored: 2, stealth: "C:\\Data\\agent-files\\projects\\app", waiting: 0 } };
+  assert.deepEqual(m.addedFolders(state), ["C:\\Data\\agent-files\\library", "C:\\Data\\agent-files\\projects\\app"]);
+  assert.deepEqual(m.addedFolders({ ...state, project: { ...state.project, mode: "repo" } }), [], "a project in the repository has its files itself");
+  const folders = ["C:\\it's\\library"];
+  assert.equal(m.claudeLine("powershell", false, folders), "$env:CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD = '1'; claude --add-dir 'C:\\it''s\\library'");
+  assert.equal(m.claudeLine("cmd", true, folders), "set \"CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1\" && claude --continue --add-dir \"C:\\it's\\library\"");
+  assert.equal(m.claudeLine("posix", false, folders), "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1 claude --add-dir 'C:\\it'\\''s\\library'");
+  assert.equal(m.claudeLine("posix", true, folders, true), "claude --continue", "inside WSL these paths do not exist");
+  assert.equal(m.claudeLine(null, false, folders), "claude");
+  assert.equal(m.claudeLine("powershell", false, []), "claude");
+});
+
+test("the person's own files are described and other agent files are read from what was written", async () => {
+  const m = await load("kit-model");
+  assert.equal(m.aboutItem({ kind: "skills", name: "review", path: "", head: "---\nname: review\ndescription: Reviews a change\n---\n# review\n" }), "Reviews a change");
+  assert.equal(m.aboutItem({ kind: "rules", name: "style", path: "", head: "# style\n\nUse tabs.\n" }), "Use tabs.");
+  assert.deepEqual(m.extraOf(" .tool/, NOTES.md\n.tool\\ ,../out, C:/x, /.other/ "), [".tool", "NOTES.md", ".other"]);
+});

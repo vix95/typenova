@@ -9,6 +9,8 @@ pub mod command;
 pub mod context;
 pub mod files;
 pub mod hooks;
+pub mod kit;
+pub mod kit_move;
 pub mod mcp;
 pub mod search;
 
@@ -61,6 +63,9 @@ pub fn place(root: &str, path: &str, outside: bool) -> Result<PathBuf, String> {
   if path.contains('\0') { return Err("Not a path".into()); }
   let wanted = Path::new(path.trim());
   let full = real(&if wanted.is_absolute() { wanted.to_path_buf() } else { root.join(wanted) });
+  // The agent files of a project kept outside of the repository are in the data of the program.
+  if let Some(kept) = kit::redirect(&root, &full) { return Ok(kept); }
+  if kit::view(&root).is_some_and(|view| [view.stealth, view.library].iter().flatten().any(|folder| full.starts_with(real(folder)))) { return Ok(full); }
   if !outside && !full.starts_with(&root) { return Err(OUTSIDE.into()); }
   Ok(full)
 }

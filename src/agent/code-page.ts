@@ -28,6 +28,9 @@ import { listed, titleOf, type Listed } from "./context-model";
 import { ConversationView } from "./conversation-view";
 import { addCopy, extrasOf, removeCopy } from "./extras";
 import { openExtras } from "./extras-dialog";
+import { kitState, prepareKit } from "./kit";
+import { openKit } from "./kit-dialog";
+import type { KitMode } from "./kit-model";
 import { branchName } from "./extras-model";
 import { hasAgentKey, installModels, knownModels } from "./models";
 import { createSession, deleteSession, flushSessions, lastChoices, onSessionsChanged, openSession, rememberChoices, renameSession, rulesOf, sessionHeads, sessionsReady, setRules } from "./session-store";
@@ -43,6 +46,8 @@ let branch: string | null = null;
 /** The repository the folder is in, and how many of its servers and hooks are on, of how many. */
 let repository: string | null = null;
 let extras = { on: 0, all: 0 };
+/** How the agent files of the folder are kept; null until it is known. */
+let kitMode: KitMode | null = null;
 /** The folder all this is known of. */
 let looked: string | null = null;
 let commands: Listed[] = [];
@@ -67,10 +72,12 @@ async function lookAtFolder(): Promise<void> {
   const folder = folderNow();
   files = null;
   // What is known of the same folder stays until it has been read again, so that nothing flickers.
-  if (folder !== looked) { branch = null; repository = null; commands = []; extras = { on: 0, all: 0 }; }
+  if (folder !== looked) { branch = null; repository = null; commands = []; extras = { on: 0, all: 0 }; kitMode = null; }
   looked = folder;
   if (!folder) { drawHead(); return; }
-  const [context, repo, added] = await Promise.all([readContext(folder).catch(() => null), gitRepoRoot(folder).catch(() => null), extrasOf(current ? homeOf(current) : folder).catch(() => null)]);
+  // A project kept in the repository gets the person's own files that are missing before they are read.
+  await prepareKit(folder).catch(() => null);
+  const [context, repo, added, kit] = await Promise.all([readContext(folder).catch(() => null), gitRepoRoot(folder).catch(() => null), extrasOf(current ? homeOf(current) : folder).catch(() => null), kitState(folder).catch(() => null)]);
   const overview = repo ? await gitOverview(repo).catch(() => null) : null;
   if (folder !== folderNow()) return;
   commands = context ? listed(context) : [];
@@ -78,6 +85,7 @@ async function lookAtFolder(): Promise<void> {
   repository = repo;
   const items = [...added?.servers ?? [], ...added?.hooks ?? []];
   extras = { on: items.filter(item => item.on).length, all: items.length };
+  kitMode = kit?.project?.mode ?? null;
   drawHead();
   composer.refresh();
   if (!current) drawWelcome();
@@ -236,6 +244,7 @@ function sessionMenu(session: Session): (MenuItem | null)[] {
     { label: langText("Podsumuj rozmowę i zwolnij miejsce", "Sum the conversation up and make room"), disabled: isRunning(session.id) || !session.messages.length, run: () => void compactNow(session) },
     { label: langText("Nowa sesja w tym folderze", "New session in this folder"), run: () => beginNew(home) },
     { label: langText("Serwery MCP i hooki…", "MCP servers and hooks…"), run: () => void showExtras(home) },
+    { label: langText("Pliki agenta…", "Agent files…"), run: () => void showKit(home) },
     { label: langText("Otwórz Claude w terminalu", "Open Claude in the terminal"), run: () => openClaudeInTerminal(session.folder) },
     { label: langText("Wróć do ostatniej rozmowy w terminalu", "Go on with the last conversation in the terminal"), run: () => openClaudeInTerminal(session.folder, true) },
     ...(staying.length ? [{ label: langText(`Zatrzymaj polecenia w tle (${staying.length})`, `Stop the commands in the background (${staying.length})`), run: () => { for (const id of staying) void stopCommand(id).then(() => setStaying(session, id, false)); } }] : []),
@@ -252,6 +261,17 @@ export function openClaudeInTerminal(folder: string | null = folderNow(), last =
 }
 
 async function showExtras(folder: string): Promise<void> { await openExtras(folder); void lookAtFolder(); }
+async function showKit(folder: string | null): Promise<void> { await openKit(folder); void lookAtFolder(); }
+
+/** The window of the agent files, for the folder of the session that is open or being begun. */
+export const openAgentFiles = (): Promise<void> => showKit(current ? homeOf(current) : folderNow());
+
+function kitButton(folder: string): HTMLButtonElement {
+  const where = kitMode === "repo" ? langText("w repozytorium", "in the repository") : langText("poza repozytorium", "outside of the repository");
+  const button = textButton("quiet-button", langText(`Pliki agenta: ${where}`, `Agent files: ${where}`), () => void showKit(folder), "layers");
+  button.dataset.tooltip = langText("Twoje instrukcje, umiejętności i polecenia dla każdego projektu oraz to, czy pliki agenta tego projektu są w repozytorium.", "Your instructions, skills and commands for every project, and whether the agent files of this project are in the repository.");
+  return button;
+}
 
 function meter(session: Session): HTMLElement {
   const box = el("span", "code-meter"), bar = el("span", "code-meter-bar"), fill = el("span"), share = Math.min(1, session.context / session.contextSize);
@@ -318,7 +338,7 @@ function drawWelcome(): void {
     el("h1", "", langText("Co robimy?", "What shall we do?")),
     el("p", "", langText("Agent czyta projekt, zmienia pliki i uruchamia polecenia w wybranym folderze. Korzysta z Twoich instrukcji (CLAUDE.md), umiejętności i poleceń.", "The agent reads the project, changes files and runs commands in the folder you choose. It uses your instructions (CLAUDE.md), skills and commands.")),
     menuButton(choose, langText("Folder sesji", "Folder of the session"), folderItems),
-    ...(folder ? [textButton("quiet-button", extras.all ? langText(`Serwery MCP i hooki: włączone ${extras.on} z ${extras.all}`, `MCP servers and hooks: ${extras.on} of ${extras.all} on`) : langText("Dodaj serwer MCP", "Add an MCP server"), () => void showExtras(folder), "settings"), claudeButtons(folder)] : []),
+    ...(folder ? [textButton("quiet-button", extras.all ? langText(`Serwery MCP i hooki: włączone ${extras.on} z ${extras.all}`, `MCP servers and hooks: ${extras.on} of ${extras.all} on`) : langText("Dodaj serwer MCP", "Add an MCP server"), () => void showExtras(folder), "settings"), kitButton(folder), claudeButtons(folder)] : []),
   );
   if (hasAgentKey()) return;
   const note = el("div", "code-note is-info");
