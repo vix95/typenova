@@ -137,3 +137,18 @@ test("Python is downloaded from the menu of the notebook and runs its cells", { 
     await app.waitFor(`${ready} && /3\\.12\\.10/.test(document.querySelector('.nb-outputs')?.innerText ?? '')`, { what: "the cell run by the downloaded Python", timeout: 120000 });
   } finally { await app.stop({ force: true }); }
 });
+
+test("the wheel over the code of a cell scrolls the notebook", { skip: !exeExists() && "the end-to-end build is missing (npm run e2e:build)" }, async () => {
+  const many = Array.from({ length: 30 }, (_, index) => ({ cell_type: "code", metadata: {}, execution_count: null, outputs: [], source: [`value_${index} = ${index}\n`, "for i in range(3):\n", "    print(i)\n", "\n", `value_${index}`] }));
+  const folder = writeFiles(workspace("notebook-scroll"), { "long.ipynb": JSON.stringify({ cells: many, metadata: {}, nbformat: 4, nbformat_minor: 5 }) });
+  const app = await startApp({ projects: [folder] });
+  try {
+    await app.ready();
+    await clickTreeFile(app, "long.ipynb");
+    await app.waitFor(`document.querySelectorAll('.notebook-view .nb-cell').length === 30`, { what: "the cells" });
+    const at = await app.evaluate(`(() => { const b = document.querySelectorAll('.nb-editor .cm-content')[1].getBoundingClientRect(); return { x: b.left + 80, y: b.top + 20 }; })()`);
+    await app.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: at.x, y: at.y });
+    for (let i = 0; i < 4; i++) await app.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: at.x, y: at.y, deltaX: 0, deltaY: 200 });
+    await app.waitFor(`document.querySelector('.nb-scroll').scrollTop > 300`, { what: "the notebook scrolled under the wheel" });
+  } finally { await app.stop({ force: true }); }
+});

@@ -26,7 +26,9 @@ body.notebook-mode .formatbar { display: none; }
 /* The editor of a cell is as tall as its code. editor.css gives every editor the whole height and a long empty end with !important
    (for the document editor), so the cell takes it back the same way. */
 .nb-editor .cm-editor { height: auto !important; background: transparent !important; }
-.nb-editor .cm-scroller { overflow: auto hidden !important; background: transparent !important; scrollbar-gutter: auto; }
+/* The wheel over the code of a cell scrolls the notebook: the editor scrolls only sideways (long lines), and it must not keep the
+   wheel to itself, as every editor does (overscroll-behavior: contain in editor.css). */
+.nb-editor .cm-scroller { overflow: auto hidden !important; background: transparent !important; scrollbar-gutter: auto; overscroll-behavior: auto; }
 .nb-editor .cm-content { padding: 8px 0 !important; line-height: 1.6 !important; }
 .nb-cell.is-running .nb-editor { border-color: var(--ink); }
 /* A text cell is read as a page; its source is shown while it is edited. */
