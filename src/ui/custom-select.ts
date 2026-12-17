@@ -341,12 +341,15 @@ export function releaseCustomSelects(root: ParentNode): void {
 /** Every list made later (in dialogs and pages built in code) gets the themed control too, and its list follows options replaced from code; none is left with the system's look. */
 function themeLaterSelects(): void {
   const wanted = (select: HTMLSelectElement): boolean => select.dataset.tnCustomSelect !== "true" && !("choice" in select.dataset) && !!select.parentElement;
+  // The editor changes its own nodes on every key; nothing there is a list to choose from, so its changes are passed over at once.
+  const editor = document.getElementById("editorPane");
   new MutationObserver(records => {
     for (const record of records) {
+      if (editor?.contains(record.target)) continue;
       if (record.target instanceof HTMLSelectElement) { if (typeNovaSelectControls.has(record.target)) refreshCustomSelect(record.target); continue; }
       for (const node of Array.from(record.addedNodes)) {
         if (!(node instanceof Element)) continue;
-        const found = node instanceof HTMLSelectElement ? [node] : Array.from(node.querySelectorAll("select"));
+        const found = node instanceof HTMLSelectElement ? [node] : node.firstElementChild ? Array.from(node.getElementsByTagName("select")) : [];
         for (const select of found) if (wanted(select)) themeSelect(select);
       }
       for (const node of Array.from(record.removedNodes)) if (node instanceof Element && !node.isConnected) releaseCustomSelects(node);
