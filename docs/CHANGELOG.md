@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.199] - 2026-12-17
+
+### Changed
+
+- **The skills in `skills/` and the instructions of folders reach the agent only after they are turned on for the project** (a switch in the window "Agent files", which says how many there are). The instructions of the whole project and `.claude` work as before.
+
 ## [0.5.198] - 2026-12-17
 
 ### Fixed

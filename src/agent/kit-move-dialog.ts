@@ -1,8 +1,8 @@
 /** Moving the agent files of a project from one place to the other only after the person agreed, with the files named first and a bar while they move; and the list of the agent files a project has. */
 import { langText } from "../i18n/language";
 import { el, iconButton, textButton } from "../ui/element";
-import { kitPlan, setKitMode } from "./kit";
-import { groupProjectFiles, KIT_FILE_GROUPS, mainFileOf, type KitFile, type KitFileGroup, type KitMode, type KitProject, type KitReport } from "./kit-model";
+import { kitPlan, setKitMode, setKitMore } from "./kit";
+import { groupProjectFiles, KIT_FILE_GROUPS, mainFileOf, moreOf, type KitFile, type KitFileGroup, type KitMode, type KitProject, type KitReport } from "./kit-model";
 
 const SHOWN = 12;
 
@@ -82,12 +82,34 @@ const GROUP_TEXT: Record<KitFileGroup, { title: () => string; about: () => strin
   other: { title: () => langText("Dodane przez Ciebie", "Added by you"), about: () => langText("Ścieżki z „Inne pliki agentów”.", "The paths from “Other agent files”.") },
 };
 
+/** The switch of a project: the agent also gets the skills in `skills/` and the instructions of folders. Shown when the project has some. */
+function moreSwitch(project: KitProject, groups: ReturnType<typeof groupProjectFiles>, changed: () => void): HTMLElement | null {
+  const { skills, folders } = moreOf(groups);
+  if (!skills && !folders) return null;
+  const row = el("label", "code-kit-more"), box = el("input"), words = el("span", "code-extra-words");
+  box.type = "checkbox";
+  box.setAttribute("role", "switch");
+  box.checked = project.more;
+  box.setAttribute("aria-checked", String(project.more));
+  const found = [skills ? langText(`skille z folderu skills/: ${skills}`, `skills in the skills/ folder: ${skills}`) : "", folders ? langText(`instrukcje podfolderów: ${folders}`, `instructions of folders: ${folders}`) : ""].filter(Boolean).join(", ");
+  words.append(el("b", "", langText("Daj agentowi też skille z folderu skills/ i instrukcje podfolderów", "Give the agent also the skills in skills/ and the instructions of folders")), el("small", "", langText(`W tym projekcie: ${found}. Bez tego agent zna tylko CLAUDE.md projektu i .claude.`, `In this project: ${found}. Without it the agent knows only the project's CLAUDE.md and .claude.`)));
+  box.addEventListener("change", () => {
+    box.disabled = true;
+    box.setAttribute("aria-checked", String(box.checked));
+    void setKitMore(project.folder, box.checked).finally(changed);
+  });
+  row.append(box, words);
+  return row;
+}
+
 /** The agent files the project has now, by what they are for, each one opened with a click. Only files an agent follows or uses: not the rest of .claude. */
-export function projectFilesPart(project: KitProject, open: (file: KitFile) => void): HTMLElement {
+export function projectFilesPart(project: KitProject, open: (file: KitFile) => void, changed: () => void = () => undefined): HTMLElement {
   const box = el("section", "code-kit-project-files");
   const groups = groupProjectFiles(project.files);
   const count = KIT_FILE_GROUPS.reduce((sum, key) => sum + groups[key].length, 0);
   box.append(el("h3", "", langText(`Pliki agenta w tym projekcie (${count})`, `Agent files in this project (${count})`)));
+  const more = moreSwitch(project, groups, changed);
+  if (more) box.append(more);
   if (!count) { box.append(el("p", "muted", langText("Ten projekt nie ma jeszcze instrukcji ani skilli dla agenta (CLAUDE.md, AGENTS.md, .claude/skills, skills/).", "This project has no instructions or skills for an agent yet (CLAUDE.md, AGENTS.md, .claude/skills, skills/)."))); return box; }
   for (const key of KIT_FILE_GROUPS) {
     if (!groups[key].length) continue;

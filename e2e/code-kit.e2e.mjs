@@ -149,6 +149,15 @@ test("only instructions, skills and the like are agent files: copies of the repo
     ], JSON.stringify(groups));
     assert.doesNotMatch(await app.evaluate(`document.querySelector('${DIALOG} .code-kit-project-files').innerText`), /worktrees|launch\.json/, "the copy of the repository and other programs' files are not agent files");
     await shot(app, "kit-shape");
+    // The skills in skills/ and the instructions of folders reach the agent only after the switch of the project is turned on.
+    const skillsOfAgent = async () => (await app.invoke("agent_context", { root: folder })).skills.filter(item => item.source === "project").map(item => item.name);
+    const foldersOfAgent = async () => (await app.invoke("agent_context", { root: folder })).folders.map(item => item.name);
+    assert.equal(await app.evaluate(`document.querySelector('${DIALOG} .code-kit-more input').checked`), false, "off until it is turned on");
+    assert.match(await app.evaluate(`document.querySelector('${DIALOG} .code-kit-more').innerText`), /(skills\/|skills\/ folder): 1[\s\S]*(podfolderów|of folders): 1/);
+    assert.deepEqual([await skillsOfAgent(), await foldersOfAgent()], [["build-all"], []]);
+    await app.evaluate(`document.querySelector('${DIALOG} .code-kit-more input').click()`);
+    await app.waitFor(`document.querySelector('${DIALOG} .code-kit-more input')?.checked && !document.querySelector('${DIALOG} .code-kit-more input').disabled`, { what: "the switch turned on" });
+    assert.deepEqual([await skillsOfAgent(), await foldersOfAgent()], [["build-all", "audit"], ["app"]], "now the agent gets them");
     // Kept outside: the instructions and skills move, the copy of the repository stays where it is.
     await app.evaluate(`document.querySelector('${DIALOG} input[value=outside]').click()`);
     const named = await agree(app);

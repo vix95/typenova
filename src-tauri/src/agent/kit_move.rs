@@ -189,7 +189,7 @@ pub struct State {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ProjectState { pub folder: String, pub mode: Mode, pub stored: usize, pub stealth: String, pub waiting: usize, pub files: Vec<ProjectFile> }
+pub struct ProjectState { pub folder: String, pub mode: Mode, pub stored: usize, pub stealth: String, pub waiting: usize, pub files: Vec<ProjectFile>, pub more: bool }
 
 /// An agent file of a project, as the window lists it.
 #[derive(Serialize, Clone, Debug)]
@@ -263,7 +263,7 @@ fn state(base: &Path, root: Option<&Path>) -> State {
     // Agent files that came into a project kept outside, such as those other programs write.
     let waiting = if view.mode == Mode::Outside { agent_files_in(&main, &view.extra).iter().filter(|file| !kept_by_git.contains(&relative_text(file).to_lowercase())).count() } else { 0 };
     let files = project_files(&main, view.stealth.as_deref(), &view.extra);
-    ProjectState { folder: shown(&main), mode: view.mode, stored, stealth: view.stealth.map(|folder| shown(&folder)).unwrap_or_default(), waiting, files }
+    ProjectState { folder: shown(&main), mode: view.mode, stored, stealth: view.stealth.map(|folder| shown(&folder)).unwrap_or_default(), waiting, files, more: view.more }
   });
   State { data: shown(base), new_projects: settings.new_projects, extra: settings.extra, items: kit::library_items(base), project }
 }
@@ -287,6 +287,18 @@ pub async fn agent_kit_mode(root: String, mode: Mode, on_progress: tauri::ipc::C
 
 #[tauri::command]
 pub async fn agent_kit_prepare(root: String) -> Result<Report, String> { blocking(move || prepare_in(base()?, &root_of(&root)?)).await }
+
+/// Turns on or off, for a project, the skills in `skills/` and the instructions of its folders for the agent.
+pub fn set_more_in(base: &Path, root: &Path, on: bool) -> Result<(), String> {
+  let _writing = kit::WRITING.lock().map_err(|error| error.to_string())?;
+  let mut settings = kit::read_settings(base);
+  let key = kit::find(&mut settings, root, true).ok_or("The project could not be found.")?;
+  settings.projects.get_mut(&key).ok_or("The project could not be found.")?.more = on;
+  kit::write_settings(base, &settings)
+}
+
+#[tauri::command]
+pub async fn agent_kit_more(root: String, on: bool) -> Result<(), String> { blocking(move || set_more_in(base()?, &root_of(&root)?, on)).await }
 
 #[tauri::command]
 pub async fn agent_kit_defaults(new_projects: Mode, extra: Vec<String>) -> Result<(), String> {

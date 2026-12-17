@@ -11,6 +11,8 @@ export function setKitMode(folder: string, mode: KitMode, onFile: (done: number,
   channel.onmessage = step => onFile(step.done, step.total, step.file);
   return invoke("agent_kit_mode", { root: folder, mode, onProgress: channel });
 }
+/** Turns on or off, for a project, the skills in `skills/` and the instructions of its folders for the agent. */
+export const setKitMore = (folder: string, on: boolean): Promise<void> => invoke("agent_kit_more", { root: folder, on });
 /** What `setKitMode` would move, without moving anything. */
 export const kitPlan = (folder: string, mode: KitMode): Promise<KitPlan> => invoke("agent_kit_plan", { root: folder, mode });
 /** For a folder the agent begins to work in: a project kept in the repository gets the person's files that are missing. */

@@ -9,7 +9,8 @@ export interface KitItem { kind: KitKind; name: string; path: string; head: stri
 export type KitFileKind = "instructions" | "skill" | "command" | "agent" | "settings" | "other";
 /** An agent file of a project: its path in the project, where it is on the disk, whether it is in the folder of the project ("repo") or kept in TypeNova ("data"), whether git keeps it, and what it is for. */
 export interface KitFile { path: string; full: string; place: "repo" | "data"; committed: boolean; kind: KitFileKind }
-export interface KitProject { folder: string; mode: KitMode; stored: number; stealth: string; waiting: number; files: KitFile[] }
+/** `more`: the agent also gets the skills in `skills/` and is told of the instructions of folders (turned on per project). */
+export interface KitProject { folder: string; mode: KitMode; stored: number; stealth: string; waiting: number; files: KitFile[]; more: boolean }
 /** What a change of the way would do: the files that would move, and those git keeps, which stay. */
 export interface KitPlan { moving: string[]; staying: string[] }
 export interface KitState { data: string; newProjects: KitMode; extra: string[]; items: KitItem[]; project: KitProject | null }
@@ -48,6 +49,14 @@ export function groupProjectFiles(files: readonly KitFile[]): Record<KitFileGrou
   const order = (entry: KitFileEntry) => (entry.where === "" ? 0 : entry.where.startsWith(".claude") ? 2 : 1);
   groups.instructions.sort((a, b) => order(a) - order(b) || a.where.localeCompare(b.where) || a.name.localeCompare(b.name));
   return groups;
+}
+
+/** What the switch of a project adds for the agent: skills in `skills/` at the top and instructions of folders (not the whole project's, not `.claude`). */
+export function moreOf(groups: Record<KitFileGroup, KitFileEntry[]>): { skills: number; folders: number } {
+  return {
+    skills: groups.skills.filter(entry => entry.where === "skills").length,
+    folders: groups.instructions.filter(entry => entry.where !== "" && !entry.where.startsWith(".claude")).length,
+  };
 }
 
 /** The file to open for an entry: a skill's SKILL.md, else its first file. */

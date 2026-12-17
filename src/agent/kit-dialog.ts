@@ -101,7 +101,7 @@ function projectPart(view: Window, state: KitState): HTMLElement[] {
       parts.push(row);
     }
   }
-  parts.push(projectFilesPart(project, file => { view.dialog.close(); void editKitFile(file.full).catch(failed); }));
+  parts.push(projectFilesPart(project, file => { view.dialog.close(); void editKitFile(file.full).catch(failed); }, () => void view.draw().then(() => view.body.querySelector<HTMLElement>(".code-kit-more input")?.focus())));
   return parts;
 }
 

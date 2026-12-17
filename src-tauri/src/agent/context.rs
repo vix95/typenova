@@ -151,14 +151,16 @@ fn collect(root: &Path, home: &Path, view: Option<&View>) -> ProjectContext {
     list
   };
   let mut found_skills = both(skills);
-  // A project may keep its skills in `skills/` at its top (each a folder with SKILL.md), beside or instead of `.claude/skills`.
-  for place in &places { found_skills.extend(skills(place, "project")); }
-  let folders = super::kit_files::agent_files_in(root, &[]).into_iter()
+  // A project may keep its skills in `skills/` at its top (each a folder with SKILL.md), beside or instead of `.claude/skills`, and instructions in its
+  // folders: the agent gets those only when the person turned it on for the project.
+  let more = view.is_some_and(|view| view.more);
+  if more { for place in &places { found_skills.extend(skills(place, "project")); } }
+  let folders = if !more { Vec::new() } else { super::kit_files::agent_files_in(root, &[]).into_iter()
     .filter(|(path, kind)| *kind == super::kit_files::FileKind::Instructions && path.components().count() > 1 && !path.starts_with(".claude"))
     .map(|(path, _)| {
       let name = path.parent().map(|folder| folder.to_string_lossy().replace('\\', "/")).unwrap_or_default();
       Written { path: shown(&root.join(&path)), source: "project".into(), name, text: String::new() }
-    }).collect();
+    }).collect() };
   ProjectContext { root: shown(root), instructions, skills: found_skills, commands: both(commands), folders }
 }
 
@@ -205,8 +207,12 @@ mod tests {
     let found = collect(&root, &home.0, None);
     let begins: Vec<&str> = found.instructions.iter().map(|item| item.text.split([',', '.']).next().unwrap()).collect();
     assert_eq!(begins, ["Be brief", "My style", "Use tabs", "Rules", "Rule one"]);
-    assert_eq!(found.skills.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(), ["release", "audit"], "also the skills in skills/ at the top");
+    assert_eq!(found.skills.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(), ["release"], "skills/ at the top only when turned on");
     assert_eq!(found.commands.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(), ["git:sync"]);
+    assert!(found.folders.is_empty(), "the instructions of folders only when turned on");
+    let more = View { mode: kit::Mode::Repo, stealth: None, library: None, extra: Vec::new(), more: true };
+    let found = collect(&root, &home.0, Some(&more));
+    assert_eq!(found.skills.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(), ["release", "audit"], "also the skills in skills/ at the top");
     assert_eq!(found.folders.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(), ["app"], "the instructions of a folder are named; a copy of the repository is not");
     assert!(written(&root, &home.0, &found.skills[0].path).unwrap().contains("Steps"));
     assert!(written(&root, &home.0, &home.0.join("secret.md").to_string_lossy()).is_err());
@@ -228,7 +234,7 @@ mod tests {
     data.write("projects/app/.claude/skills/kept/SKILL.md", "---\nname: kept\n---\nx\n");
     data.write("library/.claude/rules/mine.md", "Mine.\n");
     data.write("library/.claude/commands/go.md", "Go\n");
-    let view = View { mode: kit::Mode::Outside, stealth: Some(data.0.join("projects/app")), library: Some(data.0.join("library/.claude")), extra: Vec::new() };
+    let view = View { mode: kit::Mode::Outside, stealth: Some(data.0.join("projects/app")), library: Some(data.0.join("library/.claude")), extra: Vec::new(), more: false };
     let found = collect(&project.0.canonicalize().unwrap(), &home.0, Some(&view));
     assert_eq!(found.instructions.iter().map(|item| item.text.trim()).collect::<Vec<_>>(), ["Mine.", "Kept here."]);
     assert_eq!(found.skills.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(), ["kept"]);
