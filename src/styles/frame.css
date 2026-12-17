@@ -66,6 +66,9 @@ body.side-hidden .workbench-main { padding-left: 8px; }
 .layout:not(.preview-hidden) > .preview-pane { border-radius: 0 var(--page-radius) var(--page-radius) 0; }
 .layout.preview-hidden > :is(.preview-pane, .splitter[data-split="preview"]) { display: none; }
 .layout.preview-hidden > .editor-pane { flex: 1 1 0; }
+/* The mode "Read": the finished text alone, on the whole width (view-mode.ts). */
+body.reading-mode .layout > :is(.editor-pane, .splitter[data-split="preview"]) { display: none; }
+body.reading-mode .layout > .preview-pane { flex: 1 1 0; border-radius: var(--page-radius); }
 .preview-pane:is(.page-mode, .tree-mode) > #preview { display: none; }
 .preview-pane:fullscreen { border-radius: 0; }
 

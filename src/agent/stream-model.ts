@@ -101,6 +101,35 @@ export const toolCalls = (answer: Answer): ToolCall[] => keptBlocks(answer).filt
   return { id: text(block.id), name: text(block.name), input: isRecord(block.input) ? block.input : {}, ...(broken === undefined ? {} : { broken }) };
 });
 
+const isServerResult = (block: Block): boolean => typeof block.type === "string" && block.type.endsWith("_tool_result") && block.type !== "tool_result";
+
+/**
+ * The history as the service accepts it. A tool the service runs itself (code execution, web search) answers in the same message as its call; a turn
+ * paused while it ran (`pause_turn`) holds the call alone, which is right only as the last message, to be continued. When a message came after it
+ * (the person wrote meanwhile, the pause ran out), every later request was refused: such calls without their results, and results without their
+ * calls, are left out of the earlier answers. The last answer stays as it is.
+ */
+export function repairHistory(messages: readonly ApiMessage[]): ApiMessage[] {
+  const out = [...messages];
+  // A paused turn goes on in the next answers: a run of answers one after another is one turn, and a call may get its result in a later one of them.
+  for (let start = 0; start < out.length; start++) {
+    if (out[start].role !== "assistant") continue;
+    let end = start;
+    while (end + 1 < out.length && out[end + 1].role === "assistant") end++;
+    if (end < out.length - 1) {
+      const run = out.slice(start, end + 1).flatMap(message => message.content);
+      const results = new Set(run.filter(isServerResult).map(block => block.tool_use_id));
+      const calls = new Set(run.filter(block => block.type === "server_tool_use").map(block => block.id));
+      for (let index = start; index <= end; index++) {
+        const content = out[index].content.filter(block => (block.type !== "server_tool_use" || results.has(block.id)) && (!isServerResult(block) || calls.has(block.tool_use_id)));
+        if (content.length !== out[index].content.length) out[index] = { ...out[index], content: content.length ? content : [{ type: "text", text: "(interrupted)" }] };
+      }
+    }
+    start = end;
+  }
+  return out;
+}
+
 /** Calls that never got an answer (the program was closed meanwhile) are answered, as the service wants one for each. Returns the parts to put at the head of the next message. */
 export function openCalls(messages: readonly ApiMessage[]): Block[] {
   const last = messages[messages.length - 1];

@@ -124,6 +124,7 @@ export const commands: readonly Command[] = [
   { pl: "Widok: Pisanie", en: "View: Write", shortcut: "Ctrl+/", run: () => setViewMode("write") },
   { pl: "Widok: Źródło", en: "View: Source", run: () => setViewMode("source") },
   { pl: "Widok: Podział (źródło i podgląd)", en: "View: Split (the source and the preview)", run: () => setViewMode("split") },
+  { pl: "Widok: Podgląd (sama gotowa treść)", en: "View: Read (the finished text alone)", run: () => setViewMode("read") },
   { pl: "Widok: czytanie na pełnym ekranie", en: "View: read in full screen", shortcut: "Shift+F11", run: readFullscreen },
   { pl: "Widok: odśwież podgląd", en: "View: refresh the preview", run: refreshPreview },
   { pl: "Panel: pokaż lub ukryj", en: "Side panel: show or hide", shortcut: "Ctrl+Shift+B", run: toggleSidebar },
