@@ -195,6 +195,9 @@ test("the rules hold the instructions, the skills and the place, and nothing of 
   const text = c.systemPrompt(context, around);
   for (const part of ["Use tabs.", "- release: Makes a release", "Git branch at the start: main", "no access to the web"]) assert.ok(text.includes(part), part);
   assert.equal(text, c.systemPrompt(context, around));
+  assert.ok(!text.includes("Instructions of folders"), "no folders, no list");
+  const withFolders = c.systemPrompt({ ...context, folders: [{ path: "/r/app/CLAUDE.md", source: "project", name: "app", text: "" }] }, around);
+  assert.ok(withFolders.includes("# Instructions of folders of the project") && withFolders.includes("- app/: /r/app/CLAUDE.md"), "the instructions of a folder are named for the work there");
   assert.equal(c.summaryOf("x <summary> a </summary> y"), "a");
 });
 
@@ -307,17 +310,19 @@ test("the person's own files are described and other agent files are read from w
   assert.deepEqual(m.extraOf(" .tool/, NOTES.md\n.tool\\ ,../out, C:/x, /.other/ "), [".tool", "NOTES.md", ".other"]);
 });
 
-test("the agent files of a project are listed as instructions, skills (one per folder), commands and the rest", async () => {
+test("the agent files of a project are listed by what they are for: instructions, skills (one per folder), commands, subagents, settings", async () => {
   const { groupProjectFiles, mainFileOf } = await import("../.test-build/agent/kit-model.js");
-  const file = (path, place = "repo", committed = false) => ({ path, full: `D:/p/${path}`, place, committed });
+  const file = (path, kind, place = "repo", committed = false) => ({ path, full: `D:/p/${path}`, place, committed, kind });
   const groups = groupProjectFiles([
-    file("AGENTS.md", "repo", true), file("CLAUDE.md"), file(".claude/rules/style.md", "data"),
-    file(".claude/skills/release/SKILL.md"), file(".claude/skills/release/steps.md"), file(".claude/commands/review.md"),
-    file(".claude/settings.json"), file(".mcp.json"),
+    file(".claude/rules/style.md", "instructions", "data"), file("AGENTS.md", "instructions", "repo", true), file("app/CLAUDE.md", "instructions"), file("CLAUDE.md", "instructions"),
+    file(".claude/skills/release/SKILL.md", "skill"), file(".claude/skills/release/steps.md", "skill"), file("skills/audit/SKILL.md", "skill"),
+    file(".claude/commands/review.md", "command"), file(".claude/agents/tester.md", "agent"), file(".mcp.json", "settings"), file(".tool/x.md", "other"),
   ]);
-  assert.deepEqual(groups.rules.map(entry => entry.name), ["AGENTS.md", "CLAUDE.md", "style.md"]);
-  assert.deepEqual(groups.skills.map(entry => [entry.name, entry.files.length]), [["release", 2]]);
+  assert.deepEqual(groups.instructions.map(entry => [entry.name, entry.where]), [["AGENTS.md", ""], ["CLAUDE.md", ""], ["CLAUDE.md", "app"], ["style.md", ".claude/rules"]], "the whole project, then its folders, then the rules");
+  assert.deepEqual(groups.skills.map(entry => [entry.name, entry.where, entry.files.length]), [["release", ".claude/skills", 2], ["audit", "skills", 1]]);
   assert.equal(mainFileOf(groups.skills[0]).path, ".claude/skills/release/SKILL.md", "a skill opens at its SKILL.md");
   assert.deepEqual(groups.commands.map(entry => entry.name), ["/review"]);
-  assert.deepEqual(groups.other.map(entry => entry.name), [".claude/settings.json", ".mcp.json"]);
+  assert.deepEqual(groups.agents.map(entry => entry.name), ["tester.md"]);
+  assert.deepEqual(groups.settings.map(entry => entry.name), [".mcp.json"]);
+  assert.deepEqual(groups.other.map(entry => entry.name), ["x.md"]);
 });

@@ -2,7 +2,7 @@
 import { langText } from "../i18n/language";
 import { el, iconButton, textButton } from "../ui/element";
 import { kitPlan, setKitMode } from "./kit";
-import { groupProjectFiles, mainFileOf, type KitFile, type KitFileGroup, type KitMode, type KitProject, type KitReport } from "./kit-model";
+import { groupProjectFiles, KIT_FILE_GROUPS, mainFileOf, type KitFile, type KitFileGroup, type KitMode, type KitProject, type KitReport } from "./kit-model";
 
 const SHOWN = 12;
 
@@ -73,34 +73,38 @@ export async function changeWay(folder: string, mode: KitMode): Promise<KitRepor
   return moveWithProgress(folder, mode);
 }
 
-const GROUP_TEXT: Record<KitFileGroup, () => string> = {
-  rules: () => langText("Instrukcje i reguły", "Instructions and rules"),
-  skills: () => langText("Umiejętności", "Skills"),
-  commands: () => langText("Polecenia", "Commands"),
-  other: () => langText("Inne", "Other"),
+const GROUP_TEXT: Record<KitFileGroup, { title: () => string; about: () => string }> = {
+  instructions: { title: () => langText("Instrukcje", "Instructions"), about: () => langText("CLAUDE.md, AGENTS.md i reguły: agent je zawsze stosuje (te z folderów, gdy w nich pracuje).", "CLAUDE.md, AGENTS.md and rules: the agent always follows them (those of folders when it works there).") },
+  skills: { title: () => langText("Skille", "Skills"), about: () => langText("Foldery z plikiem SKILL.md: agent sięga po nie, gdy pasują do zadania.", "Folders with a SKILL.md file: the agent uses them when they fit the task.") },
+  commands: { title: () => langText("Polecenia", "Commands"), about: () => langText("Wywołujesz je w wiadomości: /nazwa.", "You call them in a message: /name.") },
+  agents: { title: () => langText("Subagenci", "Subagents"), about: () => langText("Opisy pomocników, którym agent może zlecić część pracy.", "Descriptions of helpers the agent can give part of the work to.") },
+  settings: { title: () => langText("Ustawienia", "Settings"), about: () => langText("Hooki, uprawnienia i serwery MCP.", "Hooks, permissions and MCP servers.") },
+  other: { title: () => langText("Dodane przez Ciebie", "Added by you"), about: () => langText("Ścieżki z „Inne pliki agentów”.", "The paths from “Other agent files”.") },
 };
 
-/** The agent files the project has now, grouped, each one opened with a click. */
+/** The agent files the project has now, by what they are for, each one opened with a click. Only files an agent follows or uses: not the rest of .claude. */
 export function projectFilesPart(project: KitProject, open: (file: KitFile) => void): HTMLElement {
   const box = el("section", "code-kit-project-files");
-  box.append(el("h3", "", langText(`Pliki agenta w tym projekcie (${project.files.length})`, `Agent files in this project (${project.files.length})`)));
-  if (!project.files.length) { box.append(el("p", "muted", langText("Ten projekt nie ma jeszcze plików agenta (CLAUDE.md, folderu .claude).", "This project has no agent files yet (CLAUDE.md, a .claude folder)."))); return box; }
   const groups = groupProjectFiles(project.files);
-  for (const key of ["rules", "skills", "commands", "other"] as const) {
+  const count = KIT_FILE_GROUPS.reduce((sum, key) => sum + groups[key].length, 0);
+  box.append(el("h3", "", langText(`Pliki agenta w tym projekcie (${count})`, `Agent files in this project (${count})`)));
+  if (!count) { box.append(el("p", "muted", langText("Ten projekt nie ma jeszcze instrukcji ani skilli dla agenta (CLAUDE.md, AGENTS.md, .claude/skills, skills/).", "This project has no instructions or skills for an agent yet (CLAUDE.md, AGENTS.md, .claude/skills, skills/)."))); return box; }
+  for (const key of KIT_FILE_GROUPS) {
     if (!groups[key].length) continue;
     const list = el("ul", "code-kit-list");
     for (const entry of groups[key]) {
       const file = mainFileOf(entry), row = el("li", "code-kit-item"), words = el("span", "code-kit-words");
       const where = [
-        file.place === "data" ? langText("w TypeNova", "in TypeNova") : langText("w projekcie", "in the project"),
-        ...(entry.files.some(item => item.committed) ? [langText("w git", "in git")] : []),
-        ...(entry.files.length > 1 ? [langText(`${entry.files.length} plików`, `${entry.files.length} files`)] : []),
-      ].join(" · ");
+        entry.where || langText("cały projekt", "the whole project"),
+        file.place === "data" ? langText("w TypeNova", "in TypeNova") : "",
+        entry.files.some(item => item.committed) ? langText("w git", "in git") : "",
+        entry.files.length > 1 ? langText(`${entry.files.length} plików`, `${entry.files.length} files`) : "",
+      ].filter(Boolean).join(" · ");
       words.append(el("b", "", entry.name), el("small", "", where));
       row.append(words, iconButton("edit", langText(`Otwórz: ${entry.name}`, `Open: ${entry.name}`), () => open(file)));
       list.append(row);
     }
-    box.append(el("h4", "", GROUP_TEXT[key]()), list);
+    box.append(el("h4", "", `${GROUP_TEXT[key].title()} (${groups[key].length})`), el("p", "muted code-kit-group-about", GROUP_TEXT[key].about()), list);
   }
   return box;
 }

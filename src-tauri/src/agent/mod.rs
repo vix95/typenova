@@ -10,6 +10,7 @@ pub mod context;
 pub mod files;
 pub mod hooks;
 pub mod kit;
+pub mod kit_files;
 pub mod kit_move;
 pub mod mcp;
 pub mod search;
