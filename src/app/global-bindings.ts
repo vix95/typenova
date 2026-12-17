@@ -1,4 +1,6 @@
 /** Application-wide listeners: global shortcuts, dialog dismissal and the native context-menu guard. */
+import { readingShown } from "../reading/reading-view";
+import { openReadingFind } from "../reading/reading-find";
 import { openSearchPanel } from "@codemirror/search";
 import { openCommandPalette } from "./command-palette";
 import { $ } from "./dom";
@@ -56,7 +58,7 @@ export function initGlobalBindings(): void {
     if (mod && key === "o") { event.preventDefault(); event.stopPropagation(); void openDocument(); return; }
     if (mod && key === "n") { event.preventDefault(); event.stopPropagation(); ($("menuNew") as HTMLButtonElement).click(); return; }
     if (mod && event.shiftKey && !event.altKey && key === "f") { event.preventDefault(); event.stopPropagation(); openNoteSearch(); return; }
-    if (mod && key === "f") { event.preventDefault(); event.stopPropagation(); openSearchPanel(view); return; }
+    if (mod && key === "f") { event.preventDefault(); event.stopPropagation(); if (readingShown()) openReadingFind(); else openSearchPanel(view); return; }
     // Ctrl+P is intentionally unassigned. It is still swallowed so the webview does not open its own print dialog;
     // printing stays available from the File menu and the command palette.
     if (mod && !event.shiftKey && key === "p") { event.preventDefault(); event.stopPropagation(); return; }

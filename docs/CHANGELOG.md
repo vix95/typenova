@@ -2,6 +2,16 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.201] - 2026-12-17
+
+### Added
+
+- **Reading as a book**: in the mode "Read" a switch Page / Book. A book shows two pages side by side, numbered, turned with the arrows, Page Up/Down, the wheel or a click on a page, with a leaf that turns over (a button turns the animation on or off; without a choice it follows the system's wish for less motion). The whole text is drawn, so Ctrl+F searches all of it: matches are marked and counted, Enter and Shift+Enter walk them, and the book turns to the page of each.
+
+### Changed
+
+- **The accent is the colour chosen in the settings, everywhere**: links, focus rings, active lines and the map no longer have a blue or teal of their own.
+
 ## [0.5.200] - 2026-12-17
 
 ### Added
