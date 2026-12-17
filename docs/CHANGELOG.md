@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.197] - 2026-12-17
+
+### Fixed
+
+- **Notebooks: the mouse wheel over the code of a cell scrolls the notebook** again; before, it stopped there.
+
 ## [0.5.196] - 2026-12-17
 
 ### Changed
