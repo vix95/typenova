@@ -77,8 +77,8 @@ export function setupTerminalSettings(): void {
   save.addEventListener("change", () => {
     setSaveTerminalsInProject(save.checked);
     $("statusText").textContent = save.checked
-      ? langText("Terminale będą zapisywane w pliku typenova.config.json w folderze projektu.", "Terminals will be saved in the typenova.config.json file in the project folder.")
-      : langText("Terminale zostają tylko w programie. Istniejące pliki typenova.config.json nie są zmieniane.", "Terminals stay only in the program. Existing typenova.config.json files are not changed.");
+      ? langText("Terminale każdego projektu będą pamiętane w TypeNova i wrócą po jego otwarciu.", "The terminals of each project will be remembered in TypeNova and come back when it is opened.")
+      : langText("Terminale nie są już pamiętane osobno dla projektów.", "Terminals are no longer remembered per project.");
   });
   const remember = $<HTMLInputElement>("terminalRememberToggle");
   remember.checked = rememberTerminals();

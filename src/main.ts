@@ -1,4 +1,5 @@
 /** Application composition root: wires the feature modules together and runs the boot sequence. */
+import "./settings/pending-import";
 import "./style.css";
 import "katex/dist/katex.min.css";
 import { initWorkspaceDom } from "./app/workspace-dom";

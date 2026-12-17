@@ -1,4 +1,5 @@
 /** Settings dialog controls (theme, auto-save, wrapping, line numbers, margin, fonts, welcome) and help dialogs. */
+import { installDataPlaces } from "../settings/data-places";
 import { installWhatsNew } from "./whats-new";
 import { installEmptyWorkspace } from "../documents/empty-workspace";
 import { installUpdater } from "../updates/updater";
@@ -37,6 +38,7 @@ function bindLook(): void {
 }
 
 export function initSettingsBindings(): void {
+  installDataPlaces();
   bindLook();
   $<HTMLInputElement>("autoSaveToggle").checked = localStorage.getItem("typenova.autoSave") === "true";
   $("autoSaveToggle").addEventListener("change", (e: Event) => { const enabled = (e.target as HTMLInputElement).checked; localStorage.setItem("typenova.autoSave", String(enabled)); if (enabled) { scheduleAutoSave(); $("statusText").textContent = documentState.currentPath ? langText("Automatyczny zapis włączony", "Auto-save enabled") : langText("Zapisz dokument raz, aby aktywować automatyczny zapis", "Save the document once to enable auto-save"); } else { cancelAutoSave(); $("statusText").textContent = langText("Automatyczny zapis wyłączony", "Auto-save disabled"); } });

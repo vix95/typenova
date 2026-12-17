@@ -179,8 +179,28 @@ async function bringIn(view: Window): Promise<void> {
   try { const report = await importKit(from); view.status.textContent = langText(`Zaimportowano plików: ${report.copied}. Projekty z innego komputera zostaną rozpoznane po nazwie albo adresie repozytorium.`, `Files imported: ${report.copied}. Projects from the other computer are recognised by their name or the address of their repository.`); await view.draw(); } catch (error) { failed(error); }
 }
 
-/** Resolves when the window is closed. `folder` is the folder of the session, if one is chosen. */
-export async function openKit(folder: string | null): Promise<void> {
+export type KitPart = "project" | "global";
+
+/** The two parts of the window side by side as a switch: what belongs to this repository, and what holds in every project. */
+function partSwitch(shown: KitPart, choose: (part: KitPart) => void): HTMLElement {
+  const group = el("div", "mode-switch code-kit-parts");
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", langText("Ustawienia", "Settings"));
+  for (const [part, words, tip] of [
+    ["project", langText("To repozytorium", "This repository"), langText("Gdzie są pliki agenta tego projektu i co agent z nich czyta", "Where the agent files of this project are and what the agent reads of them")],
+    ["global", langText("Globalne", "Global"), langText("Twoje instrukcje, umiejętności i polecenia dla każdego projektu oraz ustawienia nowych projektów", "Your instructions, skills and commands for every project, and the settings of new projects")],
+  ] as const) {
+    const button = textButton("", words, () => choose(part));
+    button.dataset.part = part;
+    button.dataset.tooltip = tip;
+    button.setAttribute("aria-pressed", String(part === shown));
+    group.append(button);
+  }
+  return group;
+}
+
+/** Resolves when the window is closed. `folder` is the folder of the session, if one is chosen; `part` is the part shown first. */
+export async function openKit(folder: string | null, part: KitPart = "project"): Promise<void> {
   const dialog = el("dialog", "code-kit-dialog"), content = el("div", "dialog-content"), title = el("div", "dialog-title", langText("Pliki agenta", "Agent files")), body = el("div", "code-extras code-kit"), actions = el("div", "dialog-actions");
   const status = el("p", "code-kit-status");
   status.setAttribute("role", "status");
@@ -190,9 +210,11 @@ export async function openKit(folder: string | null): Promise<void> {
   view.draw = async () => {
     let state: KitState;
     try { state = await kitState(view.folder); } catch (error) { body.replaceChildren(el("p", "muted", String(error))); return; }
+    const switcher = partSwitch(part, next => { part = next; void view.draw(); });
     const mine = el("section", "code-kit-mine");
     mine.append(el("h2", "", langText("Twoje instrukcje, umiejętności i polecenia", "Your instructions, skills and commands")), el("p", "muted", langText("Działają w każdym projekcie otwieranym w TypeNova, bez kopiowania ich ręcznie.", "They work in every project opened in TypeNova, without copying them by hand.")), ...KIT_KINDS.map(kind => kindPart(view, kind, state.items.filter(item => item.kind === kind))));
-    body.replaceChildren(...projectPart(view, state), status, mine, ...defaultsPart(state));
+    body.replaceChildren(switcher, ...(part === "project" ? [...projectPart(view, state), status] : [mine, ...defaultsPart(state), status]));
+    carry.hidden = bring.hidden = part !== "global";
   };
   const carry = textButton("plain-button", langText("Eksportuj…", "Export…"), () => void carryOut(view), "save"), bring = textButton("plain-button", langText("Importuj…", "Import…"), () => void bringIn(view), "folder");
   carry.dataset.tooltip = langText("Zapisuje wszystkie pliki agenta w wybranym folderze, np. na pendrive.", "Saves all agent files in a folder you choose, such as on a pen drive.");

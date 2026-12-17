@@ -54,9 +54,16 @@ test("the person's own files reach every project, and a project's agent files st
     await waitUntil(() => fs.existsSync(path.join(folder, ".claude", "rules", "mine.md")), { what: "the person's rule copied into a project kept in the repository" });
     await shot(app, "kit-welcome");
     await press(app, "/Pliki agenta|Agent files/");
-    await app.waitFor(`document.querySelector('${DIALOG} .code-kit-item')`, { what: "the window of the agent files" });
+    await app.waitFor(`document.querySelector('${DIALOG} .code-kit-project-files')`, { what: "the window of the agent files" });
+    // What belongs to this repository and what holds everywhere are two parts, chosen with a switch.
+    assert.equal(await app.evaluate(`document.querySelector('${DIALOG} .code-kit-mine')`), null, "the global part is not mixed in");
+    await app.evaluate(`document.querySelector('${DIALOG} .code-kit-parts [data-part="global"]').click()`);
+    await app.waitFor(`document.querySelector('${DIALOG} .code-kit-mine .code-kit-item')`, { what: "the global part" });
     assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('${DIALOG} .code-kit-mine .code-kit-item b')].map(b => b.textContent)`), ["mine", "heron"]);
     assert.match(await app.evaluate(`document.querySelector('${DIALOG}').innerText`), /Watches birds by the water/);
+    assert.equal(await app.evaluate(`document.querySelector('${DIALOG} .code-kit-project-files')`), null);
+    await app.evaluate(`document.querySelector('${DIALOG} .code-kit-parts [data-part="project"]').click()`);
+    await app.waitFor(`document.querySelector('${DIALOG} .code-kit-project-files')`, { what: "the part of the repository again" });
     // The agent files the project has are listed by themselves.
     const listed = await app.evaluate(`document.querySelector('${DIALOG} .code-kit-project-files').innerText`);
     assert.match(listed, /CLAUDE\.md/);

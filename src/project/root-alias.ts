@@ -1,4 +1,4 @@
-/** Aliases of the project folders in the tree: `CV-prep (my notes)`, the alias in italics. An alias is kept in the folder's `typenova.config.json`; nothing on disk is renamed. */
+/** Aliases of the project folders in the tree: `CV-prep (my notes)`, the alias in italics. An alias is kept in TypeNova's own data about the folder (`project-config.ts`); nothing on disk is renamed or written. */
 import { $ } from "../app/dom";
 import { documentState } from "../documents/document-state";
 import { basename } from "../filesystem/path-utils";
@@ -6,7 +6,7 @@ import { normalizedFsPath } from "../filesystem/project-tree-operations";
 import { langText } from "../i18n/language";
 import { askForName } from "../ui/name-dialog";
 import { showToast } from "../ui/toast";
-import { ProjectConfigUnreadable, readProjectConfig, updateProjectConfig } from "./project-config";
+import { readProjectConfig, updateProjectConfig } from "./project-config";
 import { aliasOfConfig, cleanAlias, MAX_ALIAS_LENGTH, withAlias } from "./root-alias-model";
 
 /** The aliases as last read or written, by folder. */
@@ -63,10 +63,8 @@ export async function refreshRootAliases(): Promise<void> {
 /** Saves the alias of a folder ("" removes it) and shows it; when it cannot be saved the tree keeps the old one and a message says why. */
 export async function setRootAlias(root: string, alias: string): Promise<void> {
   try { await updateProjectConfig(root, config => withAlias(config, alias)); }
-  catch (error) {
-    showToast(error instanceof ProjectConfigUnreadable
-      ? langText("Plik typenova.config.json w tym folderze nie jest plikiem konfiguracji, więc aliasu nie zapisano.", "The typenova.config.json file in this folder is not a config file, so the alias was not saved.")
-      : langText("Nie można zapisać aliasu w pliku typenova.config.json tego folderu.", "The alias could not be saved in the typenova.config.json file of this folder."));
+  catch {
+    showToast(langText("Nie udało się zapamiętać aliasu tego folderu.", "The alias of this folder could not be remembered."));
     return;
   }
   edits++;

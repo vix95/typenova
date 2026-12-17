@@ -22,6 +22,8 @@ import * as ftp from "./ftp-backend";
 import { localInside, localJoin, localParent, nameAllowed, readAddress, remoteJoin, remoteNormal, remoteParent, type Entry, type Job, type Security, type Site } from "./ftp-model";
 import { openSitesDialog, saveSite, SECURITY_WORDS, sites, sitesStore } from "./ftp-sites";
 import { TransferQueue } from "./transfer-queue";
+import { installServerSettings } from "./server-settings";
+import { existingRule, QUICK_KEY, rememberAddress } from "./server-prefs";
 
 interface Connection { session: string; host: string; user: string; secure: boolean; site: Site | null }
 
@@ -83,6 +85,8 @@ const queue = new TransferQueue({
 /** Asks once what to do with files that are already at the target; null: nothing is sent. */
 async function existingChoice(count: number): Promise<"overwrite" | "resume" | "skip" | null> {
   if (!count) return "overwrite";
+  const rule = existingRule();
+  if (rule !== "ask") return rule;
   return new Promise(resolve => {
     const dialog = el("dialog", "server-exists-dialog"), buttons = el("div", "server-site-buttons");
     dialog.setAttribute("aria-label", langText("Pliki już są", "Files are already there"));
@@ -267,8 +271,7 @@ function localMenu(event: MouseEvent, entries: Entry[]): void {
 // ---- Connecting
 
 const quick = { host: el("input"), user: el("input"), password: el("input"), port: el("input"), security: el("select") };
-/** The last address typed (never the password), offered again next time. */
-const QUICK_KEY = "typenova.servers.quick";
+
 const status = el("span", "server-status");
 const connectButton = el("button", "primary server-connect");
 
@@ -277,7 +280,7 @@ async function connectTo(site: Site | null): Promise<void> {
   const address = site ? { host: site.host, port: site.port, user: site.user, security: site.security, path: site.remoteDir } : readAddress(quick.host.value);
   if (!address) { showToast(langText("Podaj adres serwera.", "Give the address of the server.")); quick.host.focus(); return; }
   if (connection) await disconnect();
-  if (!site) try { localStorage.setItem(QUICK_KEY, JSON.stringify({ host: quick.host.value.trim(), user: quick.user.value.trim(), port: quick.port.value, security: quick.security.value })); } catch { /* not remembered */ }
+  if (!site && rememberAddress()) try { localStorage.setItem(QUICK_KEY, JSON.stringify({ host: quick.host.value.trim(), user: quick.user.value.trim(), port: quick.port.value, security: quick.security.value })); } catch { /* not remembered */ }
   connecting = true;
   drawBar();
   const target: ftp.Target = {
@@ -403,7 +406,14 @@ async function shown(): Promise<void> {
   (connection ? remote : quick.host.value ? local : quick.host).focus();
 }
 
+/** Shows the page and connects to a saved server (from the settings). */
+export function connectToSaved(site: Site): void {
+  showPage("servers");
+  void connectTo(site);
+}
+
 export function installServersPage(): void {
+  installServerSettings(connectToSaved);
   registerPage("servers", { element: "serversPage", button: "sidebarServersTab", shown: () => void shown() });
   draw();
   document.addEventListener("typenova:language-changed", draw);

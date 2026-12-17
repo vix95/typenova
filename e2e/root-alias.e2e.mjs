@@ -1,14 +1,17 @@
-// The alias of a project folder: set, changed and removed from the context menu, shown in italics after the name, kept in the folder's config file; nothing is renamed on disk.
+// The alias of a project folder: set, changed and removed from the context menu, shown in italics after the name, kept in TypeNova's own data
+// (never written into the folder); an alias an earlier version left in the folder's typenova.config.json is taken over once; nothing is renamed on disk.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { exeExists, readText, startApp, workspace, writeFiles } from "./harness.mjs";
+import { appData, exeExists, readText, startApp, workspace, writeFiles } from "./harness.mjs";
 import { waitForTreeFile, waitUntil } from "./helpers.mjs";
 
 const skip = !exeExists() && "the end-to-end build is missing (npm run e2e:build)";
 const configOf = root => path.join(root, "typenova.config.json");
-const aliasIn = root => fs.existsSync(configOf(root)) ? JSON.parse(readText(configOf(root))).alias : undefined;
+const kept = () => { const file = path.join(appData(), "workspace", "projects.json"); return fs.existsSync(file) ? JSON.parse(readText(file)).projects : {}; };
+const keyOf = root => root.replace(/[\\/]+$/, "").replace(/\//g, "\\").toLowerCase();
+const aliasIn = root => kept()[keyOf(root)]?.alias;
 const names = `[...document.querySelectorAll('#projectFiles [data-project-root="true"] .tree-entry-label')].map(label => label.textContent).join(' | ')`;
 const waitNames = (app, wanted) => app.waitFor(`${names} === ${JSON.stringify(wanted)}`, { what: `the names ${wanted}` });
 const shot = (app, name) => process.env.SHOT ? app.screenshot(process.env.SHOT.replace(".png", `-${name}.png`)) : undefined;
@@ -27,17 +30,19 @@ async function giveAlias(app, selector, alias) {
   await app.key("Enter", "Enter", 13);
 }
 
-test("a project folder gets an alias that is shown in italics, kept in its config file and removed again", { skip }, async () => {
+test("a project folder gets an alias that is shown in italics, kept by TypeNova (not in the folder) and removed again", { skip }, async () => {
   const base = workspace("root-alias");
   const roots = ["one", "two"].map(name => writeFiles(path.join(base, name), { [`${name}.md`]: `# ${name}\n`, "sub/inner.md": "# inner\n" }));
-  fs.writeFileSync(configOf(roots[1]), JSON.stringify({ version: 1, custom: { keep: "me" } }));
+  const legacy = JSON.stringify({ version: 1, custom: { keep: "me" }, alias: "old" });
+  fs.writeFileSync(configOf(roots[1]), legacy);
   const first = '#projectFiles [data-project-root="true"]';
   const second = `${first} ~ [data-project-root="true"]`;
   let app = await startApp({ projects: roots });
   try {
     await app.ready();
     await waitForTreeFile(app, "one.md");
-    await waitNames(app, "one | two");
+    // The alias an earlier version kept in the folder is taken over.
+    await waitNames(app, "one | two (old)");
 
     // An ordinary folder has no alias entry.
     await app.evaluate(`(() => { const e = [...document.querySelectorAll('#projectFiles .tree-folder')].find(r => r.dataset.filePath.endsWith('sub')); e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 60, clientY: 200 })); })()`);
@@ -57,11 +62,13 @@ test("a project folder gets an alias that is shown in italics, kept in its confi
     assert.equal(fs.existsSync(configOf(roots[0])), false);
 
     await giveAlias(app, first, "my notes");
-    await waitNames(app, "one (my notes) | two");
+    await waitNames(app, "one (my notes) | two (old)");
     await giveAlias(app, second, "<b>work</b> żółć");
     await waitNames(app, "one (my notes) | two (<b>work</b> żółć)");
-    assert.equal(aliasIn(roots[0]), "my notes");
-    assert.deepEqual(JSON.parse(readText(configOf(roots[1]))), { version: 1, custom: { keep: "me" }, alias: "<b>work</b> żółć" }, "the rest of the config is kept");
+    await waitUntil(() => aliasIn(roots[0]) === "my notes" && aliasIn(roots[1]) === "<b>work</b> żółć", { what: "the aliases kept by TypeNova" });
+    assert.deepEqual(kept()[keyOf(roots[1])].custom, { keep: "me" }, "the rest of the taken-over config is kept");
+    assert.equal(fs.existsSync(configOf(roots[0])), false, "nothing is written into the folder");
+    assert.equal(readText(configOf(roots[1])), legacy, "the old file in the folder is not changed");
     assert.deepEqual(await app.evaluate(`(() => { const label = document.querySelector('${first} .tree-entry-label'); return [getComputedStyle(label).fontStyle, getComputedStyle(label.querySelector('.tree-root-alias')).fontStyle, label.closest('.tree-entry').dataset.tooltip.endsWith('one (my notes)')]; })()`), ["normal", "italic", true]);
     assert.deepEqual(fs.readdirSync(base).sort(), ["one", "two"], "the folders keep their names");
     assert.equal(await app.evaluate(`document.querySelector('${first}').dataset.filePath.endsWith('one')`), true);
@@ -76,31 +83,20 @@ test("a project folder gets an alias that is shown in italics, kept in its confi
     // The dialog starts with the alias there is, selected, so typing replaces it.
     await giveAlias(app, first, "diary");
     await waitNames(app, "one (diary) | two (<b>work</b> żółć)");
-    assert.equal(aliasIn(roots[0]), "diary");
-
-    // Changed outside the program: shown when the window gets the focus.
-    fs.writeFileSync(configOf(roots[0]), JSON.stringify({ alias: "from outside" }));
-    await app.evaluate(`window.dispatchEvent(new Event('focus'))`);
-    await waitNames(app, "one (from outside) | two (<b>work</b> żółć)");
-
-    // A file that is not a config is never overwritten.
-    fs.writeFileSync(configOf(roots[1]), "not a config");
-    await giveAlias(app, second, "lost");
-    await app.waitFor(`/typenova\\.config\\.json/.test(document.getElementById('toast')?.textContent ?? document.body.innerText)`, { what: "the message that it was not saved" });
-    assert.equal(readText(configOf(roots[1])), "not a config");
-    fs.rmSync(configOf(roots[1]));
+    await waitUntil(() => aliasIn(roots[0]) === "diary", { what: "the changed alias kept" });
 
     await openMenu(app, first);
     await app.click('[data-tree-context="root-alias-remove"]');
     await app.waitFor(`document.querySelector('${first} .tree-entry-label').textContent === 'one'`, { what: "the name without the alias" });
-    await waitUntil(() => !fs.existsSync(configOf(roots[0])), { what: "the empty config file removed" });
+    await waitUntil(() => !(keyOf(roots[0]) in kept()), { what: "nothing kept about the folder any more" });
+    assert.equal(fs.existsSync(configOf(roots[0])), false);
 
     // A single folder is a row like the others, with its alias and its menu.
     await app.evaluate(`document.querySelector('${second} .tree-root-remove').click()`);
     await waitNames(app, "one");
     await giveAlias(app, first, "alone");
     await waitNames(app, "one (alone)");
-    assert.equal(aliasIn(roots[0]), "alone");
+    await waitUntil(() => aliasIn(roots[0]) === "alone", { what: "the alias of a single folder kept" });
     await shot(app, "single");
   } finally { await app.stop(); }
 });

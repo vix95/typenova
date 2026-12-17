@@ -1,4 +1,4 @@
-/** The window of the settings: seven sections, one at a time, and a field that shows the settings of every section that fit what is typed. */
+/** The window of the settings: nine sections, one at a time, and a field that shows the settings of every section that fit what is typed. */
 import { $ } from "./dom";
 import { langText } from "../i18n/language";
 import { rank, wordsOf } from "./search-model";

@@ -1,4 +1,5 @@
 /** The side panel with its three views (the files, the document in use, the changes) and the map of links, one of the pages that take the place of the document (`pages.ts`). The lists of all bookmarks and of all highlights are opened from the view of the document and belong to it. */
+import { installSideFold } from "./side-fold";
 import { $ } from "./dom";
 import { documentState } from "../documents/document-state";
 import { view } from "../editor/editor-view";
@@ -128,6 +129,7 @@ function showCommandsOfView(): void {
 }
 
 export function initSidebarBindings(): void {
+  installSideFold();
   installBacklinks();
   installDocumentMarksList();
   installPopMenu($("viewMore"), $("viewMoreMenu"), showCommandsOfView);

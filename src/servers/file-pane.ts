@@ -26,6 +26,8 @@ export interface PaneActions {
 }
 
 const DRAG_TYPE = "application/x-typenova-servers";
+/** The row of the folder above, first in every folder that has one: opened, it goes up; files dropped on it go there. */
+const UP = "..";
 
 export class FilePane {
   readonly element = el("section", "server-pane");
@@ -84,7 +86,7 @@ export class FilePane {
   }
 
   /** The chosen entries, in the order they are shown. */
-  selection(): Entry[] { return this.shown.filter(entry => this.chosen.has(entry.name)); }
+  selection(): Entry[] { return this.shown.filter(entry => entry.name !== UP && this.chosen.has(entry.name)); }
 
   focus(): void { this.list.focus({ preventScroll: true }); }
 
@@ -151,24 +153,33 @@ export class FilePane {
   }
 
   private drawRows(): void {
-    this.shown = sortEntries(this.entries, this.sort.key, this.sort.ascending);
+    const above = this.path ? this.actions.parent(this.path) : null;
+    this.shown = [...(above !== null ? [{ name: UP, dir: true, size: 0, modified: 0 }] : []), ...sortEntries(this.entries, this.sort.key, this.sort.ascending)];
     const time = new Intl.DateTimeFormat(langText("pl-PL", "en-GB"), { dateStyle: "short", timeStyle: "short" });
     const comma = langText("pl", "en") === "pl";
     const rows = this.shown.map(entry => {
       const row = el("div", "server-row");
       row.setAttribute("role", "option");
       row.dataset.name = entry.name;
-      row.draggable = true;
+      const up = entry.name === UP;
+      row.draggable = !up;
+      if (up) { row.classList.add("is-up"); row.setAttribute("aria-label", langText("Folder wyżej", "The folder above")); row.title = langText("Folder wyżej", "The folder above"); }
       row.id = `${this.side}-row-${encodeURIComponent(entry.name).replace(/%/g, "_")}`;
       const kind = entry.dir ? "folder" : iconKind(entry.name);
       // The colours of the kinds of files are those of the file tree.
       const icon = el("span", `server-icon kind-${kind}`);
-      icon.innerHTML = entry.dir ? ICONS.folder : FILE_ICONS[iconKind(entry.name)];
+      icon.innerHTML = up ? ICONS.arrowUp : entry.dir ? ICONS.folder : FILE_ICONS[iconKind(entry.name)];
       const name = el("span", "server-name", entry.name);
       row.append(icon, name, el("span", "server-size", entry.dir ? "" : formatSize(entry.size, comma)), el("span", "server-time", entry.modified ? time.format(entry.modified) : ""));
       row.addEventListener("pointerdown", event => { if (event.button === 0 || !this.chosen.has(entry.name)) this.click(entry.name, event); });
-      row.addEventListener("dblclick", () => this.actions.open([entry]));
+      row.addEventListener("dblclick", () => (up ? this.up() : this.actions.open([entry])));
       row.addEventListener("contextmenu", event => { event.preventDefault(); if (!this.chosen.has(entry.name)) this.click(entry.name, event); this.actions.menu(event, this.selection()); });
+      if (up) {
+        row.addEventListener("dragover", event => this.over(event, entry));
+        row.addEventListener("drop", event => this.drop(event, entry, above));
+        row.addEventListener("dragleave", () => row.classList.remove("is-target"));
+        return row;
+      }
       row.addEventListener("dragstart", event => {
         if (!this.chosen.has(entry.name)) this.click(entry.name, event);
         event.dataTransfer?.setData(DRAG_TYPE, this.side);
@@ -179,7 +190,7 @@ export class FilePane {
       if (entry.dir) { row.addEventListener("dragover", event => this.over(event, entry)); row.addEventListener("drop", event => this.drop(event, entry)); row.addEventListener("dragleave", () => row.classList.remove("is-target")); }
       return row;
     });
-    if (!rows.length && this.path) rows.push(el("div", "server-empty", langText("Folder jest pusty", "The folder is empty")));
+    if (rows.length === (above !== null ? 1 : 0) && this.path) rows.push(el("div", "server-empty", langText("Folder jest pusty", "The folder is empty")));
     this.list.replaceChildren(...rows);
     this.paint();
   }
@@ -229,6 +240,7 @@ export class FilePane {
       return;
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") { event.preventDefault(); this.chosen = new Set(names); this.paint(); return; }
+    if (event.key === "Enter" && this.anchor === UP && this.chosen.has(UP)) { event.preventDefault(); this.up(); return; }
     if (event.key === "Enter" && chosen.length) { event.preventDefault(); this.actions.open(chosen); return; }
     if (event.key === "Backspace") { event.preventDefault(); this.up(); return; }
     if (event.key === "Delete" && chosen.length) { event.preventDefault(); this.actions.remove(chosen); return; }
@@ -252,13 +264,13 @@ export class FilePane {
     (folder ? this.row(folder.name) : this.list)?.classList.add("is-target");
   }
 
-  private drop(event: DragEvent, folder: Entry | null): void {
+  private drop(event: DragEvent, folder: Entry | null, to: string | null = null): void {
     const from = document.body.dataset.serverDrag;
     for (const marked of this.element.querySelectorAll(".is-target")) marked.classList.remove("is-target");
     if (!from || from === this.side || !this.path) return;
     event.preventDefault();
     event.stopPropagation();
     delete document.body.dataset.serverDrag;
-    this.actions.dropped(folder ? this.actions.join(this.path, folder.name) : this.path);
+    this.actions.dropped(to ?? (folder ? this.actions.join(this.path, folder.name) : this.path));
   }
 }

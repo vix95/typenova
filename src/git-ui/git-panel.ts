@@ -140,14 +140,15 @@ function descriptionField(): HTMLElement {
 
 // ---- The changed files
 
-/** What happened to a file, in a word or as the number of lines. */
-function changeNote(file: GitFileState): string {
-  const code = file.worktree === "?" ? "A" : file.index || file.worktree;
-  if (file.conflicted) return langText("konflikt", "conflict");
-  if (code === "A" || code === "C") return langText("nowy", "new");
-  if (code === "D" || file.worktree === "D") return langText("usunięty", "deleted");
-  if (file.added !== null && file.deleted !== null && file.added + file.deleted > 0) return `+${file.added} −${file.deleted}`;
-  return code === "R" ? langText("nowa nazwa", "renamed") : langText("zmieniony", "changed");
+/** What happened to a file, in a word or as the number of lines; added lines and new files in the colour of what was added, removed in the colour of what was removed. */
+function changeNote(file: GitFileState): HTMLElement {
+  const note = el("small", "git-file-note"), code = file.worktree === "?" ? "A" : file.index || file.worktree;
+  if (file.conflicted) note.append(el("span", "git-deleted", langText("konflikt", "conflict")));
+  else if (code === "A" || code === "C") note.append(el("span", "git-added", langText("nowy", "new")));
+  else if (code === "D" || file.worktree === "D") note.append(el("span", "git-deleted", langText("usunięty", "deleted")));
+  else if (file.added !== null && file.deleted !== null && file.added + file.deleted > 0) note.append(el("span", "git-added", `+${file.added}`), " ", el("span", "git-deleted", `−${file.deleted}`));
+  else note.textContent = code === "R" ? langText("nowa nazwa", "renamed") : langText("zmieniony", "changed");
+  return note;
 }
 
 function fileRow(repo: string, file: GitFileState): HTMLElement {
@@ -163,7 +164,7 @@ function fileRow(repo: string, file: GitFileState): HTMLElement {
   open.type = "button";
   const label = el("span", "git-file-base");
   writeFileName(label, name);
-  open.append(label, el("small", "git-file-note", changeNote(file)));
+  open.append(label, changeNote(file));
   open.dataset.tooltip = file.oldPath ? `${file.oldPath} → ${file.path}` : file.path;
   open.disabled = file.worktree === "D" || file.index === "D";
   open.addEventListener("click", () => void showFileTab(`${repo.replace(/[\\/]+$/, "")}/${file.path}`));

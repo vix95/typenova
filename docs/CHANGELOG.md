@@ -2,6 +2,25 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.203] - 2026-12-17
+
+### Added
+
+- **Settings › Data and configuration**: the settings, the mottos, the tasks, the sticky notes and the saved servers can each be kept in a file you choose (in a repository, to have them on other computers); a change made to that file elsewhere is taken (the settings at the next start, or at once after a question). Open files and folders, terminals, the places of the panels and passwords always stay in TypeNova's memory. The whole configuration (look, language, settings, open files and folders, panels, tasks, mottos, sticky notes, saved servers) is exported to one file and imported back, without API keys and passwords.
+- **Settings › Servers**: the saved servers (connect, change, remove, add), how many transfers run at once, what to do with a file already at the target, and whether the last address is remembered.
+- **Servers**: the row ".." at the top of a folder goes up; files dropped on it go to the folder above.
+- **The sidebar**: a bar that folds the pages (Start, Tasks, Code…) down.
+- **Agent files**: the window has two parts, this repository and global, each with its own button in the settings.
+
+### Changed
+
+- **Terminals and folder aliases are kept in TypeNova's memory**, never in the project folder; a typenova.config.json an earlier version wrote is read once and not written again.
+- **The book turns much faster**: a turning leaf copies only the text of its page, and the pages are moved by the graphics card. The sheet keeps a margin from the edges.
+- **Every list to choose from has TypeNova's look**, also the ones made in dialogs.
+- **Changed files of Git**: the counts of added and removed lines, new and deleted files are in their colours.
+- **Margins**: the list of the Git history no longer touches its edges.
+- **Tooltips**: coming back to the window (after it was minimized) no longer shows the tooltip of the element that had the focus.
+
 ## [0.5.202] - 2026-12-17
 
 ### Added
