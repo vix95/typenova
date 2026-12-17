@@ -9,7 +9,7 @@ import { openNote } from "./helpers.mjs";
 const skip = !exeExists() && "the end-to-end build is missing (npm run e2e:build)";
 const shots = process.env.E2E_SHOTS;
 const look = `(() => { const pane = id => { const e = document.getElementById(id); return e && getComputedStyle(e).display !== 'none' && !e.classList.contains('hidden') ? Math.round(e.getBoundingClientRect().width) : 0; };
-  return { editor: pane('editorPane'), preview: pane('previewPane'), layout: Math.round(document.getElementById('layout').getBoundingClientRect().width), heading: document.querySelector('#readingView h1')?.textContent ?? null,
+  return { editor: pane('editorPane'), preview: pane('previewPane'), layout: Math.round(document.getElementById('layout').getBoundingClientRect().width), heading: document.querySelector('#preview h1')?.textContent ?? null,
     pressed: [...document.querySelectorAll('#modeSwitch button')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.id) }; })()`;
 
 test("a Markdown document can be read as the finished text alone, and the other modes stay", { skip }, async () => {
@@ -19,7 +19,7 @@ test("a Markdown document can be read as the finished text alone, and the other 
     await app.ready();
     await openNote(app, "note.md", "# Title");
     await app.evaluate(`document.getElementById('modeRead').click()`);
-    await app.waitFor(`document.querySelector('#readingView h1')?.textContent === 'Title' && document.body.classList.contains('reading-mode')`, { what: "the finished text" });
+    await app.waitFor(`document.querySelector('#preview h1')?.textContent === 'Title' && document.body.classList.contains('reading-mode') && !document.getElementById('readingView').hidden`, { what: "the finished text" });
     let now = await app.evaluate(look);
     assert.equal(now.editor, 0, "no editor");
     assert.ok(now.preview >= now.layout - 4, `the text takes the whole width (${now.preview} of ${now.layout})`);
@@ -60,7 +60,8 @@ test("a Markdown document can be read as the finished text alone, and the other 
     await app.key("f", "KeyF", 70, 2);
     await app.waitFor(`document.activeElement?.closest('.reading-find')`, { what: "the search of the book" });
     await app.type("zebraword");
-    await app.waitFor(`document.querySelector('.reading-find-count').textContent === '1/1'`, { what: "one match" });
+    await app.waitFor(`document.querySelector('.reading-find-count').textContent === '1/1' && document.querySelector('mark.reading-hit.is-current')`, { what: "one match, marked" });
+    await app.sleep(200);
     const shown = await app.evaluate(`(() => { const hit = document.querySelector('mark.reading-hit.is-current').getBoundingClientRect(), window_ = document.querySelector('.book-window').getBoundingClientRect(); return hit.left >= window_.left && hit.right <= window_.right && !document.querySelector('.book-where').textContent.startsWith('1–2'); })()`);
     assert.ok(shown, "the book turned to the page of the match");
     if (shots) await app.screenshot(path.join(shots, "read-book-find.png"));
@@ -81,6 +82,9 @@ test("a Markdown document can be read as the finished text alone, and the other 
     // Remembered after a restart, as the other modes are.
     await app.evaluate(`document.getElementById('modeRead').click()`);
     await app.sleep(300);
+    // The start has counted as finished (a quick close right after a start would make the next one careful).
+    await app.waitFor(`localStorage.getItem('typenova.startsUnfinished') === null`, { what: "the start counted as finished" });
+    await app.sleep(1000);
   } finally { await app.stop(); }
   const again = await startApp({ projects: [folder], reset: false });
   try {

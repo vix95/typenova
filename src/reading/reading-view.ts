@@ -1,7 +1,8 @@
 /**
- * Reading a Markdown document (the mode "Read"): the whole text drawn once, as a page to scroll or as a book of two pages side by side,
- * numbered, turned with a leaf that turns over. The whole text is drawn (not only what is on screen, as the preview beside the editor does), so
- * that a search finds every word and a book knows its pages.
+ * Reading a Markdown document (the mode "Read"), as a page to scroll or as a book of two pages side by side, numbered, turned with a leaf.
+ * Both stay fast on a text of many megabytes: the page is the preview itself, which draws only what is on screen; the book lays out only a
+ * window of the text (a few dozen pages) and moves it on when the reader turns past it. The page numbers are exact within the window and the
+ * number of all pages is reckoned from how much text the laid-out pages hold.
  */
 import { $ } from "../app/dom";
 import { readsOnly } from "../app/view-mode";
@@ -16,7 +17,7 @@ import { ensurePreviewFallbackRenderer } from "../preview/preview-fallback";
 import { previewRequest } from "../preview/preview-request";
 import { observeCharts } from "../data/chart-embed";
 import { el, iconButton } from "../ui/element";
-import { bookSize, clampSpread, keepPlace, pageCount, spreadCount, spreadNumbers, spreadOffset, type BookSize } from "./book-model";
+import { blockAtLine, blocksOf, bookSize, clampSpread, pageCount, pagesBefore, spreadCount, spreadNumbers, spreadOffset, type BookSize, type TextBlock } from "./book-model";
 import { closeReadingFind, installReadingFind, openReadingFind, readingFindOpen, refreshReadingFind } from "./reading-find";
 
 const LAYOUT_KEY = "typenova.reading.layout";
@@ -27,9 +28,23 @@ const TURN_MS = 650;
 const BOOK_MARGIN = 24;
 type Layout = "page" | "book";
 
+/** Characters of the source a window of the book holds: some dozens of pages, laid out in a moment however long the text is. */
+const WINDOW_CHARS = 30_000;
+
 const state = {
   layout: (localStorage.getItem(LAYOUT_KEY) === "book" ? "book" : "page") as Layout,
   drawn: { text: null as unknown, path: "" },
+  /** The source in lines and blocks, with where each block starts in characters (for the guess of pages). */
+  lines: [] as string[],
+  blocks: [] as TextBlock[],
+  charsAt: [] as number[],
+  /** The blocks laid out now in the book: from `start` up to (not with) `end`. */
+  window: { start: 0, end: 0 },
+  /** Pages before the window (exact after turning through the book, guessed after a jump) and how much text a page holds. */
+  pagesBefore: 0,
+  charsPerPage: 0,
+  /** The windows laid out so far (by their first block): how much text and how many pages; their sum makes the guess steady. */
+  measured: new Map<number, { chars: number; pages: number }>(),
   spread: 0,
   pages: 1,
   size: null as BookSize | null,
@@ -68,13 +83,13 @@ function build(): HTMLElement {
   animate.addEventListener("click", () => { try { localStorage.setItem(TURN_KEY, turnsAnimated() ? "off" : "on"); } catch { /* not remembered */ } label(); });
   nav.append(animate, iconButton("chevronLeft", "", () => void turn(-1), "icon-button book-back"), el("span", "book-where"), iconButton("chevronRight", "", () => void turn(1), "icon-button book-next"));
   bar.append(switcher, nav, iconButton("search", "", () => openFind(), "icon-button reading-search"));
-  const scroll = el("div", "reading-scroll"), content = el("article", "reading-content markdown-body");
-  scroll.append(content);
+  const content = el("article", "reading-content markdown-body");
   const book = el("div", "reading-book"), sheet = el("div", "book-sheet"), window_ = el("div", "book-window");
+  window_.append(content);
   sheet.append(window_, el("span", "book-number book-number-left"), el("span", "book-number book-number-right"));
   sheet.addEventListener("click", event => { if (state.layout !== "book" || (event.target as HTMLElement).closest("a, button, input")) return; const box = sheet.getBoundingClientRect(); void turn(event.clientX > box.left + box.width / 2 ? 1 : -1); });
   book.append(sheet);
-  view_.append(bar, scroll, book);
+  view_.append(bar, book);
   view_.addEventListener("keydown", onKey);
   view_.addEventListener("wheel", onWheel, { passive: false });
   return view_;
@@ -107,41 +122,97 @@ function label(): void {
 
 // ---- The text
 
+/** Cuts a changed text into lines and blocks (one quick pass); the book is laid out again from the same place. */
 function draw(force = false): void {
   const text = view.state.doc, path = documentState.currentPath ?? "";
   if (!force && state.drawn.text === text && state.drawn.path === path) return;
+  const samePath = state.drawn.path === path;
   state.drawn = { text, path };
-  const content = readingContent()!;
-  content.innerHTML = ensurePreviewFallbackRenderer().render(previewRequest(text.toString()).text);
+  const source = text.toString();
+  state.lines = source.split(/\r?\n/);
+  state.blocks = blocksOf(source);
+  state.charsAt = [];
+  let chars = 0, line = 0;
+  for (const block of state.blocks) { while (line < block.start) chars += state.lines[line++].length + 1; state.charsAt.push(chars); }
+  state.charsAt.push(source.length);
+  state.measured.clear();
+  if (state.layout === "book" && root && !root.hidden) { const keep = samePath ? state.window.start : 0; requestAnimationFrame(() => openWindowAt(Math.min(keep, Math.max(0, state.blocks.length - 1)))); }
+  if (readingFindOpen()) refreshReadingFind();
+}
+
+/** The source of blocks from..to as one text, rendered and made ready (pictures, code, diagrams). */
+function renderBlocks(from: number, to: number): void {
+  const content = readingContent()!, path = state.drawn.path;
+  const first = state.blocks[from], last = state.blocks[Math.max(from, to - 1)];
+  const source = first && last ? state.lines.slice(first.start, last.end).join("\n") : "";
+  content.style.transform = "";
+  content.innerHTML = ensurePreviewFallbackRenderer().render(previewRequest(source).text);
+  content.dataset.firstLine = String(first?.start ?? 0);
   resolveLocalImages(content, path || null);
   void resolveNoteEmbeds(content, path || null);
   decorateCodeBlocks(content);
   observeMermaid(content);
   observeCharts(content);
   for (const pre of Array.from(content.querySelectorAll<HTMLElement>("pre"))) if (pre.querySelector("code.language-mermaid")) void renderMermaidBlock(pre);
-  state.spread = 0;
-  if (readingFindOpen()) refreshReadingFind();
   // Pictures change the length of the text when they come.
-  for (const image of Array.from(content.querySelectorAll("img"))) if (!image.complete) image.addEventListener("load", () => layoutBook(true), { once: true });
+  for (const image of Array.from(content.querySelectorAll("img"))) if (!image.complete) image.addEventListener("load", () => layoutBook(), { once: true });
+}
+
+/** The end of a window that starts at a block: blocks up to about WINDOW_CHARS of source. */
+function windowEnd(start: number): number {
+  let end = start + 1;
+  while (end < state.blocks.length && state.charsAt[end] - state.charsAt[start] < WINDOW_CHARS) end++;
+  return Math.min(end, state.blocks.length);
+}
+
+/** The start of a window that ends at a block (for turning back past the start of the window). */
+function windowStart(end: number): number {
+  let start = Math.max(0, end - 1);
+  while (start > 0 && state.charsAt[end] - state.charsAt[start - 1] < WINDOW_CHARS) start--;
+  return start;
+}
+
+/** Lays out the window from block `start` and shows its first spread (or the last, `atEnd`); `pagesBefore` when it is known exactly. */
+function openWindowAt(start: number, atEnd = false, pagesBefore_: number | null = null, end = windowEnd(start)): void {
+  if (!state.blocks.length) { readingContent()!.replaceChildren(); state.window = { start: 0, end: 0 }; state.pages = 1; state.spread = 0; drawNumbers(); return; }
+  state.window = { start, end };
+  renderBlocks(start, end);
+  measure();
+  state.pagesBefore = pagesBefore_ ?? pagesBefore(state.charsAt[start], state.charsPerPage);
+  state.spread = atEnd ? spreadCount(state.pages) - 1 : 0;
+  place();
 }
 
 // ---- The book
 
-/** Lays the text out in pages for the size of the window; the same share of the book stays in view. */
-function layoutBook(keep = true): void {
-  if (!root || state.layout !== "book" || root.hidden) return;
+/** Sizes the pages for the pane and counts the pages of the window; how much text a page holds is learnt from it. */
+function measure(): void {
+  if (!root) return;
   const book = part<HTMLElement>(".reading-book"), content = readingContent()!;
   const area = book.getBoundingClientRect();
   // The sheet keeps a margin from the edges of the pane on every side.
   const size = bookSize(area.width - 2 * BOOK_MARGIN, area.height - 2 * BOOK_MARGIN);
-  const before = state.pages;
+  if (state.size && (state.size.pageWidth !== size.pageWidth || state.size.pageHeight !== size.pageHeight)) state.measured.clear();
   state.size = size;
   root.style.setProperty("--book-page-width", `${size.pageWidth}px`);
   root.style.setProperty("--book-page-height", `${size.pageHeight}px`);
   root.style.setProperty("--book-gap", `${size.gap}px`);
   content.style.transform = "";
   state.pages = pageCount(content.scrollWidth, size);
-  state.spread = keep ? keepPlace(state.spread, before, state.pages) : clampSpread(state.spread, state.pages);
+  const chars = state.charsAt[state.window.end] - state.charsAt[state.window.start];
+  // A window that ends the text may have a half-empty last page; the others are full, and all of them together give the guess.
+  if (state.pages > 1 && state.window.end < state.blocks.length) state.measured.set(state.window.start, { chars, pages: state.pages });
+  let allChars = 0, allPages = 0;
+  for (const window of state.measured.values()) { allChars += window.chars; allPages += window.pages; }
+  state.charsPerPage = allPages ? allChars / allPages : Math.max(1, chars / Math.max(1, state.pages));
+}
+
+/** The pane changed its size (or pictures came): the same window laid out again, at the spread that holds what was read. */
+function layoutBook(): void {
+  if (!root || state.layout !== "book" || root.hidden) return;
+  const before = state.pages, spread = state.spread;
+  measure();
+  state.spread = clampSpread(before > 1 ? Math.round((spread * 2) / Math.max(1, before - 1) * (state.pages - 1) / 2) : 0, state.pages);
   place();
 }
 
@@ -153,14 +224,20 @@ function place(): void {
 
 function drawNumbers(): void {
   if (!root) return;
-  const { left, right } = spreadNumbers(state.spread, state.pages);
+  const local = spreadNumbers(state.spread, state.pages), base = state.pagesBefore;
+  const left = local.left + base, right = local.right === null ? null : local.right + base;
+  const last = state.window.end >= state.blocks.length;
+  const after = last ? 0 : pagesBefore(state.charsAt[state.blocks.length] - state.charsAt[state.window.end], state.charsPerPage);
+  const total = base + state.pages + after;
+  // Exact when the window reaches both ends of the text; otherwise reckoned, and shown so.
+  const exact = state.window.start === 0 && last;
   part(".book-number-left").textContent = String(left);
   part(".book-number-right").textContent = right === null ? "" : String(right);
   const where = part(".book-where");
-  where.textContent = langText(`${right ? `${left}–${right}` : left} z ${state.pages}`, `${right ? `${left}–${right}` : left} of ${state.pages}`);
+  where.textContent = langText(`${right ? `${left}–${right}` : left} z ${exact ? "" : "~"}${total}`, `${right ? `${left}–${right}` : left} of ${exact ? "" : "~"}${total}`);
   where.setAttribute("aria-live", "polite");
-  part<HTMLButtonElement>(".book-back").disabled = state.spread <= 0;
-  part<HTMLButtonElement>(".book-next").disabled = state.spread >= spreadCount(state.pages) - 1;
+  part<HTMLButtonElement>(".book-back").disabled = state.spread <= 0 && state.window.start === 0;
+  part<HTMLButtonElement>(".book-next").disabled = state.spread >= spreadCount(state.pages) - 1 && last;
 }
 
 /**
@@ -203,8 +280,15 @@ function turnsAnimated(): boolean {
 export async function turn(step: 1 | -1): Promise<void> {
   if (state.layout !== "book" || state.turning || !state.size) return;
   const to = clampSpread(state.spread + step, state.pages);
-  if (to === state.spread) return;
-  await showSpread(to);
+  if (to !== state.spread) { await showSpread(to); return; }
+  // Past the window: the next (or the previous) part of the text is laid out, and the page numbers go on from these.
+  if (step > 0 && state.window.end < state.blocks.length) openWindowAt(state.window.end, false, state.pagesBefore + state.pages);
+  else if (step < 0 && state.window.start > 0) {
+    const end = state.window.start, start = windowStart(end), base = state.pagesBefore;
+    openWindowAt(start, true, null, end);
+    state.pagesBefore = Math.max(0, base - state.pages);
+    place();
+  }
 }
 
 async function showSpread(to: number): Promise<void> {
@@ -227,7 +311,7 @@ async function showSpread(to: number): Promise<void> {
   state.turning = false;
 }
 
-/** Shows the spread a place of the text is on (a match of a search); `left` is from the start of the first page. */
+/** Shows the spread a marked place of the laid-out window is on. */
 export function showPlace(element: HTMLElement): void {
   if (state.layout !== "book" || !state.size) { element.scrollIntoView({ block: "center" }); return; }
   const content = readingContent()!;
@@ -235,6 +319,15 @@ export function showPlace(element: HTMLElement): void {
   const page = Math.max(0, Math.floor((left + state.size.gap / 2) / (state.size.pageWidth + state.size.gap)));
   const to = clampSpread(Math.floor(page / 2), state.pages);
   if (to !== state.spread) { state.spread = to; place(); }
+}
+
+/** The book laid out so that a line of the source (0-based) is in its window; true when the window was changed. */
+export function bookShowsLine(line: number): boolean {
+  if (state.layout !== "book") return false;
+  const block = blockAtLine(state.blocks, line);
+  if (block >= state.window.start && block < state.window.end) return false;
+  openWindowAt(block);
+  return true;
 }
 
 // ---- Keys and the wheel
@@ -245,8 +338,8 @@ function onKey(event: KeyboardEvent): void {
   const forward = ["ArrowRight", "PageDown", " "].includes(event.key) && !event.shiftKey;
   const back = ["ArrowLeft", "PageUp"].includes(event.key) || (event.key === " " && event.shiftKey);
   if (forward || back) { event.preventDefault(); void turn(forward ? 1 : -1); }
-  else if (event.key === "Home") { event.preventDefault(); void showSpread(0); }
-  else if (event.key === "End") { event.preventDefault(); void showSpread(spreadCount(state.pages) - 1); }
+  else if (event.key === "Home") { event.preventDefault(); if (state.window.start > 0) openWindowAt(0, false, 0); else void showSpread(0); }
+  else if (event.key === "End") { event.preventDefault(); if (state.window.end < state.blocks.length) openWindowAt(windowStart(state.blocks.length), true, null, state.blocks.length); else void showSpread(spreadCount(state.pages) - 1); }
 }
 
 let wheelAt = 0;
@@ -266,12 +359,11 @@ export function setLayout(layout: Layout): void {
   state.layout = layout;
   try { localStorage.setItem(LAYOUT_KEY, layout); } catch { /* not remembered */ }
   root.classList.toggle("is-book", layout === "book");
-  const content = readingContent()!;
-  (layout === "book" ? part(".book-window") : part(".reading-scroll")).append(content);
-  content.style.transform = "";
+  $("previewPane").classList.toggle("reading-page", layout === "page");
   label();
-  if (layout === "book") requestAnimationFrame(() => layoutBook(false));
-  root.focus({ preventScroll: true });
+  if (layout === "book") requestAnimationFrame(() => openWindowAt(state.window.start < state.blocks.length ? state.window.start : 0));
+  else readingContent()!.replaceChildren();
+  (layout === "book" ? root : $("preview")).focus({ preventScroll: true });
 }
 
 /** The mode "Read" of a Markdown document shows this view in the place of the preview; anything else keeps the preview. */
@@ -282,10 +374,10 @@ export function syncReading(): void {
   const was = !root.hidden;
   root.hidden = !shown;
   document.body.classList.toggle("reading-view-shown", shown);
-  if (!shown) { if (was) closeReadingFind(); return; }
+  $("previewPane").classList.toggle("reading-page", shown && state.layout === "page");
+  if (!shown) { if (was) { closeReadingFind(); readingContent()?.replaceChildren(); } return; }
   draw();
-  if (!was) { setLayout(state.layout); }
-  else if (state.layout === "book") requestAnimationFrame(() => layoutBook());
+  if (!was) setLayout(state.layout);
 }
 
 function openFind(): void { openReadingFind(); }
@@ -297,6 +389,7 @@ function setUp(): void {
   root.classList.toggle("is-book", state.layout === "book");
   label();
   new ResizeObserver(() => layoutBook()).observe(part(".reading-book"));
+  readingContent()!.replaceChildren();
   document.addEventListener("typenova:language-changed", label);
   installReadingFind(root);
 }

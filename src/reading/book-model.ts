@@ -58,3 +58,38 @@ export function matchesIn(text: string, query: string): number[] {
   for (let at = haystack.indexOf(needle); at >= 0; at = haystack.indexOf(needle, at + needle.length)) found.push(at);
   return found;
 }
+
+/** A top-level block of a Markdown text: its first line and the line after its last (counted from 0). */
+export interface TextBlock { start: number; end: number }
+
+/**
+ * The text cut into top-level blocks at blank lines, never inside a fenced code block or a block of math: a book lays out a few hundred of them
+ * at a time instead of the whole text. Cheap (one pass over the lines), so it can run on every change.
+ */
+export function blocksOf(text: string): TextBlock[] {
+  const lines = text.split(/\r?\n/);
+  const blocks: TextBlock[] = [];
+  let start = -1, fence = "", math = false;
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index], trimmed = line.trim();
+    if (fence) { if (trimmed.startsWith(fence)) fence = ""; continue; }
+    if (math) { if (trimmed.startsWith("$$")) math = false; continue; }
+    const opens = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
+    if (opens) { if (start < 0) start = index; fence = opens[1]; continue; }
+    if (trimmed === "$$" || (trimmed.startsWith("$$") && !trimmed.slice(2).includes("$$"))) { if (start < 0) start = index; math = true; continue; }
+    if (!trimmed) { if (start >= 0) { blocks.push({ start, end: index }); start = -1; } continue; }
+    if (start < 0) start = index;
+  }
+  if (start >= 0) blocks.push({ start, end: lines.length });
+  return blocks;
+}
+
+/** The block a line is in (or the next one after it); blocks are in order. */
+export function blockAtLine(blocks: readonly TextBlock[], line: number): number {
+  let lo = 0, hi = blocks.length - 1, found = blocks.length - 1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (blocks[mid].end > line) { found = mid; hi = mid - 1; } else lo = mid + 1; }
+  return Math.max(0, found);
+}
+
+/** Pages before a block, guessed from how many characters the laid-out pages hold on average. */
+export const pagesBefore = (charsBefore: number, charsPerPage: number): number => (charsPerPage > 0 ? Math.round(charsBefore / charsPerPage) : 0);

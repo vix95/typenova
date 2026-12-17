@@ -1,5 +1,8 @@
 /* Reading a Markdown document (src/reading): a page to scroll, or a book of two numbered pages turned with a leaf. */
-.preview-pane:has(> .reading-view:not([hidden])) > #preview { display: none; }
+/* The page is the preview itself (it draws only what is on screen); the view of reading is then only its bar, over the top of the preview. */
+.preview-pane:has(> .reading-view.is-book:not([hidden])) > #preview { display: none; }
+.reading-view:not(.is-book) { bottom: auto; }
+.preview-pane.reading-page > #preview { padding-top: 72px; }
 .reading-view { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; min-height: 0; background: var(--page); color: var(--ink); outline: none; }
 .reading-view[hidden] { display: none; }
 .preview-pane { position: relative; }
@@ -15,10 +18,8 @@
 .book-nav { display: none; align-items: center; gap: 2px; }
 .reading-view.is-book .book-nav { display: inline-flex; }
 .book-where { min-width: 92px; color: var(--soft); font-size: 12.5px; font-variant-numeric: tabular-nums; text-align: center; }
-/* A page to scroll. */
-.reading-scroll { flex: 1 1 auto; min-height: 0; padding: 36px max(32px, 50% - 360px) 80px; overflow: auto; overscroll-behavior: contain; }
 .reading-content { font-family: var(--tn-font-reading); font-size: var(--preview-font-size, 16px); line-height: 1.65; }
-.reading-view.is-book .reading-scroll, .reading-view:not(.is-book) .reading-book { display: none; }
+.reading-view:not(.is-book) .reading-book { display: none; }
 /* The book: two pages of the same size, the text flowing from column to column; the spine between them is a thin line. */
 .reading-book { position: relative; display: grid; flex: 1 1 auto; place-items: center; min-height: 0; overflow: hidden; perspective: 2400px; }
 .book-sheet { position: relative; width: calc(2 * var(--book-page-width) + var(--book-gap) + 96px); height: calc(var(--book-page-height) + 96px + 28px); border: 1px solid var(--line); border-radius: 6px; background: linear-gradient(to right, transparent calc(50% - .5px), var(--line) calc(50% - .5px), var(--line) calc(50% + .5px), transparent calc(50% + .5px)), var(--page); cursor: pointer; transform-style: preserve-3d; }
