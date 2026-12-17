@@ -2,6 +2,13 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.195] - 2026-12-16
+
+### Added
+
+- **Jupyter notebooks open as notebooks**: cells of code and text instead of the source, and code runs with its outputs under the cell (text, figures, tables, errors), one cell (Shift+Enter, Ctrl+Enter, the button beside it) or all of them; a running cell can be interrupted and the kernel started again. Outputs are saved into the `.ipynb` file as Jupyter keeps them; "Source" shows the file as it is.
+- **Python for notebooks**: the environments of the project (`.venv` and others) and the Python installed on the computer are found by themselves; with none, TypeNova offers to download the official Python. From the menu of the notebook: a new environment `.venv` with Jupyter in it, and installing packages.
+
 ## [0.5.194] - 2026-12-16
 
 ### Added

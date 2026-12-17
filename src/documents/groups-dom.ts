@@ -7,6 +7,7 @@ import { dropZone, groupIds, normalizeWeights, resizeWeights, zoneRect, type Lay
 import { focusGroup, persistGroups } from "./groups";
 import { groupById, groupsState, type EditorGroup } from "./groups-state";
 import { showsPage, syncGroupPages } from "./group-page";
+import { syncNotebooks } from "../notebook/notebook-host";
 import { syncPreviewForActiveDocument } from "../preview/preview-scheduler";
 import { insertionIndex } from "./tab-order";
 import { createEditorState, createNewTab, installTabStrip } from "./tabs";
@@ -169,6 +170,7 @@ let wasMulti = false;
 export function refreshGroupsUi(): void {
   const multi = groupsState.groups.length > 1;
   syncGroupPages();
+  syncNotebooks();
   // From one group to several and back: the preview beside the editor is there only for one group.
   if (multi !== wasMulti) { wasMulti = multi; syncPreviewForActiveDocument(); }
   groupsState.groups.forEach((group, index) => {

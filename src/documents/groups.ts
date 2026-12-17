@@ -8,6 +8,7 @@ import { documentState } from "./document-state";
 import { groupIds, leaf, MAX_GROUPS, type StoredGroup, neighborOf, parseGroups, pruneStored, removeFromLayout, replacementTab, serializeGroups, splitLayout, type Side } from "./group-model";
 import { refreshGroupsUi, renderLayout } from "./groups-dom";
 import { setupGroupPages } from "./group-page";
+import { setupNotebooks } from "../notebook/notebook-host";
 import { focusedGroup, groupById, groupOf, groupsState, newGroup, tabIdInView, type EditorGroup } from "./groups-state";
 import { settlePreview } from "./preview-tab";
 import { sameSessionPath, type ViewPosition } from "./session";
@@ -312,6 +313,7 @@ export function initGroups(): void {
   renderLayout();
   $("splitToggle").addEventListener("click", toggleSplit);
   setupGroupPages(() => persistGroups());
+  setupNotebooks();
   document.addEventListener("keydown", event => {
     const backslash = event.key === "\\" || event.code === "Backslash";
     // AltGr counts as Ctrl+Alt on Windows, so a plain Ctrl is required.

@@ -25,6 +25,7 @@ import { noteFileSaved } from "./project-index";
 import { saveDocumentVersion as saveVersion, writeRecoverySnapshot as recoveryWrite } from "./recovery-store";
 import { changedOnDisk, confirmOverwriteOfChangedFile } from "./save-conflict";
 import { sameSessionPath } from "./session";
+import { flushNotebooks } from "../notebook/notebook-host";
 import { activeTab, configureLanguageForTab, persistOpenSession, removeTabWithoutPrompt, renderTabs, repairEditorTabMismatch } from "./tabs";
 
 interface SaveJob { tab: DocumentTab; path: string; doc: Text }
@@ -111,6 +112,8 @@ function pathIsFree(path: string, tab: DocumentTab): boolean {
 }
 
 export async function saveDocument(): Promise<void> {
+  // What was typed a moment ago in a cell of a notebook goes into its document first.
+  flushNotebooks();
   const current = documentToSave();
   if (!current) return;
   try {
@@ -121,6 +124,7 @@ export async function saveDocument(): Promise<void> {
 }
 
 export async function saveDocumentAs(): Promise<void> {
+  flushNotebooks();
   const current = documentToSave();
   if (!current) return;
   try {

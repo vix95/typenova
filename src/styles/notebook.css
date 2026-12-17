@@ -1,0 +1,71 @@
+/* A Jupyter notebook in the place of the editor (src/notebook): a quiet bar, cells as pieces of the page, outputs under them. */
+.editor-group.shows-notebook > :is(.editor, .group-page) { display: none; }
+body.notebook-mode .formatbar { display: none; }
+.notebook-view { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--page-radius); background: var(--page); color: var(--ink); }
+.nb-toolbar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.nb-toolbar .plain-button, .nb-add .plain-button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--soft); font-size: 13px; }
+.nb-toolbar .plain-button:hover, .nb-add .plain-button:hover, .nb-toolbar .icon-button:hover { background: var(--hover); color: var(--ink); }
+.nb-toolbar .plain-button .ui-icon, .nb-add .plain-button .ui-icon { width: 14px; height: 14px; }
+.nb-python { max-width: 380px; border: 1px solid var(--line) !important; color: var(--ink) !important; }
+.nb-python > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nb-status { margin-left: auto; color: var(--soft); font-size: 12.5px; }
+.nb-status[data-state="busy"], .nb-status[data-state="starting"] { color: var(--ink); }
+.nb-scroll { flex: 1 1 auto; min-height: 0; padding: 18px max(16px, 50% - 470px) 80px; overflow: auto; overscroll-behavior: contain; }
+.nb-cells { display: flex; flex-direction: column; gap: 10px; }
+.nb-cell { position: relative; display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: start; border-radius: 8px; outline: none; }
+.nb-cell:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: 2px; }
+.nb-gutter { display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 6px; }
+.nb-run { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--soft); }
+.nb-run:hover, .nb-cell:focus-within .nb-run { background: var(--hover); color: var(--ink); }
+.nb-run .ui-icon { width: 14px; height: 14px; }
+.nb-count { color: var(--soft); font: 11.5px/1.4 var(--tn-font-mono); }
+.nb-cell.is-running .nb-count, .nb-cell.is-queued .nb-count { color: var(--ink); font-weight: 600; }
+.nb-body { min-width: 0; }
+.nb-editor { border: 1px solid var(--line); border-radius: 8px; background: var(--code); }
+.nb-cell:focus-within .nb-editor { border-color: var(--soft); }
+/* The editor of a cell is as tall as its code. editor.css gives every editor the whole height and a long empty end with !important
+   (for the document editor), so the cell takes it back the same way. */
+.nb-editor .cm-editor { height: auto !important; background: transparent !important; }
+.nb-editor .cm-scroller { overflow: auto hidden !important; background: transparent !important; scrollbar-gutter: auto; }
+.nb-editor .cm-content { padding: 8px 0 !important; line-height: 1.6 !important; }
+.nb-cell.is-running .nb-editor { border-color: var(--ink); }
+/* A text cell is read as a page; its source is shown while it is edited. */
+.nb-markdown > .nb-gutter { visibility: hidden; }
+.nb-markdown:not(.is-editing) .nb-editor { display: none; }
+.nb-markdown.is-editing .nb-page { display: none; }
+.nb-page { min-height: 24px; padding: 2px 12px; border-radius: 8px; cursor: text; font-family: var(--tn-font-reading); font-size: var(--preview-font-size, 15px); }
+.nb-page:hover { background: color-mix(in srgb, var(--hover) 55%, transparent); }
+.nb-page:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: 1px; }
+.nb-raw .nb-gutter { visibility: hidden; }
+/* The tools of a cell show when it is pointed at or has the focus. */
+.nb-cell-tools { position: absolute; top: -12px; right: 8px; z-index: 2; display: flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--pop); opacity: 0; pointer-events: none; }
+.nb-cell:is(:hover, :focus-within) .nb-cell-tools { opacity: 1; pointer-events: auto; }
+.nb-cell-tools .icon-button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--soft); }
+.nb-cell-tools .icon-button:hover { background: var(--hover); color: var(--ink); }
+.nb-cell-tools .ui-icon { width: 13px; height: 13px; }
+/* What a cell gave. */
+.nb-outputs { display: flex; flex-direction: column; gap: 6px; padding: 8px 2px 2px; }
+.nb-outputs[hidden] { display: none; }
+.nb-text, .nb-trace { margin: 0; overflow-x: auto; color: var(--ink); font: 12.5px/1.5 var(--tn-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.nb-stderr { color: var(--chg); }
+/* Figures are drawn for white paper (matplotlib leaves them transparent): white under them, in every theme. */
+.nb-image img { display: block; max-width: 100%; height: auto; border-radius: 4px; background: #fff; }
+.nb-markdown-output, .nb-outputs .nb-markdown { font-family: var(--tn-font-reading); }
+.nb-error { padding: 8px 10px; border-left: 3px solid var(--ui-deleted); border-radius: 0 6px 6px 0; background: color-mix(in srgb, var(--ui-deleted) 8%, transparent); }
+.nb-error > strong { display: block; margin-bottom: 4px; color: var(--ui-deleted); font: 600 12.5px/1.4 var(--tn-font-mono); }
+.nb-table-box { max-width: 100%; overflow: auto; }
+.nb-table { border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.nb-table :is(th, td) { padding: 3px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.nb-table th { font-weight: 600; }
+.nb-output-note { margin: 0; color: var(--soft); font-size: 12px; }
+.nb-add { display: flex; justify-content: center; gap: 6px; margin-top: 14px; }
+.nb-broken { display: grid; justify-items: start; gap: 8px; padding: 18px; border: 1px solid var(--line); border-radius: 8px; }
+.nb-broken p { margin: 0; color: var(--soft); }
+/* The windows of the work around Python: downloading, environments, packages. */
+.nb-work-dialog, .nb-packages-dialog { width: min(560px, calc(100vw - 32px)); }
+.nb-work-bar { width: 100%; }
+.nb-work-log { max-height: 260px; min-height: 80px; margin: 0; padding: 8px 10px; overflow: auto; border-radius: 6px; background: var(--code); color: var(--soft); font: 12px/1.5 var(--tn-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.nb-presets { display: grid; gap: 6px; margin: 4px 0 8px; }
+.nb-preset { display: flex; align-items: flex-start; gap: 8px; line-height: 1.4; }
+.nb-packages-dialog input[type="text"] { width: 100%; }
+@media (prefers-reduced-motion: reduce) { .nb-cell-tools { transition: none; } }
