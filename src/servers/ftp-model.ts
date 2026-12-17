@@ -106,6 +106,18 @@ export function localInside(path: string, folder: string): boolean {
   return inner === outer || inner.startsWith(`${outer}\\`);
 }
 
+/** A field for a port: text with digits only (a port is a number, not an amount to step up and down), at most five of them. */
+export function portField(box: HTMLInputElement): HTMLInputElement {
+  box.type = "text";
+  box.inputMode = "numeric";
+  box.maxLength = 5;
+  box.pattern = "[0-9]*";
+  box.spellcheck = false;
+  box.autocomplete = "off";
+  box.addEventListener("input", () => { const digits = box.value.replace(/\D/g, "").slice(0, 5); if (digits !== box.value) box.value = digits; });
+  return box;
+}
+
 /** A name that may be given to a file or folder: no separators, not "." or "..". */
 export const nameAllowed = (name: string): boolean => !!name.trim() && !/[\\/]/.test(name) && name !== "." && name !== "..";
 

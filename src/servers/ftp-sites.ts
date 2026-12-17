@@ -8,7 +8,7 @@ import { appConfirm } from "../ui/dialogs";
 import { syncCustomSelectControl, themeSelect } from "../ui/custom-select";
 import { el, textButton } from "../ui/element";
 import { forgetPassword, passwordInfo, storePassword } from "./ftp-backend";
-import { readAddress, readSites, siteId, type Security, type Site, type SitesData } from "./ftp-model";
+import { portField, readAddress, readSites, siteId, type Security, type Site, type SitesData } from "./ftp-model";
 
 export const sitesStore = createStore<SitesData>("servers", () => ({ sites: [] }), readSites);
 export const sites = (): Site[] => sitesStore.get().sites;
@@ -42,8 +42,7 @@ function input(type = "text"): HTMLInputElement {
 }
 
 function newFields(roots: readonly string[]): Fields {
-  const fields: Fields = { name: input(), host: input(), port: input("number"), user: input(), password: input("password"), security: el("select"), active: input("checkbox"), remoteDir: input(), localDir: el("select") };
-  fields.port.min = "1"; fields.port.max = "65535";
+  const fields: Fields = { name: input(), host: input(), port: portField(input()), user: input(), password: input("password"), security: el("select"), active: input("checkbox"), remoteDir: input(), localDir: el("select") };
   for (const [value, words] of Object.entries(SECURITY_WORDS())) fields.security.append(new Option(words, value));
   fields.localDir.append(new Option(langText("Pierwszy otwarty folder", "The first open folder"), ""), ...roots.map(root => new Option(root, root)));
   return fields;

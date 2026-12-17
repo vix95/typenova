@@ -29,6 +29,8 @@ Apply this skill to every task that changes or reviews HTML structure, UI behavi
 - MUST keep content away from the edges of its container: text, rows, icons and borders of inner parts never touch the edge of a pane, card, list or dialog. Dialogs pad their content by at least 20px; panes and cards by at least 12px; lists by at least 4px around their rows and 8px inside a row; a sheet or a framed area inside a pane keeps at least 16–24px from the pane.
 - MUST check every new view and dialog in a screenshot of the running app (dark and light) for anything that touches an edge before handing it over; parts built in code get the same paddings as static ones.
 
+- MUST give every button of one row the same height, padding and corners: a main (`primary`) button is as large as the plain buttons beside it (`button.primary` in `controls.css` sizes it everywhere). Check rows of buttons in a screenshot.
+
 ## 3. Theme and color rules
 
 - MUST use existing design tokens for component styling: prefer `--desk`, `--page`, `--ink`, `--soft`, `--line`, `--hover`, `--mark`, `--markink`, `--link`, `--chg`, `--code`, `--pop` (`src/styles/tokens.css`) and, in older rules, `--ui-bg`, `--ui-panel`, `--ui-panel2`, `--ui-input-bg`, `--ui-border`, `--ui-text`, `--ui-muted`, `--ui-accent`, `--ui-accent-contrast`, `--ui-hover`, `--ui-active`, `--ui-focus-ring`, and the established shadow tokens.

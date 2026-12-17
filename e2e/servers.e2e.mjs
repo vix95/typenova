@@ -27,6 +27,8 @@ test("files go to a server and back, folders with them, and a file of the server
     await app.ready();
     await app.click("#sidebarServersTab");
     await app.waitFor(`${has("local", "local.md")}`, { what: "the open folder on the left" });
+    // Without a connection the side of the server and Send cannot be used.
+    assert.deepEqual(await app.evaluate(`[document.querySelector('.server-fetch').disabled, document.querySelector('.server-send').disabled, document.querySelector('.server-pane[data-side="remote"] .server-path').disabled, document.querySelector('.server-pane[data-side="remote"] .server-refresh').disabled]`), [true, true, true, true]);
     // A server that does not offer TLS is not used when encryption is required: nothing is sent unencrypted.
     await app.evaluate(`(() => { const set = (selector, value) => { const box = document.querySelector(selector); box.value = value; box.dispatchEvent(new Event('input', { bubbles: true })); }; const boxes = document.querySelectorAll('.server-quick input'); set('.server-quick input:nth-child(1)', '127.0.0.1'); boxes[1].value = 'tester'; boxes[2].value = 'secret'; boxes[3].value = '${server.port}'; return true; })()`);
     await app.evaluate(`document.querySelector('.server-connect').click()`);
@@ -36,6 +38,7 @@ test("files go to a server and back, folders with them, and a file of the server
     await app.evaluate(`document.querySelector('.server-connect').click()`);
     await app.waitFor(`${has("remote", "index.html")} && ${has("remote", "site")} && ${has("remote", "big.bin")}`, { what: "the folder of the server" });
     assert.match(await app.evaluate(`document.querySelector('.server-status').textContent`), /127\.0\.0\.1/);
+    assert.equal(await app.evaluate(`document.querySelector('.server-fetch').disabled`), false, "usable once connected");
     assert.deepEqual(await app.evaluate(rows("remote")), ["site", "big.bin", "index.html"], "folders first");
     // Into a folder and back.
     await app.evaluate(`${row("remote", "site")}.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
