@@ -22,9 +22,9 @@
 .cm-scroller { scrollbar-gutter: stable; overscroll-behavior: contain; }
 .editor > .cm-editor { flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; min-height: 0; }
 .cm-foldGutter .cm-gutterElement { display: flex !important; align-items: center !important; justify-content: center !important; width: 18px !important; min-width: 18px !important; padding: 0 2px !important; line-height: 1 !important; }
-.cm-fold-marker { display: grid; place-items: center; flex: 0 0 16px; width: 16px; height: 16px; border-radius: 4px; color: var(--ui-muted, #8296b4); transition: color 120ms ease, background-color 120ms ease; }
+.cm-fold-marker { display: grid; place-items: center; flex: 0 0 16px; width: 16px; height: 16px; border-radius: 4px; color: var(--ui-muted); transition: color 120ms ease, background-color 120ms ease; }
 .cm-fold-marker svg { display: block; width: 13px; height: 13px; overflow: visible; }
-.cm-foldGutter .cm-gutterElement:hover .cm-fold-marker { color: var(--ui-accent, #80baff); background: var(--ui-hover, #1c2b40); }
+.cm-foldGutter .cm-gutterElement:hover .cm-fold-marker { color: var(--ui-accent); background: var(--ui-hover); }
 @media (prefers-reduced-motion: reduce) {
 .cm-fold-marker { transition: none; }
 }

@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.201", date: "2026-12-17", pl: "Czytanie jak książka, z numerami stron i szukaniem. Akcent wszędzie w wybranym kolorze.", en: "Read as a book, with page numbers and search. The chosen accent colour everywhere." },
   { version: "0.5.200", date: "2026-12-17", pl: "Tryb Podgląd: sama gotowa treść dokumentu. Kod: sesja nie blokuje się po przerwaniu.", en: "The Read mode: the finished text alone. Code: a session no longer gets stuck." },
   { version: "0.5.199", date: "2026-12-17", pl: "Pliki agenta: skille z folderu skills i instrukcje podfolderów włączasz dla projektu.", en: "Agent files: skills in a skills folder and folder instructions are turned on per project." },
   { version: "0.5.198", date: "2026-12-17", pl: "Pliki agenta: tylko instrukcje i skille, także z folderu skills i z podfolderów.", en: "Agent files: only instructions and skills, also from a skills folder and subfolders." },

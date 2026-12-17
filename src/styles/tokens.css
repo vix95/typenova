@@ -1,22 +1,25 @@
 /*
  * The look of the program: a sheet of paper and a marker. The page is the brightest plane and everything around it is the quiet, frameless desk.
  * One colour says one thing: the marker (--mark) is only ever "you are here"; a whole row in use has a light wash of it (--here). Every other file takes its colours from here and has none of its own.
+ * The marker is the accent the person chooses in the settings, and it is the only accent: links, focus rings, active lines and buttons that lead take it too, as --accent
+ * (the marker deep enough to be read on the page). No part has a blue or any accent of its own; the colours that mean a kind of thing (syntax, added and deleted,
+ * callouts, highlights, groups of the map, the terminal palette, sticky notes) are not accents and stay as they are.
  */
 :root {
   color-scheme: light;
   --marker-yellow: #ffdf43; --marker-mint: #a9e8cf; --marker-coral: #ffc2ae;
   --desk: #f1f2f2; --page: #fff; --ink: #191c1c; --soft: #586060; --line: #d9dcdc; --hover: #e5e7e7;
-  --mark: var(--marker-yellow); --markink: #191c1c; --link: #12685a; --chg: #a8660a; --code: #f6f7f7; --pop: #fff; --onink: #fff;
+  --mark: var(--marker-yellow); --markink: #191c1c; --chg: #a8660a; --code: #f6f7f7; --pop: #fff; --onink: #fff;
   --ui-added: #24784a; --ui-deleted: #b3372f; --ui-info: #2f62b5; --ui-special: #7c3f96;
   --syn-keyword: #8c2f6b; --syn-string: #24784a; --syn-number: #6d3fa5; --syn-name: #2f62b5; --syn-type: #12685a; --syn-comment: #3b7d23;
   --ui-shadow-popover: 0 6px 22px rgb(20 32 30 / .16);
   --ui-scrim: rgb(20 32 30 / .28);
 }
-/* The dark look is made of plain greys without a tint, as in the editors people work in all day: the desk darker than the page, menus a step lighter. Blue is for links, focus and selected text only. */
+/* The dark look is made of plain greys without a tint: the desk darker than the page, menus a step lighter; the only colour of the interface is the marker. */
 :root[data-theme="dark"] {
   color-scheme: dark;
   --desk: #181818; --page: #1f1f1f; --ink: #dcdcdc; --soft: #9d9d9d; --line: #363636; --hover: #2e2e2e;
-  --mark: #f0cd4a; --markink: #1f1f1f; --link: #4daafc; --chg: #e2a84f; --code: #181818; --pop: #282828; --onink: #1f1f1f;
+  --mark: #f0cd4a; --markink: #1f1f1f; --chg: #e2a84f; --code: #181818; --pop: #282828; --onink: #1f1f1f;
   --ui-added: #73c991; --ui-deleted: #f48771; --ui-info: #75beff; --ui-special: #d2a8ff;
   --syn-keyword: #cf8ecb; --syn-string: #ce9b80; --syn-number: #b5cea8; --syn-name: #7cc4ff; --syn-type: #59c9b5; --syn-comment: #6a9955;
   --ui-selection: rgb(38 79 120 / .8); --ui-selection-solid: #264f78; --ui-active: #444;
@@ -30,17 +33,18 @@
 
 /* High contrast keeps the same layout and marker; text and lines go to the ends of the scale. */
 :root[data-contrast="high"] {
-  --desk: #fff; --page: #fff; --ink: #000; --soft: #2b2b2b; --line: #000; --hover: #e4e4e4; --link: #003f9e; --chg: #8a3f00; --code: #f4f4f4; --pop: #fff; --onink: #fff;
+  --desk: #fff; --page: #fff; --ink: #000; --soft: #2b2b2b; --line: #000; --hover: #e4e4e4; --chg: #8a3f00; --code: #f4f4f4; --pop: #fff; --onink: #fff;
   --ui-added: #00531f; --ui-deleted: #9b0000; --ui-info: #003f9e; --ui-special: #5b1a7a;
 }
 :root[data-contrast="high"][data-theme="dark"] {
   --ui-active: #555;
-  --desk: #000; --page: #000; --ink: #fff; --soft: #e2e2e2; --line: #fff; --hover: #2e2e2e; --link: #7fe8ff; --chg: #ffc25c; --code: #141414; --pop: #000; --onink: #000;
+  --desk: #000; --page: #000; --ink: #fff; --soft: #e2e2e2; --line: #fff; --hover: #2e2e2e; --chg: #ffc25c; --code: #141414; --pop: #000; --onink: #000;
   --ui-added: #7dffab; --ui-deleted: #ffa39b; --ui-info: #a9cbff; --ui-special: #ecc2ff;
 }
 
 /* What a part of the interface is made of, in terms of the palette above. */
 :root {
+  --accent: color-mix(in srgb, var(--mark) 40%, var(--ink)); --link: var(--accent);
   --here: color-mix(in srgb, var(--mark) 38%, var(--page)); --hereink: var(--ink); --page-radius: 12px;
   --tn-font-ui: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
   --tn-font-reading: var(--tn-font-ui);
@@ -61,5 +65,5 @@
   --tn-titlebar-height: 44px; --tn-statusbar-height: 30px;
   --editor-font-size: 14px; --preview-font-size: 16.5px;
 }
-:root[data-theme="dark"] { --here: color-mix(in srgb, var(--mark) 22%, var(--page)); }
+:root[data-theme="dark"] { --here: color-mix(in srgb, var(--mark) 22%, var(--page)); --accent: var(--mark); }
 :root[data-contrast="high"] { --here: var(--mark); --hereink: var(--markink); }

@@ -16,6 +16,7 @@ import { pagePreviewActive, refreshPagePreview } from "./page-preview";
 import { refreshTreePreview, treePreviewActive } from "./tree-preview";
 import { dataPreviewActive, refreshDataPreview } from "../data/data-preview";
 import { pumpWorker } from "./preview-worker-client";
+import { readingShown, syncReading } from "../reading/reading-view";
 
 let previewTimer = 0;
 export function clearPreviewCache() {
@@ -44,6 +45,7 @@ export function schedulePreview() {
   if (pagePreviewActive()) { previewState.updatePending = false; refreshPagePreview(); return; }
   if (treePreviewActive()) { previewState.updatePending = false; refreshTreePreview(); return; }
   if (dataPreviewActive()) { previewState.updatePending = false; refreshDataPreview(); return; }
+  if (readingShown()) syncReading();
   const n = view.state.doc.length;
   // Once a document becomes large, always leave synchronous fallback mode.
   if (n >= 250_000) previewState.previewFallbackActive = false;
@@ -69,6 +71,7 @@ export function syncPreviewForActiveDocument() {
   pane.classList.toggle("hidden", !previewState.previewVisible);
   layout.classList.toggle("preview-hidden", !previewState.previewVisible);
   syncModeSwitch();
+  syncReading();
   const formatStatus = $("formatStatus") as HTMLElement | null;
   if (formatStatus) formatStatus.textContent = isNotebook ? "Jupyter Notebook" : mode === "markdown" ? "Markdown" : (documentState.currentPath || documentState.untitledLabel).split(".").pop()?.toUpperCase() || "Text";
   refreshPagePreview();

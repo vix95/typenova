@@ -1,0 +1,56 @@
+/* Reading a Markdown document (src/reading): a page to scroll, or a book of two numbered pages turned with a leaf. */
+.preview-pane:has(> .reading-view:not([hidden])) > #preview { display: none; }
+.reading-view { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; min-height: 0; background: var(--page); color: var(--ink); outline: none; }
+.reading-view[hidden] { display: none; }
+.preview-pane { position: relative; }
+.reading-bar { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 6px; padding: 8px 14px 0; }
+.reading-layouts { margin-right: auto; }
+.reading-layout { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: none; color: var(--soft); font-size: 13px; }
+.reading-layout[aria-pressed="true"] { background: var(--mark); color: var(--markink); font-weight: 600; }
+.reading-layout:not([aria-pressed="true"]):hover { background: var(--hover); color: var(--ink); }
+.reading-layout .icon { width: 14px; height: 14px; }
+.reading-bar .icon-button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--soft); }
+.reading-bar .icon-button:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
+.reading-bar .icon-button:disabled { opacity: .35; }
+.book-nav { display: none; align-items: center; gap: 2px; }
+.reading-view.is-book .book-nav { display: inline-flex; }
+.book-where { min-width: 92px; color: var(--soft); font-size: 12.5px; font-variant-numeric: tabular-nums; text-align: center; }
+/* A page to scroll. */
+.reading-scroll { flex: 1 1 auto; min-height: 0; padding: 36px max(32px, 50% - 360px) 80px; overflow: auto; overscroll-behavior: contain; }
+.reading-content { font-family: var(--tn-font-reading); font-size: var(--preview-font-size, 16px); line-height: 1.65; }
+.reading-view.is-book .reading-scroll, .reading-view:not(.is-book) .reading-book { display: none; }
+/* The book: two pages of the same size, the text flowing from column to column; the spine between them is a thin line. */
+.reading-book { position: relative; display: grid; flex: 1 1 auto; place-items: center; min-height: 0; overflow: hidden; perspective: 2400px; }
+.book-sheet { position: relative; width: calc(2 * var(--book-page-width) + var(--book-gap) + 96px); height: calc(var(--book-page-height) + 96px + 28px); border: 1px solid var(--line); border-radius: 6px; background: linear-gradient(to right, transparent calc(50% - .5px), var(--line) calc(50% - .5px), var(--line) calc(50% + .5px), transparent calc(50% + .5px)), var(--page); cursor: pointer; transform-style: preserve-3d; }
+.book-window { position: absolute; top: 48px; left: 48px; width: calc(2 * var(--book-page-width) + var(--book-gap)); height: var(--book-page-height); overflow: hidden; }
+.reading-view.is-book .reading-content { width: calc(2 * var(--book-page-width) + var(--book-gap)); height: var(--book-page-height); column-width: var(--book-page-width); column-gap: var(--book-gap); column-fill: auto; }
+.reading-view.is-book .reading-content :is(img, pre, table, figure) { max-width: 100%; break-inside: avoid; }
+.reading-view.is-book .reading-content :is(h1, h2, h3, h4) { break-after: avoid; }
+.book-number { position: absolute; bottom: 20px; color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.book-number-left { left: calc(48px + var(--book-page-width) / 2); transform: translateX(-50%); }
+.book-number-right { right: calc(48px + var(--book-page-width) / 2); transform: translateX(50%); }
+/* The leaf that turns: one page with its front and its back, turned round the spine; and the page that stays still meanwhile. */
+.book-leaf, .book-still { position: absolute; top: 0; bottom: 0; width: 50%; pointer-events: none; }
+.book-leaf.is-right, .book-still.is-right { left: 50%; }
+.book-leaf.is-left, .book-still.is-left { left: 0; }
+.book-leaf { transform-style: preserve-3d; }
+.book-leaf.is-right { transform-origin: left center; }
+.book-leaf.is-left { transform-origin: right center; }
+.book-face { position: absolute; inset: 0; background: var(--page); backface-visibility: hidden; }
+.book-leaf .book-face { border: 1px solid var(--line); }
+.book-face-back { transform: rotateY(180deg); }
+.book-face-clip { position: absolute; top: 48px; width: var(--book-page-width); height: var(--book-page-height); overflow: hidden; }
+.is-right > .book-face-clip, .book-leaf.is-right .book-face-front .book-face-clip, .book-leaf.is-left .book-face-back .book-face-clip { left: calc(var(--book-gap) / 2); }
+.is-left > .book-face-clip, .book-leaf.is-left .book-face-front .book-face-clip, .book-leaf.is-right .book-face-back .book-face-clip { left: 48px; }
+.book-face.is-blank .book-face-clip { visibility: hidden; }
+/* The search of the text being read. */
+.reading-find { position: absolute; top: 46px; right: 14px; z-index: 5; display: flex; align-items: center; gap: 2px; padding: 4px 4px 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--pop); }
+.reading-find[hidden] { display: none; }
+.reading-find input { width: 200px; height: 28px; padding: 0 6px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 13.5px; outline: none; }
+.reading-find input.is-empty { color: var(--ui-deleted); }
+.reading-find-count { min-width: 44px; color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+.reading-find .icon-button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--soft); }
+.reading-find .icon-button:hover { background: var(--hover); color: var(--ink); }
+mark.reading-hit { border-radius: 2px; background: color-mix(in srgb, var(--mark) 55%, transparent); color: inherit; }
+mark.reading-hit.is-current { background: var(--mark); color: var(--markink); outline: 2px solid var(--ink); }
+.book-animate[aria-pressed="true"] { background: var(--here); color: var(--ink); }
