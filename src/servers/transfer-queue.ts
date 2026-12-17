@@ -6,9 +6,9 @@ import { langText } from "../i18n/language";
 import { el, iconButton, textButton } from "../ui/element";
 import { ICONS } from "../ui/icons";
 import { cancelTransfer, transfer } from "./ftp-backend";
+import { parallelTransfers } from "./server-prefs";
 import { formatDuration, formatSize, jobsToStart, queueSummary, secondsLeft, withoutFinished, type Job } from "./ftp-model";
 
-const LIMIT = 2;
 const LOG_LINES = 500;
 
 export interface QueueHost {
@@ -91,7 +91,7 @@ export class TransferQueue {
   private pump(): void {
     const session = this.host.session();
     if (!session) return;
-    for (const job of jobsToStart(this.jobs, LIMIT)) void this.run(job, session);
+    for (const job of jobsToStart(this.jobs, parallelTransfers())) void this.run(job, session);
     this.drawSummary();
   }
 

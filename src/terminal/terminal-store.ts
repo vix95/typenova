@@ -4,7 +4,7 @@ import { documentState } from "../documents/document-state";
 import { basename } from "../filesystem/path-utils";
 import { langText } from "../i18n/language";
 import { projectRootFor } from "../project/project-roots";
-import { ProjectConfigUnreadable, readProjectConfig, updateProjectConfig } from "../project/project-config";
+import { readProjectConfig, updateProjectConfig } from "../project/project-config";
 import { readPreferenceFlag, readPreferenceNumber, writePreferenceFlag } from "../settings/preferences";
 import { appConfirm } from "../ui/dialogs";
 import { showToast } from "../ui/toast";
@@ -453,9 +453,7 @@ async function persistNow(): Promise<void> {
     } catch (error) {
       if (warned.has(root)) continue;
       warned.add(root);
-      showToast(error instanceof ProjectConfigUnreadable
-        ? langText("Plik typenova.config.json w tym projekcie nie jest plikiem konfiguracji, więc terminale nie zostaną w nim zapisane.", "The typenova.config.json file in this project is not a config file, so the terminals will not be saved in it.")
-        : langText("Nie można zapisać terminali w pliku konfiguracji projektu.", "The terminals could not be saved in the project config file."));
+      showToast(langText("Nie udało się zapamiętać terminali tego projektu.", "The terminals of this project could not be remembered."));
     }
   }
 }

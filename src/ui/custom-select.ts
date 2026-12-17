@@ -338,7 +338,37 @@ export function releaseCustomSelects(root: ParentNode): void {
   root.querySelectorAll<HTMLSelectElement>("select").forEach(select => { typeNovaSelectControls.get(select)?.menu.remove(); typeNovaSelectControls.delete(select); });
 }
 
+/** Every list made later (in dialogs and pages built in code) gets the themed control too, and its list follows options replaced from code; none is left with the system's look. */
+function themeLaterSelects(): void {
+  const wanted = (select: HTMLSelectElement): boolean => select.dataset.tnCustomSelect !== "true" && !("choice" in select.dataset) && !!select.parentElement;
+  new MutationObserver(records => {
+    for (const record of records) {
+      if (record.target instanceof HTMLSelectElement) { if (typeNovaSelectControls.has(record.target)) refreshCustomSelect(record.target); continue; }
+      for (const node of Array.from(record.addedNodes)) {
+        if (!(node instanceof Element)) continue;
+        const found = node instanceof HTMLSelectElement ? [node] : Array.from(node.querySelectorAll("select"));
+        for (const select of found) if (wanted(select)) themeSelect(select);
+      }
+      for (const node of Array.from(record.removedNodes)) if (node instanceof Element && !node.isConnected) releaseCustomSelects(node);
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+}
+
+/** A value set from code (without a change event) is shown by the themed control at once. */
+function followValuesSetInCode(): void {
+  for (const name of ["value", "selectedIndex"] as const) {
+    const own = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, name);
+    if (!own?.set || !own.get) continue;
+    Object.defineProperty(HTMLSelectElement.prototype, name, {
+      configurable: true, enumerable: own.enumerable, get: own.get,
+      set(this: HTMLSelectElement, next: unknown) { own.set!.call(this, next); typeNovaSelectControls.get(this)?.syncValue(); },
+    });
+  }
+}
+
 export function initCustomSelects(): void {
+  followValuesSetInCode();
   initializeTypeNovaSelects();
   syncAllCustomSelectControls();
+  themeLaterSelects();
 }

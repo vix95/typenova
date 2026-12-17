@@ -16,6 +16,9 @@ const BACKGROUND = !process.env.E2E_VISIBLE;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export const exeExists = () => fs.existsSync(EXE);
+/** Answers a test prepares for the next file dialogs of the program (a debug build reads them; see `test_dialog_answer`). */
+export const DIALOG_ANSWERS = path.join(WORK, "dialog-answers.txt");
+export function answerFileDialog(kind, answer) { fs.appendFileSync(DIALOG_ANSWERS, `${kind}\t${answer}\n`); }
 
 /** A program ended by force can leave a WebView process behind that holds the profile. Only those of the isolated profile (by the path of it in their command line) and a left program of the isolated build (by its path) are ended. */
 function endLeftWebViews() {
@@ -85,6 +88,7 @@ async function findTarget(port, timeout = 60000) {
  * `reset` forgets stored settings first; pass false to see what a second start restores.
  */
 export async function startApp({ args = [], reset = true, projects = [], exe = EXE, viewMode = "split" } = {}) {
+  if (reset) fs.writeFileSync(DIALOG_ANSWERS, "");
   if (!fs.existsSync(exe)) throw new Error(exe === EXE ? "the end-to-end build is missing: run `npm run e2e:build`" : `no program at ${exe}`);
   if (reset) resetAppData();
   // The isolated build opens its port by its configuration and writes the number into its profile: WebView2 ignores arguments from the environment in a program
@@ -93,7 +97,7 @@ export async function startApp({ args = [], reset = true, projects = [], exe = E
   let port = nextPort++;
   const portFile = path.join(process.env.LOCALAPPDATA ?? "", IDENTIFIER, "EBWebView", "DevToolsActivePort");
   if (isolated) fs.rmSync(portFile, { force: true });
-  const child = spawn(exe, args, { env: { ...process.env, ...(isolated ? {} : { WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` }), ...(BACKGROUND ? { TYPENOVA_E2E_BACKGROUND: "1" } : {}), ...(projects.length ? { TYPENOVA_E2E_FOLDERS: projects.join(path.delimiter) } : {}) }, stdio: "ignore", detached: false });
+  const child = spawn(exe, args, { env: { ...process.env, ...(isolated ? {} : { WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` }), ...(BACKGROUND ? { TYPENOVA_E2E_BACKGROUND: "1" } : {}), ...(projects.length ? { TYPENOVA_E2E_FOLDERS: projects.join(path.delimiter) } : {}), TYPENOVA_E2E_DIALOGS: DIALOG_ANSWERS }, stdio: "ignore", detached: false });
   let target;
   try { if (isolated) port = await readPort(portFile); target = await findTarget(port); }
   catch (error) { try { execSync(`taskkill /PID ${child.pid} /T /F`, { stdio: "ignore" }); } catch { /* gone */ } throw error; }

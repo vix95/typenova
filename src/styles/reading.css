@@ -3,7 +3,7 @@
 .reading-view { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; min-height: 0; background: var(--page); color: var(--ink); outline: none; }
 .reading-view[hidden] { display: none; }
 .preview-pane { position: relative; }
-.reading-bar { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 6px; padding: 8px 14px 0; }
+.reading-bar { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 6px; padding: 12px 24px 4px; }
 .reading-layouts { margin-right: auto; }
 .reading-layout { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: none; color: var(--soft); font-size: 13px; }
 .reading-layout[aria-pressed="true"] { background: var(--mark); color: var(--markink); font-weight: 600; }
@@ -22,8 +22,9 @@
 /* The book: two pages of the same size, the text flowing from column to column; the spine between them is a thin line. */
 .reading-book { position: relative; display: grid; flex: 1 1 auto; place-items: center; min-height: 0; overflow: hidden; perspective: 2400px; }
 .book-sheet { position: relative; width: calc(2 * var(--book-page-width) + var(--book-gap) + 96px); height: calc(var(--book-page-height) + 96px + 28px); border: 1px solid var(--line); border-radius: 6px; background: linear-gradient(to right, transparent calc(50% - .5px), var(--line) calc(50% - .5px), var(--line) calc(50% + .5px), transparent calc(50% + .5px)), var(--page); cursor: pointer; transform-style: preserve-3d; }
-.book-window { position: absolute; top: 48px; left: 48px; width: calc(2 * var(--book-page-width) + var(--book-gap)); height: var(--book-page-height); overflow: hidden; }
-.reading-view.is-book .reading-content { width: calc(2 * var(--book-page-width) + var(--book-gap)); height: var(--book-page-height); column-width: var(--book-page-width); column-gap: var(--book-gap); column-fill: auto; }
+.book-window { position: absolute; top: 48px; left: 48px; width: calc(2 * var(--book-page-width) + var(--book-gap)); height: var(--book-page-height); overflow: hidden; contain: strict; }
+/* The columns are laid out once; a turn only moves them (on the graphics card), and the copies of a turning leaf hold only the blocks of their page. */
+.reading-view.is-book .reading-content { position: relative; will-change: transform; width: calc(2 * var(--book-page-width) + var(--book-gap)); height: var(--book-page-height); column-width: var(--book-page-width); column-gap: var(--book-gap); column-fill: auto; }
 .reading-view.is-book .reading-content :is(img, pre, table, figure) { max-width: 100%; break-inside: avoid; }
 .reading-view.is-book .reading-content :is(h1, h2, h3, h4) { break-after: avoid; }
 .book-number { position: absolute; bottom: 20px; color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
@@ -33,7 +34,9 @@
 .book-leaf, .book-still { position: absolute; top: 0; bottom: 0; width: 50%; pointer-events: none; }
 .book-leaf.is-right, .book-still.is-right { left: 50%; }
 .book-leaf.is-left, .book-still.is-left { left: 0; }
-.book-leaf { transform-style: preserve-3d; }
+.book-leaf { transform-style: preserve-3d; will-change: transform; }
+.book-face-text { will-change: auto; }
+.book-face-spacer { margin: 0; padding: 0; }
 .book-leaf.is-right { transform-origin: left center; }
 .book-leaf.is-left { transform-origin: right center; }
 .book-face { position: absolute; inset: 0; background: var(--page); backface-visibility: hidden; }

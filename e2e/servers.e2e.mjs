@@ -40,8 +40,10 @@ test("files go to a server and back, folders with them, and a file of the server
     // Into a folder and back.
     await app.evaluate(`${row("remote", "site")}.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
     await app.waitFor(`${has("remote", "a.txt")} && document.querySelector('.server-pane[data-side="remote"] .server-path').value === '/site'`, { what: "the folder site" });
-    await app.evaluate(`document.querySelector('.server-pane[data-side="remote"] .server-up').click()`);
-    await app.waitFor(`${has("remote", "index.html")}`, { what: "back at the root" });
+    // The first row of a folder that has one above is "..": opened, it goes up.
+    assert.equal(await app.evaluate(`${rows("remote")}[0]`), "..");
+    await app.evaluate(`${row("remote", "..")}.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
+    await app.waitFor(`${has("remote", "index.html")} && !${has("remote", "..")}`, { what: "back at the root" });
 
     // Sending a file and a folder with all it holds.
     await app.evaluate(pick("local", "local.md"));

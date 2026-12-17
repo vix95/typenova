@@ -170,7 +170,13 @@ export function initTooltips(): void {
     if (leaving !== entering && leaving === tooltipTarget) hideAppTooltip();
     else if (leaving !== entering && entering === null && tooltipTimer !== undefined) { window.clearTimeout(tooltipTimer); tooltipTimer = undefined; tooltipToken++; }
   });
+  // Coming back to the window (after it was minimized or another window was used) gives the focus back to the element that had it:
+  // that is no reason for its tooltip.
+  let returning = false;
+  window.addEventListener("blur", () => { returning = true; });
+  window.addEventListener("focus", () => { window.setTimeout(() => { returning = false; }, 250); });
   document.addEventListener("focusin", event => {
+    if (returning) { returning = false; return; }
     const target = tooltipTargetFromEvent(event.target);
     // A field that takes the focus says what it is for by itself (its placeholder), and the tooltip would cover what is typed.
     if (target && !target.matches("input, textarea")) showAppTooltip(target, 240);

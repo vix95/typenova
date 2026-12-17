@@ -16,13 +16,15 @@ import { ensurePreviewFallbackRenderer } from "../preview/preview-fallback";
 import { previewRequest } from "../preview/preview-request";
 import { observeCharts } from "../data/chart-embed";
 import { el, iconButton } from "../ui/element";
-import { bookSize, clampSpread, keepPlace, pageCount, pageOffset, spreadCount, spreadNumbers, spreadOffset, type BookSize } from "./book-model";
+import { bookSize, clampSpread, keepPlace, pageCount, spreadCount, spreadNumbers, spreadOffset, type BookSize } from "./book-model";
 import { closeReadingFind, installReadingFind, openReadingFind, readingFindOpen, refreshReadingFind } from "./reading-find";
 
 const LAYOUT_KEY = "typenova.reading.layout";
 /** "on" or "off" once the person chose; until then the leaf turns unless the system asks for less motion. */
 const TURN_KEY = "typenova.reading.turn";
 const TURN_MS = 650;
+/** The space between the sheet of the book and the edges of the pane. */
+const BOOK_MARGIN = 24;
 type Layout = "page" | "book";
 
 const state = {
@@ -130,7 +132,8 @@ function layoutBook(keep = true): void {
   if (!root || state.layout !== "book" || root.hidden) return;
   const book = part<HTMLElement>(".reading-book"), content = readingContent()!;
   const area = book.getBoundingClientRect();
-  const size = bookSize(area.width, area.height);
+  // The sheet keeps a margin from the edges of the pane on every side.
+  const size = bookSize(area.width - 2 * BOOK_MARGIN, area.height - 2 * BOOK_MARGIN);
   const before = state.pages;
   state.size = size;
   root.style.setProperty("--book-page-width", `${size.pageWidth}px`);
@@ -160,15 +163,31 @@ function drawNumbers(): void {
   part<HTMLButtonElement>(".book-next").disabled = state.spread >= spreadCount(state.pages) - 1;
 }
 
-/** One page of the book drawn on its own (a copy of the text moved to that page), for the leaf that turns. */
+/**
+ * One page of the book drawn on its own, for the leaf that turns. Only the blocks of the text that reach that page are copied (not the whole
+ * book): from the last block that starts before the page to the last one that starts on it, laid out in the same columns from the same height,
+ * so they break into pages exactly as in the book.
+ */
 function pageFace(page: number, side: "front" | "back"): HTMLElement {
-  const face = el("div", `book-face book-face-${side}`), clip = el("div", "book-face-clip"), copy = readingContent()!.cloneNode(true) as HTMLElement;
-  copy.classList.add("book-face-text");
-  copy.removeAttribute("id");
-  copy.style.transform = `translateX(${-pageOffset(page, state.size!)}px)`;
-  clip.append(copy);
+  const face = el("div", `book-face book-face-${side}`), clip = el("div", "book-face-clip");
   face.append(clip);
-  if (page >= state.pages) face.classList.add("is-blank");
+  if (page >= state.pages || !state.size) { face.classList.add("is-blank"); return face; }
+  const stride = state.size.pageWidth + state.size.gap;
+  const blocks = Array.from(readingContent()!.children) as HTMLElement[];
+  const pageOf = (block: HTMLElement): number => Math.floor((block.offsetLeft + state.size!.gap / 2) / stride);
+  let start = 0;
+  for (let index = 0; index < blocks.length && pageOf(blocks[index]) < page; index++) start = index;
+  let end = start;
+  while (end < blocks.length && pageOf(blocks[end]) <= page) end++;
+  const first = blocks[start];
+  const copy = el("div", "reading-content markdown-body book-face-text");
+  if (first) {
+    const spacer = el("div", "book-face-spacer");
+    spacer.style.height = `${Math.max(0, first.offsetTop - parseFloat(getComputedStyle(first).marginTop || "0"))}px`;
+    copy.append(spacer, ...blocks.slice(start, Math.max(end, start + 1)).map(block => block.cloneNode(true)));
+    copy.style.transform = `translateX(${-(page - pageOf(first)) * stride}px)`;
+  }
+  clip.append(copy);
   return face;
 }
 

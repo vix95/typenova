@@ -29,7 +29,7 @@ import { ConversationView } from "./conversation-view";
 import { addCopy, extrasOf, removeCopy } from "./extras";
 import { openExtras } from "./extras-dialog";
 import { kitState, prepareKit } from "./kit";
-import { openKit } from "./kit-dialog";
+import { openKit, type KitPart } from "./kit-dialog";
 import type { KitMode } from "./kit-model";
 import { branchName } from "./extras-model";
 import { hasAgentKey, installModels, knownModels } from "./models";
@@ -261,10 +261,10 @@ export function openClaudeInTerminal(folder: string | null = folderNow(), last =
 }
 
 async function showExtras(folder: string): Promise<void> { await openExtras(folder); void lookAtFolder(); }
-async function showKit(folder: string | null): Promise<void> { await openKit(folder); void lookAtFolder(); }
+async function showKit(folder: string | null, part: KitPart = "project"): Promise<void> { await openKit(folder, part); void lookAtFolder(); }
 
 /** The window of the agent files, for the folder of the session that is open or being begun. */
-export const openAgentFiles = (): Promise<void> => showKit(current ? homeOf(current) : folderNow());
+export const openAgentFiles = (part: KitPart = "project"): Promise<void> => showKit(current ? homeOf(current) : folderNow(), part);
 
 function kitButton(folder: string): HTMLButtonElement {
   const where = kitMode === "repo" ? langText("w repozytorium", "in the repository") : langText("poza repozytorium", "outside of the repository");

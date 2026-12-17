@@ -7,7 +7,15 @@ body.side-hidden :is(.side-panel, .side-splitter) { display: none; }
 .views > button[data-view][aria-pressed="true"] { background: var(--page); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-weight: 600; }
 .view-more { flex: 0 0 24px; width: 24px; height: 24px; margin: 0 2px; }
 .sidebar-view { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
-.side-foot { flex: none; margin-top: auto; padding-top: 10px; }
+.side-foot { flex: none; margin-top: auto; padding-top: 6px; }
+/* The bar that folds the pages of the sidebar down: a line with a chevron, the chevron turned up while they are folded. */
+.side-fold { display: grid; place-items: center; width: 100%; height: 18px; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--soft); }
+.side-fold:hover { color: var(--ink); background: var(--hover); }
+.side-fold:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: -2px; }
+.side-fold .icon { width: 14px; height: 14px; }
+.side-foot.is-folded .side-fold .icon { transform: rotate(180deg); }
+.side-foot-rows { padding-top: 4px; }
+.side-foot-rows[hidden] { display: none; }
 .side-foot .side-row { color: var(--soft); }
 .side-foot .side-row:is(:hover, [aria-pressed="true"]) { color: var(--ink); }
 .side-back { flex: none; margin-bottom: 6px; font-weight: 600; }
@@ -38,7 +46,8 @@ body.side-hidden :is(.side-panel, .side-splitter) { display: none; }
 .tree-project-root { font-weight: 600; }
 /* The ending of a note is shown where files of all kinds stand together, in the tree; on a tab it says nothing new. It stays in the name for searching and renaming. */
 .name-ending { display: none; }
-.tree-entry .name-ending { display: inline; color: var(--soft); }
+.tree-entry .name-ending { display: inline; color: var(--soft); }
+
 .tree-root-alias { margin-left: auto; overflow: hidden; color: var(--soft); font-size: 12px; font-weight: 400; text-overflow: ellipsis; }
 .tree-root-remove { display: grid; flex: none; place-items: center; width: 0; height: 20px; margin-left: auto; overflow: hidden; border-radius: 5px; color: var(--soft); }
 .tree-root-alias + .tree-root-remove { margin-left: 0; }
