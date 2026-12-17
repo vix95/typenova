@@ -14,10 +14,20 @@ const skip = !exeExists() && "the end-to-end build is missing (npm run e2e:build
 const DIALOG = ".code-kit-dialog[open]";
 const status = app => app.evaluate(`document.querySelector('${DIALOG} .code-kit-status')?.textContent ?? ''`);
 
-/** Chooses how the project is kept and waits for the report of the move. */
+const CONFIRM = ".code-kit-confirm[open]";
+/** Agrees to the move the window asks about (it names the files first) and answers what it named. */
+async function agree(app) {
+  await app.waitFor(`document.querySelector('${CONFIRM}')`, { what: "the question before the move" });
+  const named = await app.evaluate(`document.querySelector('${CONFIRM}').innerText`);
+  await press(app, "/^(Przenieś|Move)$/", CONFIRM);
+  return named;
+}
+
+/** Chooses how the project is kept, agrees to the move and waits for its report. */
 async function keep(app, mode) {
   await app.evaluate(`document.querySelector('${DIALOG} .code-kit-status').textContent = ''`);
   await app.evaluate(`document.querySelector('${DIALOG} input[value=${mode}]').click()`);
+  await agree(app);
   await app.waitFor(`/Przeniesiono|Files moved|Gotowe|Done\\./.test(document.querySelector('${DIALOG} .code-kit-status')?.textContent ?? '')`, { timeout: 30000, what: `the move to ${mode}` });
   await app.waitFor(`document.querySelector('${DIALOG} input[value=${mode}]')?.checked && !document.querySelector('${DIALOG} input[value=${mode}]').disabled`, { what: "the window drawn again" });
   return status(app);
@@ -45,8 +55,19 @@ test("the person's own files reach every project, and a project's agent files st
     await shot(app, "kit-welcome");
     await press(app, "/Pliki agenta|Agent files/");
     await app.waitFor(`document.querySelector('${DIALOG} .code-kit-item')`, { what: "the window of the agent files" });
-    assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('${DIALOG} .code-kit-item b')].map(b => b.textContent)`), ["mine", "heron"]);
+    assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('${DIALOG} .code-kit-mine .code-kit-item b')].map(b => b.textContent)`), ["mine", "heron"]);
     assert.match(await app.evaluate(`document.querySelector('${DIALOG}').innerText`), /Watches birds by the water/);
+    // The agent files the project has are listed by themselves.
+    const listed = await app.evaluate(`document.querySelector('${DIALOG} .code-kit-project-files').innerText`);
+    assert.match(listed, /CLAUDE\.md/);
+    assert.match(listed, /AGENTS\.md[\s\S]*(w git|in git)/, "what git keeps is marked");
+    // Nothing moves without agreement: the question names the files, and Cancel puts the choice back.
+    await app.evaluate(`document.querySelector('${DIALOG} input[value=outside]').click()`);
+    await app.waitFor(`document.querySelector('${CONFIRM}')`, { what: "the question" });
+    assert.match(await app.evaluate(`document.querySelector('${CONFIRM}').innerText`), /CLAUDE\.md[\s\S]*AGENTS\.md/, "what moves and what stays in git");
+    await press(app, "/^(Anuluj|Cancel)$/", CONFIRM);
+    await app.waitFor(`document.querySelector('${DIALOG} input[value=repo]')?.checked && !document.querySelector('${DIALOG} input[value=repo]').disabled`, { what: "the choice put back" });
+    assert.ok(fs.existsSync(path.join(folder, "CLAUDE.md")), "nothing moved");
     assert.match(await keep(app, "outside"), /Przeniesiono plików: 1\.|Files moved: 1\./, "the untracked CLAUDE.md is moved");
     assert.ok(!fs.existsSync(path.join(folder, ".claude")), "the unchanged copies of the person's files are taken away");
     await press(app, "/^(Gotowe|Done)$/", DIALOG);
@@ -54,6 +75,7 @@ test("the person's own files reach every project, and a project's agent files st
     fs.writeFileSync(path.join(folder, "CLAUDE.local.md"), "Local rule: wren.\n");
     await press(app, "/Pliki agenta|Agent files/");
     await press(app, "/Przenieś do TypeNova|Move them into TypeNova/", DIALOG);
+    assert.match(await agree(app), /CLAUDE\.local\.md/);
     await app.waitFor(`/Przeniesiono plików: 1|Files moved: 1/.test(document.querySelector('${DIALOG} .code-kit-status')?.textContent ?? '')`, { what: "CLAUDE.local.md moved" });
     const kept = path.join(kit, "projects", path.basename(folder));
     assert.ok(!fs.existsSync(path.join(folder, "CLAUDE.md")) && !fs.existsSync(path.join(folder, "CLAUDE.local.md")) && fs.existsSync(path.join(folder, "AGENTS.md")), "only what git does not keep left the project");

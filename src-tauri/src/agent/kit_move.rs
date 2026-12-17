@@ -53,24 +53,28 @@ fn move_file(from: &Path, to: &Path) -> Result<bool, String> {
 
 /// The agent files of the project that git does not keep go into the data of the program; copies of the person's files that were not changed are
 /// taken away, as they are read from the data now.
-fn to_data(root: &Path, stealth: &Path, extra: &[String], copied: &BTreeMap<String, String>, report: &mut Report) -> Result<(), String> {
+fn to_data(root: &Path, stealth: &Path, extra: &[String], copied: &BTreeMap<String, String>, report: &mut Report, tick: &mut dyn FnMut(usize, usize, &str)) -> Result<(), String> {
   let kept_by_git = tracked(root);
-  for relative in agent_files_in(root, extra) {
-    let (text, file) = (relative_text(&relative), root.join(&relative));
+  let files = agent_files_in(root, extra);
+  for (index, relative) in files.iter().enumerate() {
+    let (text, file) = (relative_text(relative), root.join(relative));
+    tick(index, files.len(), &text);
     if kept_by_git.contains(&text.to_lowercase()) { report.committed.push(text); continue; }
     if copied.get(&text).is_some_and(|hash| kit::hash_of(&file).as_ref() == Some(hash)) {
       std::fs::remove_file(&file).map_err(|error| format!("{}: {error}", shown(&file)))?;
-    } else if move_file(&file, &stealth.join(&relative))? { report.moved += 1; } else { report.kept.push(text); continue; }
+    } else if move_file(&file, &stealth.join(relative))? { report.moved += 1; } else { report.kept.push(text); continue; }
     if let Some(folder) = file.parent() { kit::tidy_up(folder, root); }
   }
   Ok(())
 }
 
 /// The files kept in the data go into the project.
-fn to_repository(root: &Path, stealth: &Path, report: &mut Report) -> Result<(), String> {
-  for file in kit::files_under(stealth) {
+fn to_repository(root: &Path, stealth: &Path, report: &mut Report, tick: &mut dyn FnMut(usize, usize, &str)) -> Result<(), String> {
+  let files = kit::files_under(stealth);
+  for (index, file) in files.iter().enumerate() {
     let Ok(relative) = file.strip_prefix(stealth) else { continue };
-    if move_file(&file, &root.join(relative))? { report.moved += 1; } else { report.kept.push(relative_text(relative)); }
+    tick(index, files.len(), &relative_text(relative));
+    if move_file(file, &root.join(relative))? { report.moved += 1; } else { report.kept.push(relative_text(relative)); }
     if let Some(folder) = file.parent() { kit::tidy_up(folder, stealth); }
   }
   let _ = std::fs::remove_dir(stealth);
@@ -104,7 +108,10 @@ fn copy_library(base: &Path, root: &Path, copied: &mut BTreeMap<String, String>,
 
 /// Keeps a project in a way and moves its files there. The same way again tidies up: files that came into the project go into the data, or the
 /// person's files are copied again.
-pub fn set_mode_in(base: &Path, root: &Path, mode: Mode) -> Result<Report, String> {
+pub fn set_mode_in(base: &Path, root: &Path, mode: Mode) -> Result<Report, String> { set_mode_with(base, root, mode, &mut |_, _, _| {}) }
+
+/// `set_mode_in`, telling each file before it is moved (its number, how many there are, its path in the project).
+pub fn set_mode_with(base: &Path, root: &Path, mode: Mode, tick: &mut dyn FnMut(usize, usize, &str)) -> Result<Report, String> {
   let _writing = kit::WRITING.lock().map_err(|error| error.to_string())?;
   let mut settings = kit::read_settings(base);
   let key = kit::find(&mut settings, root, true).ok_or("The project could not be found.")?;
@@ -114,8 +121,8 @@ pub fn set_mode_in(base: &Path, root: &Path, mode: Mode) -> Result<Report, Strin
   let mut report = Report::default();
   project.mode = mode;
   let result = match mode {
-    Mode::Outside => { let copied = std::mem::take(&mut project.copied); to_data(&main, &stealth, &extra, &copied, &mut report) }
-    Mode::Repo => to_repository(&main, &stealth, &mut report).and_then(|_| copy_library(base, &main, &mut project.copied, &mut report)),
+    Mode::Outside => { let copied = std::mem::take(&mut project.copied); to_data(&main, &stealth, &extra, &copied, &mut report, tick) }
+    Mode::Repo => to_repository(&main, &stealth, &mut report, tick).and_then(|_| copy_library(base, &main, &mut project.copied, &mut report)),
   };
   kit::write_settings(base, &settings)?;
   result.map(|_| report)
@@ -192,7 +199,61 @@ pub struct State {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ProjectState { pub folder: String, pub mode: Mode, pub stored: usize, pub stealth: String, pub waiting: usize }
+pub struct ProjectState { pub folder: String, pub mode: Mode, pub stored: usize, pub stealth: String, pub waiting: usize, pub files: Vec<ProjectFile> }
+
+/// An agent file of a project, as the window lists it.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectFile {
+  /// The path in the project ("CLAUDE.md", ".claude/skills/x/SKILL.md").
+  pub path: String,
+  /// Where it is on the disk.
+  pub full: String,
+  /// "repo": in the folder of the project; "data": kept outside of it, in TypeNova.
+  pub place: String,
+  /// git keeps it: it stays in the repository whatever the way.
+  pub committed: bool,
+}
+
+/// The agent files of a project, in the project and in the data.
+fn project_files(main: &Path, stealth: Option<&Path>, extra: &[String]) -> Vec<ProjectFile> {
+  let kept_by_git = tracked(main);
+  let mut files: Vec<ProjectFile> = agent_files_in(main, extra).into_iter().map(|relative| {
+    let path = relative_text(&relative);
+    ProjectFile { committed: kept_by_git.contains(&path.to_lowercase()), full: shown(&main.join(&relative)), path, place: "repo".into() }
+  }).collect();
+  if let Some(stealth) = stealth {
+    for file in kit::files_under(stealth) {
+      if let Ok(relative) = file.strip_prefix(stealth) { files.push(ProjectFile { path: relative_text(relative), full: shown(&file), place: "data".into(), committed: false }); }
+    }
+  }
+  files.sort_by(|a, b| a.path.cmp(&b.path));
+  files
+}
+
+/// What a change of the way would do, before it is done: the files that would move, and those git keeps, which would stay.
+#[derive(Serialize, Default, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Plan { pub moving: Vec<String>, pub staying: Vec<String> }
+
+pub fn plan_in(base: &Path, root: &Path, mode: Mode) -> Plan {
+  let view = kit::view_in(base, root);
+  let main = kit::main_of(root);
+  let mut plan = Plan::default();
+  match mode {
+    Mode::Outside => {
+      let kept_by_git = tracked(&main);
+      for relative in agent_files_in(&main, &view.extra) {
+        let path = relative_text(&relative);
+        if kept_by_git.contains(&path.to_lowercase()) { plan.staying.push(path); } else { plan.moving.push(path); }
+      }
+    }
+    Mode::Repo => if let Some(stealth) = view.stealth.as_deref() {
+      plan.moving = kit::files_under(stealth).iter().filter_map(|file| file.strip_prefix(stealth).ok().map(relative_text)).collect();
+    },
+  }
+  plan
+}
 
 fn base() -> Result<&'static Path, String> { kit::base().ok_or_else(|| "The program has no folder for its data.".into()) }
 
@@ -205,7 +266,8 @@ fn state(base: &Path, root: Option<&Path>) -> State {
     let kept_by_git = tracked(&main);
     // Agent files that came into a project kept outside, such as those other programs write.
     let waiting = if view.mode == Mode::Outside { agent_files_in(&main, &view.extra).iter().filter(|file| !kept_by_git.contains(&relative_text(file).to_lowercase())).count() } else { 0 };
-    ProjectState { folder: shown(&main), mode: view.mode, stored, stealth: view.stealth.map(|folder| shown(&folder)).unwrap_or_default(), waiting }
+    let files = project_files(&main, view.stealth.as_deref(), &view.extra);
+    ProjectState { folder: shown(&main), mode: view.mode, stored, stealth: view.stealth.map(|folder| shown(&folder)).unwrap_or_default(), waiting, files }
   });
   State { data: shown(base), new_projects: settings.new_projects, extra: settings.extra, items: kit::library_items(base), project }
 }
@@ -215,8 +277,17 @@ pub async fn agent_kit_state(root: Option<String>) -> Result<State, String> {
   blocking(move || { let base = base()?; let root = root.map(|root| root_of(&root)).transpose()?; Ok(state(base, root.as_deref())) }).await
 }
 
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct MoveProgress { pub done: usize, pub total: usize, pub file: String }
+
 #[tauri::command]
-pub async fn agent_kit_mode(root: String, mode: Mode) -> Result<Report, String> { blocking(move || set_mode_in(base()?, &root_of(&root)?, mode)).await }
+pub async fn agent_kit_plan(root: String, mode: Mode) -> Result<Plan, String> { blocking(move || Ok(plan_in(base()?, &root_of(&root)?, mode))).await }
+
+#[tauri::command]
+pub async fn agent_kit_mode(root: String, mode: Mode, on_progress: tauri::ipc::Channel<MoveProgress>) -> Result<Report, String> {
+  blocking(move || set_mode_with(base()?, &root_of(&root)?, mode, &mut |done, total, file| { let _ = on_progress.send(MoveProgress { done, total, file: file.to_string() }); })).await
+}
 
 #[tauri::command]
 pub async fn agent_kit_prepare(root: String) -> Result<Report, String> { blocking(move || prepare_in(base()?, &root_of(&root)?)).await }
@@ -267,7 +338,15 @@ mod tests {
     project.write(".claude/skills/a/SKILL.md", "a\n");
     project.write("src/a.ts", "a");
     data.write("library/.claude/rules/style.md", "tabs\n");
-    let report = set_mode_in(&data.0, &root, Mode::Outside).unwrap();
+    // Before anything moves: the window lists the files of the project and says what a change would do.
+    let listed: Vec<(String, bool)> = state(&data.0, Some(&root)).project.unwrap().files.into_iter().map(|file| (file.path, file.committed)).collect();
+    assert_eq!(listed, [(".claude/skills/a/SKILL.md".to_string(), false), ("AGENTS.md".to_string(), true), ("CLAUDE.md".to_string(), false)]);
+    let plan = plan_in(&data.0, &root, Mode::Outside);
+    assert_eq!((plan.moving, plan.staying), (vec![".claude/skills/a/SKILL.md".to_string(), "CLAUDE.md".to_string()], vec!["AGENTS.md".to_string()]));
+    assert!(root.join("CLAUDE.md").exists(), "a plan moves nothing");
+    let mut told = Vec::new();
+    let report = set_mode_with(&data.0, &root, Mode::Outside, &mut |done, total, file| told.push(format!("{done}/{total} {file}"))).unwrap();
+    assert_eq!(told, ["0/3 .claude/skills/a/SKILL.md", "1/3 AGENTS.md", "2/3 CLAUDE.md"], "every file is told before it moves");
     assert_eq!((report.moved, report.committed.clone()), (2, vec!["AGENTS.md".to_string()]));
     assert!(!root.join("CLAUDE.md").exists() && !root.join(".claude").exists() && root.join("AGENTS.md").exists() && root.join("src/a.ts").exists());
     let stealth = kit::view_in(&data.0, &root).stealth.unwrap();

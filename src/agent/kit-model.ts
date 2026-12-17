@@ -5,11 +5,43 @@ import { splitHead } from "./context-model.js";
 export type KitMode = "outside" | "repo";
 export type KitKind = "rules" | "skills" | "commands";
 export interface KitItem { kind: KitKind; name: string; path: string; head: string }
-export interface KitProject { folder: string; mode: KitMode; stored: number; stealth: string; waiting: number }
+/** An agent file of a project: its path in the project, where it is on the disk, whether it is in the folder of the project ("repo") or kept in TypeNova ("data"), and whether git keeps it. */
+export interface KitFile { path: string; full: string; place: "repo" | "data"; committed: boolean }
+export interface KitProject { folder: string; mode: KitMode; stored: number; stealth: string; waiting: number; files: KitFile[] }
+/** What a change of the way would do: the files that would move, and those git keeps, which stay. */
+export interface KitPlan { moving: string[]; staying: string[] }
 export interface KitState { data: string; newProjects: KitMode; extra: string[]; items: KitItem[]; project: KitProject | null }
 export interface KitReport { moved: number; copied: number; kept: string[]; committed: string[] }
 
 export const KIT_KINDS: readonly KitKind[] = ["rules", "skills", "commands"];
+
+/** One entry of the list of a project's agent files: a file, or a skill (its folder, with every file of it). */
+export interface KitFileEntry { name: string; files: KitFile[] }
+export type KitFileGroup = "rules" | "skills" | "commands" | "other";
+
+/** The agent files of a project as the window lists them: instructions (CLAUDE.md, AGENTS.md, rules), skills (one entry per folder), commands and the rest. */
+export function groupProjectFiles(files: readonly KitFile[]): Record<KitFileGroup, KitFileEntry[]> {
+  const groups: Record<KitFileGroup, KitFileEntry[]> = { rules: [], skills: [], commands: [], other: [] };
+  const skills = new Map<string, KitFileEntry>();
+  for (const file of files) {
+    const parts = file.path.split("/");
+    const top = parts[0].toLowerCase();
+    if (parts.length === 1 && /^(claude|claude\.local|agents)\.md$/i.test(parts[0])) groups.rules.push({ name: parts[0], files: [file] });
+    else if (top === ".claude" && parts[1] === "rules") groups.rules.push({ name: parts.slice(2).join("/"), files: [file] });
+    else if (top === ".claude" && parts[1] === "skills" && parts.length > 3) {
+      const entry = skills.get(parts[2]) ?? { name: parts[2], files: [] };
+      entry.files.push(file);
+      if (!skills.has(parts[2])) { skills.set(parts[2], entry); groups.skills.push(entry); }
+    } else if (top === ".claude" && parts[1] === "commands") groups.commands.push({ name: `/${parts.slice(2).join("/").replace(/\.md$/i, "")}`, files: [file] });
+    else groups.other.push({ name: file.path, files: [file] });
+  }
+  // The instructions of the project itself (CLAUDE.md, AGENTS.md) before the rules in .claude.
+  groups.rules.sort((a, b) => Number(a.files[0].path.includes("/")) - Number(b.files[0].path.includes("/")));
+  return groups;
+}
+
+/** The file to open for an entry: a skill's SKILL.md, else its first file. */
+export const mainFileOf = (entry: KitFileEntry): KitFile => entry.files.find(file => /\/SKILL\.md$/i.test(file.path)) ?? entry.files[0];
 
 /** What an item is for: the description in its head, else its first line. */
 export function aboutItem(item: KitItem): string {

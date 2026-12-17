@@ -2,6 +2,16 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.196] - 2026-12-17
+
+### Changed
+
+- **Agent files: nothing moves without asking.** Choosing where a project keeps its agent files first names the files that would move (and those that stay, as git keeps them); they move only after "Move", with a bar and the name of each file. Cancel puts the choice back.
+
+### Added
+
+- **The agent files a project already has are listed** in the window "Agent files" (instructions, skills, commands and the rest, where each one is and whether git keeps it); a click opens one.
+
 ## [0.5.195] - 2026-12-16
 
 ### Added
