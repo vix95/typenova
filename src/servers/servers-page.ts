@@ -19,9 +19,10 @@ import { showToast } from "../ui/toast";
 import { themeSelect } from "../ui/custom-select";
 import { FilePane } from "./file-pane";
 import * as ftp from "./ftp-backend";
-import { localInside, localJoin, localParent, nameAllowed, readAddress, remoteJoin, remoteNormal, remoteParent, type Entry, type Job, type Security, type Site } from "./ftp-model";
+import { portField, localInside, localJoin, localParent, nameAllowed, readAddress, remoteJoin, remoteNormal, remoteParent, type Entry, type Job, type Security, type Site } from "./ftp-model";
 import { openSitesDialog, saveSite, SECURITY_WORDS, sites, sitesStore } from "./ftp-sites";
 import { TransferQueue } from "./transfer-queue";
+import { hosting, installHosting, openHostDialog } from "./host-panel";
 import { installServerSettings } from "./server-settings";
 import { existingRule, QUICK_KEY, rememberAddress } from "./server-prefs";
 
@@ -328,7 +329,23 @@ async function disconnect(): Promise<void> {
   drawBar();
 }
 
+/** While a folder is shared: which, and how many are connected; a click opens the window of sharing. */
+const hostState = el("button", "server-host-state");
+function drawHost(): void {
+  const now = hosting();
+  hostState.hidden = !now;
+  hostState.type = "button";
+  if (!now) return;
+  hostState.replaceChildren(el("span", "server-host-dot"), el("span", "", langText(`Udostępniasz · połączonych: ${now.peers}`, `Sharing · connected: ${now.peers}`)));
+  hostState.dataset.tooltip = `${now.folder} → ${now.info.addresses[0]}`;
+  hostState.setAttribute("aria-label", langText(`Udostępniasz ${now.folder}; połączonych: ${now.peers}`, `You share ${now.folder}; connected: ${now.peers}`));
+}
+
 function drawBar(): void {
+  drawHost();
+  // Without a connection the side of the server and Send have nothing to work on.
+  for (const control of remote.bar.querySelectorAll<HTMLButtonElement | HTMLInputElement>("button, input")) control.disabled = !connection;
+  for (const control of local.bar.querySelectorAll<HTMLButtonElement>(".server-send")) control.disabled = !connection;
   connectButton.disabled = connecting;
   connectButton.replaceChildren(el("span", "", connecting ? langText("Łączenie…", "Connecting…") : connection ? langText("Rozłącz", "Disconnect") : langText("Połącz", "Connect")));
   connectButton.classList.toggle("primary", !connection);
@@ -349,8 +366,7 @@ function bar(): HTMLElement {
   quick.password.placeholder = langText("Hasło", "Password");
   quick.port.placeholder = "21";
   quick.password.type = "password";
-  quick.port.type = "number";
-  quick.port.min = "1"; quick.port.max = "65535";
+  portField(quick.port);
   for (const [box, words] of [[quick.host, langText("Adres serwera (np. ftp.example.org lub ftps://…)", "Server address (e.g. ftp.example.org or ftps://…)")], [quick.user, langText("Użytkownik", "User")], [quick.password, langText("Hasło", "Password")], [quick.port, langText("Port", "Port")]] as const) {
     box.setAttribute("aria-label", words); box.spellcheck = false; box.autocomplete = "off";
   }
@@ -372,7 +388,9 @@ function bar(): HTMLElement {
   const choose = el("span", "server-quick-choice");
   choose.append(quick.security);
   form.append(quick.host, quick.user, quick.password, quick.port, choose, connectButton);
-  head.append(saved, form, status);
+  const share = textButton("plain-button server-host", langText("Udostępnij folder", "Share a folder"), () => openHostDialog(), "folder");
+  share.dataset.tooltip = langText("Pokaż folder tego komputera innym w sieci Wi-Fi i LAN jako serwer FTP", "Show a folder of this computer to others in the Wi-Fi and LAN network as an FTP server");
+  head.append(saved, form, status, hostState, share);
   return head;
 }
 
@@ -413,6 +431,8 @@ export function connectToSaved(site: Site): void {
 }
 
 export function installServersPage(): void {
+  installHosting(drawHost, (text, kind) => queue.log(text, kind));
+  hostState.addEventListener("click", () => openHostDialog());
   installServerSettings(connectToSaved);
   registerPage("servers", { element: "serversPage", button: "sidebarServersTab", shown: () => void shown() });
   draw();

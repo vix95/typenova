@@ -6,7 +6,7 @@
 .server-quick input:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: 1px; }
 .server-quick input:nth-child(1) { flex: 2 1 200px; }
 .server-quick input:nth-child(2), .server-quick input:nth-child(3) { flex: 1 1 120px; }
-.server-quick input:nth-child(4) { flex: 0 0 76px; }
+.server-quick input:nth-child(4) { flex: 0 0 92px; }
 .server-quick-choice { flex: 0 1 230px; min-width: 150px; }
 .server-quick-choice select { width: 100%; }
 .server-connect { min-height: 32px; padding: 0 16px; border-radius: 7px; }
@@ -24,7 +24,9 @@
 .server-path { flex: 1 1 auto; min-width: 0; height: 30px; min-height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--page); color: var(--ink); font: 13px var(--tn-font-mono); }
 .server-path:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: 1px; }
 .server-pane-bar .quiet-button { min-height: 30px; padding: 0 8px; }
-.server-pane-bar .quiet-button:hover { background: var(--hover); }
+.server-pane-bar .quiet-button:hover:not(:disabled) { background: var(--hover); }
+.server-pane-bar :is(button, input):disabled { opacity: .4; cursor: default; }
+.server-pane-bar .icon-button:disabled:hover { background: none; color: var(--soft); }
 .server-list-head, .server-row { display: grid; grid-template-columns: minmax(0, 1fr) 84px 128px; align-items: center; gap: 8px; }
 .server-list-head { flex: none; padding: 0 12px; border-bottom: 1px solid var(--line); }
 .server-col { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0; border: 0; background: none; color: var(--soft); font-size: 12px; text-align: left; }
@@ -97,3 +99,17 @@ dialog.server-exists-dialog { width: min(560px, calc(100vw - 32px)); padding: 20
 .server-site-status { grid-column: 1 / -1; min-height: 18px; margin: 0; color: var(--soft); font-size: 12.5px; }
 .server-site-buttons { display: flex; grid-column: 1 / -1; align-items: center; gap: 8px; margin-top: 4px; }
 .server-exists-dialog p { margin: 0 0 16px; color: var(--soft); line-height: 1.5; }
+/* Sharing a folder of this computer (src/servers/host-panel.ts). */
+.server-host-state { display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 15px; background: none; color: var(--ink); font-size: 12.5px; }
+.server-host-state[hidden] { display: none; }
+.server-host-state:hover { background: var(--hover); }
+.server-host-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ui-added); }
+dialog.server-host-dialog { width: min(600px, calc(100vw - 32px)); padding: 20px 22px; }
+.server-host-dialog .plain-button.primary { border-color: var(--ink); }
+dialog.server-host-dialog h2 { margin: 0 0 12px; font-size: 16px; }
+.server-host-body { display: flex; flex-direction: column; gap: 12px; }
+.server-host-body > p { margin: 0; line-height: 1.5; }
+.server-host-body .server-field input, .server-host-body .server-field select { width: 100%; }
+.server-host-addresses { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.server-host-addresses li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px 8px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.server-host-addresses code { font: 14px var(--tn-font-mono); user-select: all; }

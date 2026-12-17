@@ -2,6 +2,17 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.204] - 2026-12-17
+
+### Added
+
+- **Share a folder in the network**: on the Servers page, an open folder of this computer becomes an FTP server for the other computers of the Wi-Fi or LAN network until you stop it. One user with a password (at least 8 characters, sealed on this computer), reading only unless writing is allowed; no path leads out of the folder; a few wrong passwords end the connection. The window shows the addresses to give others, the bar tells how many are connected, and the log lists what they fetch and send. It is not encrypted, so it is meant for a network you trust.
+
+### Fixed
+
+- **Servers**: without a connection the tools of the server side and Send are disabled; a port is typed as digits, without arrows.
+- **Buttons of one row are the same size**: a main button (like Connect) is as tall and as wide in padding as the others beside it, in every window.
+
 ## [0.5.203] - 2026-12-17
 
 ### Added

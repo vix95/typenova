@@ -2,6 +2,7 @@
 //! files sent and fetched with their progress. A transfer has a connection of its own, so the folders can still be browsed while it runs.
 //! A local file is read or written only inside the folders open in TypeNova (the file system scope); the password of a saved server is read
 //! from the sealed store and never comes back to the page.
+pub mod host;
 mod path;
 
 use std::collections::HashMap;
