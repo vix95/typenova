@@ -113,7 +113,8 @@ export function initNativeContextMenuGuard(): void {
     const isMediaViewer = target instanceof Element && target.closest("#mediaViewer") !== null;
     const isTerminal = target instanceof Element && target.closest("#terminalPanel") !== null;
     const isGitWindow = target instanceof Element && target.closest(".git-dialog") !== null;
-    if (isEditorSurface || isProjectTree || isPreviewSurface || isEditorTabStrip || isOutline || isMediaViewer || isTerminal || isGitWindow) return;
+    const isServers = target instanceof Element && target.closest("#serversPage") !== null;
+    if (isEditorSurface || isProjectTree || isPreviewSurface || isEditorTabStrip || isOutline || isMediaViewer || isTerminal || isGitWindow || isServers) return;
     event.preventDefault();
     event.stopPropagation();
   }, true);

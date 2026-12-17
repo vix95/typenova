@@ -1,4 +1,5 @@
 /** The start page: the notes used most, the search in all of them, what to take up now, where the work stopped, and the sticky notes. It also shows by itself when no document is open. */
+import { installServersPage } from "../servers/servers-page";
 import { exists } from "@tauri-apps/plugin-fs";
 import { displayPath } from "../ai/project-reader";
 import { $ } from "../app/dom";
@@ -185,6 +186,7 @@ export function initStartPage(): void {
   // A window with one document taken out of the main one has only that document.
   if (isDetachedWindow) { for (const id of ["sidebarStartTab", "sidebarTasksTab"]) $(id).hidden = true; return; }
   installTasksPage();
+  installServersPage();
   build();
   registerPage("start", { element: "startPage", button: "sidebarStartTab", shown: () => { nextMotto(); void refresh(); field.focus({ preventScroll: true }); } });
   onTasksChanged(draw);
