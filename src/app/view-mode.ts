@@ -22,6 +22,10 @@ function readMode(): ViewMode {
 }
 
 let chosen = readMode();
+/** A Jupyter notebook has a choice of its own: it opens as a notebook (cells and their outputs) until its source is asked for. */
+export const isNotebookPath = (name: string): boolean => /\.ipynb$/i.test(name);
+const NOTEBOOK_KEY = "typenova.viewMode.notebook";
+let notebookChosen: ViewMode = ((stored: string | null) => (stored === "source" || stored === "split" ? stored : "write"))(localStorage.getItem(NOTEBOOK_KEY));
 /** The mode "Source" or "Split" that was used last: the shortcut of "Write" goes back to it. */
 let sourceMode: ViewMode = chosen === "write" ? "source" : chosen;
 
@@ -33,17 +37,21 @@ const severalGroups = (): boolean => groupsState.groups.length > 1;
 function canShow(mode: ViewMode, name: string): boolean {
   if (mode === "source") return true;
   if (mode === "split" && severalGroups()) return false;
-  return mode === "write" ? isMarkdownPath(name) : documentMode(name) !== "plain";
+  return mode === "write" ? isMarkdownPath(name) || isNotebookPath(name) : documentMode(name) !== "plain";
 }
 
 /** How a document is shown: a table or a page cannot be written in, so it is shown beside its source; a program has its source only. */
 export function modeOf(name: string): ViewMode {
+  if (isNotebookPath(name)) return canShow(notebookChosen, name) ? notebookChosen : "write";
   if (canShow(chosen, name)) return chosen;
   return canShow("split", name) ? "split" : "source";
 }
 
 /** The document is edited as rendered text (the editor of each document asks for its own). */
-export const writesIn = (name: string): boolean => modeOf(name) === "write";
+export const writesIn = (name: string): boolean => modeOf(name) === "write" && isMarkdownPath(name);
+
+/** The document is shown as a notebook of cells (`src/notebook`). */
+export const showsNotebook = (name: string): boolean => isNotebookPath(name) && modeOf(name) === "write";
 
 /** The preview is on screen: in the split mode, and beside the terminals when they have the left half of the window. */
 export const previewWanted = (): boolean => sideModeActive() || modeOf(documentName()) === "split";
@@ -54,6 +62,13 @@ export function onViewModeChanged(listener: () => void): void { changed.push(lis
 
 export function setViewMode(mode: ViewMode): void {
   if (!canShow(mode, documentName())) return;
+  if (isNotebookPath(documentName())) {
+    notebookChosen = mode;
+    localStorage.setItem(NOTEBOOK_KEY, mode);
+    for (const listener of changed) listener();
+    syncModeSwitch();
+    return;
+  }
   chosen = mode;
   if (mode !== "write") sourceMode = mode;
   localStorage.setItem(KEY, mode);
@@ -89,13 +104,14 @@ export function syncModeSwitch(): void {
   const name = documentName(), shown = modeOf(name), empty = document.body.classList.contains("no-document");
   $("modeSwitch").setAttribute("aria-label", langText("Sposób pracy z dokumentem", "How the document is shown"));
   $("modeSwitch").hidden = empty;
-  document.body.classList.toggle("writer-mode", shown === "write" && !empty);
+  document.body.classList.toggle("writer-mode", shown === "write" && !empty && !isNotebookPath(name));
+  document.body.classList.toggle("notebook-mode", shown === "write" && !empty && isNotebookPath(name));
   for (const { id, mode } of BUTTONS) {
     const button = $<HTMLButtonElement>(id), text = TEXTS[mode], available = canShow(mode, name);
     // Not `disabled`: such a button would not say why it cannot be used.
     button.setAttribute("aria-disabled", String(!available));
     button.setAttribute("aria-pressed", String(mode === shown && !document.body.classList.contains("page-mode")));
-    button.dataset.tooltip = available ? text.tooltip() : text.unavailable();
+    button.dataset.tooltip = available ? (mode === "write" && isNotebookPath(name) ? langText("Notatnik: komórki z kodem i ich wyniki", "Notebook: cells of code and their outputs") : text.tooltip()) : text.unavailable();
     button.setAttribute("aria-label", available ? text.label() : `${text.label()}: ${text.unavailable()}`);
   }
 }
