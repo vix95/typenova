@@ -327,3 +327,23 @@ test("the agent files of a project are listed by what they are for: instructions
   assert.deepEqual(groups.other.map(entry => entry.name), ["x.md"]);
   assert.deepEqual(moreOf(groups), { skills: 1, folders: 1 }, "the switch of the project adds skills/ and app/CLAUDE.md");
 });
+
+test("a call of a server tool left without its result is taken out of earlier answers, so that the session can go on", async () => {
+  const { repairHistory } = await load("stream-model");
+  const paused = { role: "assistant", content: [{ type: "text", text: "Let me check." }, { type: "server_tool_use", id: "srv1", name: "code_execution", input: {} }] };
+  const answered = { role: "assistant", content: [{ type: "server_tool_use", id: "srv2", name: "web_search", input: {} }, { type: "web_search_tool_result", tool_use_id: "srv2", content: [] }, { type: "text", text: "Found." }] };
+  const user = text => ({ role: "user", content: [{ type: "text", text }] });
+  // As the last message the paused turn stays whole: the service continues it.
+  assert.deepEqual(repairHistory([user("a"), paused]), [user("a"), paused]);
+  // With a message after it, the call without its result goes; an answered call stays.
+  const mended = repairHistory([user("a"), paused, user("b"), answered, user("c")]);
+  assert.deepEqual(mended[1].content, [{ type: "text", text: "Let me check." }]);
+  assert.deepEqual(mended[3], answered);
+  const alone = repairHistory([user("a"), { role: "assistant", content: [{ type: "server_tool_use", id: "srv3", name: "code_execution", input: {} }] }, user("b")]);
+  assert.deepEqual(alone[1].content, [{ type: "text", text: "(interrupted)" }], "an answer is never left empty");
+  const orphan = repairHistory([user("a"), { role: "assistant", content: [{ type: "code_execution_tool_result", tool_use_id: "gone", content: {} }, { type: "text", text: "ok" }] }, user("b")]);
+  assert.deepEqual(orphan[1].content, [{ type: "text", text: "ok" }], "a result without its call goes too");
+  // A turn paused and then continued: the result comes in the next answer, and both stay.
+  const continued = { role: "assistant", content: [{ type: "code_execution_tool_result", tool_use_id: "srv1", content: {} }, { type: "text", text: "Done." }] };
+  assert.deepEqual(repairHistory([user("a"), paused, continued, user("b")]), [user("a"), paused, continued, user("b")]);
+});

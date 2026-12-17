@@ -15,7 +15,7 @@ import { hooksFor, runHooks, sessionTools } from "./extras";
 import { failureText } from "./failure-text";
 import { knownModels } from "./models";
 import type { Entry, Session, ToolEntry } from "./session-model";
-import { answerText, keptBlocks, openCalls, stoppedBlocks, toolCalls, type Answer, type ApiMessage, type Block, type ToolCall } from "./stream-model";
+import { answerText, keptBlocks, openCalls, repairHistory, stoppedBlocks, toolCalls, type Answer, type ApiMessage, type Block, type ToolCall } from "./stream-model";
 import { helperTools, runsBeside, toolsFor } from "./tool-specs";
 
 /** How long to wait before the service is asked again when it is busy. */
@@ -147,7 +147,7 @@ async function prepare(session: Session, context: ProjectContext, branch: string
 async function sumUp(run: Run, working: boolean): Promise<void> {
   const { session } = run, of = modelOf(session), before = session.context;
   setStep(run, "summing");
-  const messages: ApiMessage[] = [...session.messages, { role: "user", content: [...openCalls(session.messages), textBlock(SUMMARY_REQUEST)] }];
+  const messages: ApiMessage[] = [...repairHistory(session.messages), { role: "user", content: [...openCalls(session.messages), textBlock(SUMMARY_REQUEST)] }];
   const request = requestBody({ model: of, effort: "low", system: session.system, tools: toolsFor(session.web, session.extras), messages, maxTokens: 24_000 });
   const answer = await askModel(run, request, () => undefined, () => undefined), summary = summaryOf(answerText(answer));
   count(session, of, answer);
@@ -227,6 +227,8 @@ async function takeQueue(run: Run, context: ProjectContext): Promise<Block[]> {
 /** One answer of the model and what follows from it. True when the turn goes on. */
 async function step(run: Run, place: Workplace, state: { pauses: number; cut: number; held: number; container: string | null }): Promise<boolean> {
   const { session } = run, of = modelOf(session);
+  // A session saved with a call of a server tool that never got its result is mended here, so that it can go on.
+  session.messages = repairHistory(session.messages);
   if (session.context >= compactAt(of, session.contextSize)) await sumUp(run, true);
   setStep(run, "thinking");
   const display = new Display(session, of.tellsProgress);

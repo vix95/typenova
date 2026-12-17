@@ -2,6 +2,16 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.200] - 2026-12-17
+
+### Added
+
+- **The mode "Read"** beside Write, Source and Split (and in the command palette): a document as the finished text alone, on the whole width, without the editor. The other modes stay as they were.
+
+### Fixed
+
+- **Code: a session stopped answering** after a message was written while a tool of the service (code execution) was still running: every later request was refused. Such a call left without its result is now taken out of the history, so the session goes on, also one saved in that state.
+
 ## [0.5.199] - 2026-12-17
 
 ### Changed

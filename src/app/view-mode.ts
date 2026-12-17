@@ -7,15 +7,16 @@ import { isMarkdownPath } from "../filesystem/path-utils";
 import { sideModeActive } from "../terminal/terminal-side-mode";
 import { groupsState } from "../documents/groups-state";
 
-export type ViewMode = "write" | "source" | "split";
+/** "read": the finished text alone, on the whole width, without the editor. */
+export type ViewMode = "write" | "source" | "split" | "read";
 
 const KEY = "typenova.viewMode";
-const BUTTONS: readonly { id: string; mode: ViewMode }[] = [{ id: "modeWrite", mode: "write" }, { id: "modeSource", mode: "source" }, { id: "modeSplit", mode: "split" }];
+const BUTTONS: readonly { id: string; mode: ViewMode }[] = [{ id: "modeWrite", mode: "write" }, { id: "modeSource", mode: "source" }, { id: "modeSplit", mode: "split" }, { id: "modeRead", mode: "read" }];
 
 /** The choice of the last session; earlier versions kept two switches (Writer and Preview). */
 function readMode(): ViewMode {
   const stored = localStorage.getItem(KEY);
-  if (stored === "write" || stored === "source" || stored === "split") return stored;
+  if (stored === "write" || stored === "source" || stored === "split" || stored === "read") return stored;
   if (localStorage.getItem("typenova.writer") === "true") return "write";
   const preview = localStorage.getItem("typenova.previewVisible");
   return preview === null ? "write" : preview === "true" ? "split" : "source";
@@ -25,7 +26,7 @@ let chosen = readMode();
 /** A Jupyter notebook has a choice of its own: it opens as a notebook (cells and their outputs) until its source is asked for. */
 export const isNotebookPath = (name: string): boolean => /\.ipynb$/i.test(name);
 const NOTEBOOK_KEY = "typenova.viewMode.notebook";
-let notebookChosen: ViewMode = ((stored: string | null) => (stored === "source" || stored === "split" ? stored : "write"))(localStorage.getItem(NOTEBOOK_KEY));
+let notebookChosen: ViewMode = ((stored: string | null) => (stored === "source" || stored === "split" || stored === "read" ? stored : "write"))(localStorage.getItem(NOTEBOOK_KEY));
 /** The mode "Source" or "Split" that was used last: the shortcut of "Write" goes back to it. */
 let sourceMode: ViewMode = chosen === "write" ? "source" : chosen;
 
@@ -36,7 +37,7 @@ const severalGroups = (): boolean => groupsState.groups.length > 1;
 
 function canShow(mode: ViewMode, name: string): boolean {
   if (mode === "source") return true;
-  if (mode === "split" && severalGroups()) return false;
+  if ((mode === "split" || mode === "read") && severalGroups()) return false;
   return mode === "write" ? isMarkdownPath(name) || isNotebookPath(name) : documentMode(name) !== "plain";
 }
 
@@ -54,7 +55,10 @@ export const writesIn = (name: string): boolean => modeOf(name) === "write" && i
 export const showsNotebook = (name: string): boolean => isNotebookPath(name) && modeOf(name) === "write";
 
 /** The preview is on screen: in the split mode, and beside the terminals when they have the left half of the window. */
-export const previewWanted = (): boolean => sideModeActive() || modeOf(documentName()) === "split";
+export const previewWanted = (): boolean => sideModeActive() || modeOf(documentName()) === "split" || readsOnly();
+
+/** The document is shown as the finished text alone (the mode "Read"): the editor is out of sight. */
+export const readsOnly = (): boolean => !sideModeActive() && modeOf(documentName()) === "read";
 
 const changed: (() => void)[] = [];
 /** Calls `listener` after the mode was changed (not when another document is shown). */
@@ -97,6 +101,13 @@ const TEXTS: Record<ViewMode, { label: () => string; tooltip: () => string; unav
       ? langText("Przy kilku grupach edytora każda ma własny przycisk podglądu", "With several editor groups each has its own preview button")
       : langText("Ten rodzaj pliku nie ma podglądu", "This kind of file has no preview"),
   },
+  read: {
+    label: () => langText("Podgląd", "Read"),
+    tooltip: () => langText("Tylko gotowy tekst, bez edytora", "Only the finished text, without the editor"),
+    unavailable: () => severalGroups()
+      ? langText("Przy kilku grupach edytora każda ma własny przycisk podglądu", "With several editor groups each has its own preview button")
+      : langText("Ten rodzaj pliku nie ma podglądu", "This kind of file has no preview"),
+  },
 };
 
 /** Draws the switch for the document in use. */
@@ -106,6 +117,12 @@ export function syncModeSwitch(): void {
   $("modeSwitch").hidden = empty;
   document.body.classList.toggle("writer-mode", shown === "write" && !empty && !isNotebookPath(name));
   document.body.classList.toggle("notebook-mode", shown === "write" && !empty && isNotebookPath(name));
+  const reading = shown === "read" && !empty && !sideModeActive();
+  document.body.classList.toggle("reading-mode", reading);
+  // The editor is out of sight: it takes no keys, and the keyboard goes to the text that is read.
+  const editor = $("editorPane");
+  if (reading && editor.contains(document.activeElement)) { const text = $("preview"); if (!text.hasAttribute("tabindex")) text.tabIndex = -1; text.focus({ preventScroll: true }); }
+  editor.inert = reading;
   for (const { id, mode } of BUTTONS) {
     const button = $<HTMLButtonElement>(id), text = TEXTS[mode], available = canShow(mode, name);
     // Not `disabled`: such a button would not say why it cannot be used.
