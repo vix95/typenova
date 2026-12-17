@@ -120,3 +120,45 @@ test("the person's own files reach every project, and a project's agent files st
     await claude.close();
   }
 });
+
+test("only instructions, skills and the like are agent files: copies of the repository in .claude are not listed and not moved", { skip, timeout: 180000 }, async () => {
+  const folder = project("code-kit-shape", {
+    "a.md": "one\n",
+    "app/CLAUDE.md": "Rules of the app.\n",
+    "skills/audit/SKILL.md": "---\nname: audit\ndescription: Audits the system\n---\nLook.\n",
+    "skills/audit/checklist.md": "- one\n",
+    ".claude/skills/build-all/SKILL.md": "---\nname: build-all\n---\nBuild.\n",
+    ".claude/settings.local.json": "{}\n",
+    ".claude/launch.json": "{}\n",
+    ".claude/worktrees/copy/CLAUDE.md": "a copy\n",
+    ".claude/worktrees/copy/src/x.php": "<?php\n",
+  });
+  const claude = await startFakeClaude(() => ({ blocks: [text("Hi.")] }));
+  const app = await start(claude, { projects: [folder] });
+  try {
+    await giveKey(app);
+    await app.click("#sidebarCodeTab");
+    await app.waitFor(`[...document.querySelectorAll('#codePage button')].some(b => /Pliki agenta|Agent files/.test(b.textContent))`, { what: "the button of the agent files" });
+    await press(app, "/Pliki agenta|Agent files/");
+    await app.waitFor(`document.querySelector('${DIALOG} .code-kit-project-files li')`, { what: "the agent files of the project" });
+    const groups = await app.evaluate(`[...document.querySelectorAll('${DIALOG} .code-kit-project-files h4')].map(h => ({ title: h.textContent, items: [...h.nextElementSibling.nextElementSibling.querySelectorAll('b')].map(b => b.textContent) }))`);
+    assert.deepEqual(groups, [
+      { title: "Instructions (1)", items: ["CLAUDE.md"] },
+      { title: "Skills (2)", items: ["build-all", "audit"] },
+      { title: "Settings (1)", items: ["settings.local.json"] },
+    ], JSON.stringify(groups));
+    assert.doesNotMatch(await app.evaluate(`document.querySelector('${DIALOG} .code-kit-project-files').innerText`), /worktrees|launch\.json/, "the copy of the repository and other programs' files are not agent files");
+    await shot(app, "kit-shape");
+    // Kept outside: the instructions and skills move, the copy of the repository stays where it is.
+    await app.evaluate(`document.querySelector('${DIALOG} input[value=outside]').click()`);
+    const named = await agree(app);
+    assert.doesNotMatch(named, /worktrees/);
+    await app.waitFor(`/Przeniesiono|Files moved/.test(document.querySelector('${DIALOG} .code-kit-status')?.textContent ?? '')`, { what: "the move", timeout: 30000 });
+    assert.ok(!fs.existsSync(path.join(folder, "skills", "audit", "SKILL.md")) && !fs.existsSync(path.join(folder, "app", "CLAUDE.md")), "the skill and the instructions moved");
+    assert.ok(fs.existsSync(path.join(folder, ".claude", "worktrees", "copy", "src", "x.php")) && fs.existsSync(path.join(folder, ".claude", "launch.json")), "the copy of the repository and launch.json stayed");
+    assert.ok(fs.existsSync(path.join(folder, "a.md")));
+  } finally {
+    await app.stop();
+    await claude.close();
+  }
+});

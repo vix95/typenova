@@ -22,7 +22,6 @@ const SETTINGS: &str = "settings.json";
 /// What the person took away, kept for a while instead of being deleted.
 pub const REMOVED: &str = ".removed";
 /// The agent files of every project; the person may name more.
-pub const AGENT_FILES: [&str; 5] = ["CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", ".claude", ".mcp.json"];
 pub const KINDS: [&str; 3] = ["rules", "skills", "commands"];
 const MAX_FILES: usize = 5000;
 const HEAD_CHARS: usize = 4000;
@@ -136,12 +135,11 @@ pub fn view_in(base: &Path, root: &Path) -> View {
 /// How a folder is kept; outside of the repository when the program has no place for its data.
 pub fn view(root: &Path) -> Option<View> { base().map(|base| view_in(base, root)) }
 
-/// Whether a path from the folder of a project names an agent file.
-pub fn is_agent_file(relative: &str, extra: &[String]) -> bool {
-  let relative = relative.replace('\\', "/");
-  AGENT_FILES.iter().map(|name| name.to_string()).chain(extra.iter().map(|name| name.replace('\\', "/").trim_matches('/').to_string())).filter(|name| !name.is_empty()).any(|name| {
-    relative.eq_ignore_ascii_case(&name) || (relative.len() > name.len() && relative.is_char_boundary(name.len()) && relative[..name.len()].eq_ignore_ascii_case(&name) && relative[name.len()..].starts_with('/'))
-  })
+/// Whether a path from the folder of a project names an agent file (`kit_files::kind_of`); a skill in `skills/` is one where its folder has SKILL.md
+/// in the project or in the data.
+pub fn is_agent_file_in(root: &Path, stealth: Option<&Path>, relative: &str, extra: &[String]) -> bool {
+  let has_skill = |folder: &str| root.join(folder).join("SKILL.md").is_file() || stealth.is_some_and(|place| place.join(folder).join("SKILL.md").is_file());
+  super::kit_files::kind_of(relative, extra, &has_skill).is_some()
 }
 
 /// Where an agent file of a project kept outside of the repository is really written and read: in the data of the program, unless the project has it
@@ -150,7 +148,7 @@ pub fn redirect_in(base: &Path, root: &Path, full: &Path) -> Option<PathBuf> {
   let relative = full.strip_prefix(root).ok()?;
   if relative.as_os_str().is_empty() { return None; }
   let view = view_in(base, root);
-  if view.mode != Mode::Outside || !is_agent_file(&relative.to_string_lossy(), &view.extra) { return None; }
+  if view.mode != Mode::Outside || !is_agent_file_in(root, view.stealth.as_deref(), &relative.to_string_lossy(), &view.extra) { return None; }
   let folder = match view.stealth {
     Some(folder) => folder,
     None => {
@@ -320,8 +318,8 @@ mod tests {
   #[test]
   fn agent_files_are_known_by_their_paths() {
     let extra = vec![".tool/".to_string()];
-    for yes in ["CLAUDE.md", "claude.md", ".claude/skills/a/SKILL.md", ".mcp.json", "AGENTS.md", ".tool/x.md", r".claude\rules\a.md"] { assert!(is_agent_file(yes, &extra), "{yes}"); }
-    for no in ["src/CLAUDE.md", ".claudex/a", "README.md", ".tools/a", ""] { assert!(!is_agent_file(no, &extra), "{no}"); }
+    for yes in ["CLAUDE.md", "claude.md", ".claude/skills/a/SKILL.md", ".mcp.json", "AGENTS.md", ".tool/x.md", r".claude\rules\a.md", "src/CLAUDE.md"] { assert!(is_agent_file_in(Path::new("."), None, yes, &extra), "{yes}"); }
+    for no in [".claudex/a", "README.md", ".tools/a", "", ".claude/worktrees/a/CLAUDE.md", ".claude/launch.json"] { assert!(!is_agent_file_in(Path::new("."), None, no, &extra), "{no}"); }
   }
 
   #[test]

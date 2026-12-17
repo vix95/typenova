@@ -2,6 +2,7 @@
 //! repository, and taking all of it to another computer. Nothing committed is touched: what git keeps stays where it is and is named in the report.
 
 use super::kit::{self, Mode, LIBRARY, PROJECTS};
+use super::kit_files::{self, FileKind};
 use super::{blocking, root_of, shown};
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -27,19 +28,8 @@ fn tracked(root: &Path) -> Vec<String> {
   crate::git::run_git(&shown(root), &["ls-files", "-z"]).map(|text| text.split('\0').filter(|name| !name.is_empty()).map(str::to_lowercase).collect()).unwrap_or_default()
 }
 
-/// The agent files in the folder of a project, as paths from it.
-fn agent_files_in(root: &Path, extra: &[String]) -> Vec<PathBuf> {
-  let mut names: Vec<String> = kit::AGENT_FILES.iter().map(|name| name.to_string()).collect();
-  names.extend(extra.iter().map(|name| name.replace('\\', "/").trim_matches('/').to_string()).filter(|name| !name.is_empty() && !name.contains("..")));
-  let mut found = Vec::new();
-  for name in names {
-    let path = root.join(&name);
-    if path.is_file() { found.push(PathBuf::from(&name)); } else if path.is_dir() { found.extend(kit::files_under(&path).into_iter().filter_map(|file| file.strip_prefix(root).ok().map(Path::to_path_buf))); }
-  }
-  found.sort();
-  found.dedup();
-  found
-}
+/// The agent files in the folder of a project, as paths from it (`kit_files`: instructions, skills, commands, subagents, settings; not the rest of `.claude`).
+fn agent_files_in(root: &Path, extra: &[String]) -> Vec<PathBuf> { kit_files::agent_files_in(root, extra).into_iter().map(|(path, _)| path).collect() }
 
 /// Moves one file unless the target has another one; the same one there only takes the source away.
 fn move_file(from: &Path, to: &Path) -> Result<bool, String> {
@@ -213,18 +203,24 @@ pub struct ProjectFile {
   pub place: String,
   /// git keeps it: it stays in the repository whatever the way.
   pub committed: bool,
+  /// What it is for: instructions, a skill, a command, a subagent, settings, or one of the paths the person added.
+  pub kind: FileKind,
 }
 
 /// The agent files of a project, in the project and in the data.
 fn project_files(main: &Path, stealth: Option<&Path>, extra: &[String]) -> Vec<ProjectFile> {
   let kept_by_git = tracked(main);
-  let mut files: Vec<ProjectFile> = agent_files_in(main, extra).into_iter().map(|relative| {
+  let mut files: Vec<ProjectFile> = kit_files::agent_files_in(main, extra).into_iter().map(|(relative, kind)| {
     let path = relative_text(&relative);
-    ProjectFile { committed: kept_by_git.contains(&path.to_lowercase()), full: shown(&main.join(&relative)), path, place: "repo".into() }
+    ProjectFile { committed: kept_by_git.contains(&path.to_lowercase()), full: shown(&main.join(&relative)), path, place: "repo".into(), kind }
   }).collect();
   if let Some(stealth) = stealth {
+    let has_skill = |folder: &str| stealth.join(folder).join("SKILL.md").is_file();
     for file in kit::files_under(stealth) {
-      if let Ok(relative) = file.strip_prefix(stealth) { files.push(ProjectFile { path: relative_text(relative), full: shown(&file), place: "data".into(), committed: false }); }
+      let Ok(relative) = file.strip_prefix(stealth) else { continue };
+      let path = relative_text(relative);
+      let kind = kit_files::kind_of(&path, extra, &has_skill).unwrap_or(FileKind::Other);
+      files.push(ProjectFile { path, full: shown(&file), place: "data".into(), committed: false, kind });
     }
   }
   files.sort_by(|a, b| a.path.cmp(&b.path));

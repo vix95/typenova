@@ -1,7 +1,8 @@
 /** What is written down for the agent (instructions, skills, commands), what the person names in a message (`/command`, `@file`), and the rules the agent works by, made of them. Pure: no DOM, no files. */
 
 export interface Written { path: string; source: string; name: string; text: string }
-export interface ProjectContext { root: string; instructions: Written[]; skills: Written[]; commands: Written[] }
+/** `folders`: the instructions of folders of the project (`app/CLAUDE.md`), named only; the agent reads one before it works in that folder. */
+export interface ProjectContext { root: string; instructions: Written[]; skills: Written[]; commands: Written[]; folders?: Written[] }
 export interface Listed { kind: "skill" | "command"; name: string; description: string; hint: string; path: string; source: string }
 
 /** The head of a file between two lines of `---`, as names and values, and the text after it. Only plain values and folded text are read, which is all these files use. */
@@ -128,6 +129,7 @@ export function systemPrompt(context: ProjectContext, around: Surroundings): str
     const written = context.instructions.map(item => `<instructions from="${item.path}" written_by="${item.source === "user" ? "the person, for all projects" : "the project"}">\n${item.text.trim()}\n</instructions>`);
     parts.push(`# Instructions of the person and of the project\nFollow them; where they differ from the above, they win.\n\n${written.join("\n\n")}`);
   }
+  if (context.folders?.length) parts.push(`# Instructions of folders of the project\nBefore you work in one of these folders, read its file and follow it there:\n${context.folders.map(item => `- ${item.name}/: ${item.path}`).join("\n")}`);
   return parts.join("\n\n");
 }
 

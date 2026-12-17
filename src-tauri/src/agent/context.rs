@@ -27,6 +27,8 @@ pub struct ProjectContext {
   pub instructions: Vec<Written>,
   pub skills: Vec<Written>,
   pub commands: Vec<Written>,
+  /// The instructions of folders of the project (`app/CLAUDE.md`): named, not read, as they concern only the work in that folder.
+  pub folders: Vec<Written>,
 }
 
 fn text_of(path: &Path) -> Option<String> {
@@ -148,7 +150,16 @@ fn collect(root: &Path, home: &Path, view: Option<&View>) -> ProjectContext {
     if let Some(library) = &library { list.extend(read(library, "user")); }
     list
   };
-  ProjectContext { root: shown(root), instructions, skills: both(skills), commands: both(commands) }
+  let mut found_skills = both(skills);
+  // A project may keep its skills in `skills/` at its top (each a folder with SKILL.md), beside or instead of `.claude/skills`.
+  for place in &places { found_skills.extend(skills(place, "project")); }
+  let folders = super::kit_files::agent_files_in(root, &[]).into_iter()
+    .filter(|(path, kind)| *kind == super::kit_files::FileKind::Instructions && path.components().count() > 1 && !path.starts_with(".claude"))
+    .map(|(path, _)| {
+      let name = path.parent().map(|folder| folder.to_string_lossy().replace('\\', "/")).unwrap_or_default();
+      Written { path: shown(&root.join(&path)), source: "project".into(), name, text: String::new() }
+    }).collect();
+  ProjectContext { root: shown(root), instructions, skills: found_skills, commands: both(commands), folders }
 }
 
 pub fn home() -> PathBuf { std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_else(std::env::temp_dir) }
@@ -187,12 +198,16 @@ mod tests {
     project.write(".claude/rules/one.md", "Rule one.\n");
     project.write(".claude/skills/release/SKILL.md", "---\nname: release\ndescription: Makes a release\n---\nSteps\n");
     project.write(".claude/commands/git/sync.md", "Sync $ARGUMENTS\n");
+    project.write("skills/audit/SKILL.md", "---\nname: audit\ndescription: Audits\n---\nLook\n");
+    project.write("app/CLAUDE.md", "Rules of the app\n");
+    project.write(".claude/worktrees/copy/CLAUDE.md", "a copy\n");
     let root = project.0.canonicalize().unwrap();
     let found = collect(&root, &home.0, None);
     let begins: Vec<&str> = found.instructions.iter().map(|item| item.text.split([',', '.']).next().unwrap()).collect();
     assert_eq!(begins, ["Be brief", "My style", "Use tabs", "Rules", "Rule one"]);
-    assert_eq!(found.skills.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(), ["release"]);
+    assert_eq!(found.skills.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(), ["release", "audit"], "also the skills in skills/ at the top");
     assert_eq!(found.commands.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(), ["git:sync"]);
+    assert_eq!(found.folders.iter().map(|item| item.name.as_str()).collect::<Vec<_>>(), ["app"], "the instructions of a folder are named; a copy of the repository is not");
     assert!(written(&root, &home.0, &found.skills[0].path).unwrap().contains("Steps"));
     assert!(written(&root, &home.0, &home.0.join("secret.md").to_string_lossy()).is_err());
   }

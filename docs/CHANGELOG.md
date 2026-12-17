@@ -2,6 +2,16 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.198] - 2026-12-17
+
+### Fixed
+
+- **Agent files are only what an agent follows or uses**: instructions (CLAUDE.md, AGENTS.md, also those of folders of the project, and rules), skills, commands, subagents and their settings. The rest of the `.claude` folder (copies of the repository, the settings of other programs, locks) is no longer listed and never moved.
+
+### Added
+
+- **Skills in `skills/` at the top of a project** (each a folder with SKILL.md) are recognised and given to the agent of the Code page, like those in `.claude/skills`; **the instructions of folders** (`app/CLAUDE.md`) are named to the agent, which reads one before it works in that folder. The window "Agent files" lists instructions and skills apart.
+
 ## [0.5.197] - 2026-12-17
 
 ### Fixed
