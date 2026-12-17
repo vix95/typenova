@@ -44,6 +44,8 @@ pub struct Project {
   pub mode: Mode,
   /// The person's files copied into the project and the hash they had then, to know which were not changed there.
   pub copied: BTreeMap<String, String>,
+  /// The agent is also given the skills in `skills/` at the top of the project and is told of the instructions of its folders (off until the person turns it on).
+  pub more: bool,
 }
 
 #[derive(Serialize, Deserialize, Default, Debug)]
@@ -103,7 +105,7 @@ pub fn find(settings: &mut Settings, root: &Path, create: bool) -> Option<String
   }
   if !create { return None; }
   let key = key_for(settings, &name);
-  settings.projects.insert(key.clone(), Project { folder: shown(&main), name, remote, mode: settings.new_projects, copied: BTreeMap::new() });
+  settings.projects.insert(key.clone(), Project { folder: shown(&main), name, remote, mode: settings.new_projects, copied: BTreeMap::new(), more: false });
   Some(key)
 }
 
@@ -116,6 +118,8 @@ pub struct View {
   /// The `.claude` folder of the person's own files; set when they are read from the data of the program.
   pub library: Option<PathBuf>,
   pub extra: Vec<String>,
+  /// The skills in `skills/` and the instructions of folders reach the agent (`Project::more`).
+  pub more: bool,
 }
 
 pub fn view_in(base: &Path, root: &Path) -> View {
@@ -123,11 +127,13 @@ pub fn view_in(base: &Path, root: &Path) -> View {
   let key = find(&mut settings, root, false);
   let mode = key.as_ref().and_then(|key| settings.projects.get(key)).map_or(settings.new_projects, |project| project.mode);
   let outside = mode == Mode::Outside;
+  let more = key.as_ref().and_then(|key| settings.projects.get(key)).is_some_and(|project| project.more);
   View {
     mode,
     stealth: key.filter(|_| outside).map(|key| base.join(PROJECTS).join(key)),
     // A copy of the repository does not have the copies of the person's files that were not committed, so they are read from the data there too.
     library: (outside || main_of(root) != root).then(|| base.join(LIBRARY).join(".claude")),
+    more,
     extra: settings.extra,
   }
 }

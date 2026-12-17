@@ -311,7 +311,7 @@ test("the person's own files are described and other agent files are read from w
 });
 
 test("the agent files of a project are listed by what they are for: instructions, skills (one per folder), commands, subagents, settings", async () => {
-  const { groupProjectFiles, mainFileOf } = await import("../.test-build/agent/kit-model.js");
+  const { groupProjectFiles, mainFileOf, moreOf } = await import("../.test-build/agent/kit-model.js");
   const file = (path, kind, place = "repo", committed = false) => ({ path, full: `D:/p/${path}`, place, committed, kind });
   const groups = groupProjectFiles([
     file(".claude/rules/style.md", "instructions", "data"), file("AGENTS.md", "instructions", "repo", true), file("app/CLAUDE.md", "instructions"), file("CLAUDE.md", "instructions"),
@@ -325,4 +325,5 @@ test("the agent files of a project are listed by what they are for: instructions
   assert.deepEqual(groups.agents.map(entry => entry.name), ["tester.md"]);
   assert.deepEqual(groups.settings.map(entry => entry.name), [".mcp.json"]);
   assert.deepEqual(groups.other.map(entry => entry.name), ["x.md"]);
+  assert.deepEqual(moreOf(groups), { skills: 1, folders: 1 }, "the switch of the project adds skills/ and app/CLAUDE.md");
 });

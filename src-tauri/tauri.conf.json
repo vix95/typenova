@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "TypeNova",
-  "version": "0.5.198",
+  "version": "0.5.199",
   "identifier": "pl.itvix.typenova",
   "build": {
     "beforeDevCommand": "npm run dev",
