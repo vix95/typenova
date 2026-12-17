@@ -30,3 +30,19 @@ test("after the size changed the same share of the book is shown, and words are 
   assert.deepEqual(m.matchesIn("Ala ma kota, ALA ma psa", "ala"), [0, 13]);
   assert.deepEqual(m.matchesIn("abc", "  "), []);
 });
+
+test("a text is cut into blocks at blank lines, never inside code or math, and a line finds its block", async () => {
+  const m = await model();
+  const text = ["# Title", "", "One", "two", "", "```js", "a", "", "b", "```", "", "$$", "x", "", "y", "$$", "", "", "Last"].join("\n");
+  assert.deepEqual(m.blocksOf(text), [{ start: 0, end: 1 }, { start: 2, end: 4 }, { start: 5, end: 10 }, { start: 11, end: 16 }, { start: 18, end: 19 }]);
+  const blocks = m.blocksOf(text);
+  assert.equal(m.blockAtLine(blocks, 0), 0);
+  assert.equal(m.blockAtLine(blocks, 7), 2, "inside the code block");
+  assert.equal(m.blockAtLine(blocks, 16), 4, "a blank line belongs to the next block");
+  assert.equal(m.pagesBefore(10000, 2500), 4);
+  // Fast enough for a very large text.
+  const big = Array.from({ length: 100000 }, (_, i) => (i % 3 === 2 ? "" : `line ${i} with some words`)).join("\n");
+  const begin = performance.now();
+  assert.ok(m.blocksOf(big).length > 30000);
+  assert.ok(performance.now() - begin < 300, "cut in a moment");
+});

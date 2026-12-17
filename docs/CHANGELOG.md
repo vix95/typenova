@@ -2,6 +2,16 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.205] - 2026-12-17
+
+### Changed
+
+- **Reading very large documents is quick**: in the mode Read, the page is drawn as the preview draws, only what is on screen, and the book lays out only a part of the text at a time (a few dozen pages) and moves on when you turn past it. A note of several megabytes opens as a page or a book in a fraction of a second, and turning and going to the end stay quick. The number of all pages is reckoned (marked with ~) until the whole book has been laid out. The search finds the words in the whole text and goes to each.
+
+### Fixed
+
+- **A start that freezes does not happen twice**: when the last start of TypeNova did not finish (for example while it laid out a very large book), the next start goes back to the Split mode and says so; after two such starts it also opens without the last files (their list is kept aside).
+
 ## [0.5.204] - 2026-12-17
 
 ### Added

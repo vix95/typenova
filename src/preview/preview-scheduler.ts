@@ -1,4 +1,6 @@
 /** Debounced preview scheduling and document-to-preview synchronisation. */
+import { startFinished } from "../app/boot-guard";
+import { showToast } from "../ui/toast";
 import { $ } from "../app/dom";
 import { previewWanted, syncModeSwitch } from "../app/view-mode";
 import { previewBottomSpacer, previewContent, previewTopSpacer } from "../app/workspace-dom";
@@ -29,6 +31,7 @@ export function markStartupReady() {
   const overlay = document.getElementById("startupOverlay");
   if (!overlay || overlay.classList.contains("ready")) return;
   overlay.classList.add("ready"); document.body.classList.remove("booting");
+  startFinished(showToast, langText);
   window.setTimeout(() => overlay.remove(), 260);
 }
 /** The startup screen stays until the first frame of the preview; a worker that never answers must not leave the program covered. */

@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.205", date: "2026-12-17", pl: "Podgląd i książka otwierają nawet ogromne notatki w ułamku sekundy.", en: "The page and the book open even huge notes in a fraction of a second." },
   { version: "0.5.204", date: "2026-12-17", pl: "Udostępnianie folderu w sieci Wi-Fi i LAN jako serwer FTP.", en: "Share a folder in the Wi-Fi and LAN network as an FTP server." },
   { version: "0.5.203", date: "2026-12-17", pl: "Eksport konfiguracji, ustawienia i zadania w wybranym pliku, szybsza książka.", en: "The whole configuration to a file, tasks in a chosen file, a faster book." },
   { version: "0.5.202", date: "2026-12-17", pl: "Serwery FTP i FTPS: pliki z obu stron, przesyłanie z kolejką i edycja plików na serwerze.", en: "FTP and FTPS servers: both sides, a transfer queue, and files edited on the server." },

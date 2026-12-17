@@ -2,6 +2,8 @@
  * An imported configuration is put in place first thing at the start, before any part of the program reads its settings: the window that imported
  * it is opened anew, and what that window wrote while closing (its open files, its panels) must not win over the file.
  */
+// A start that never finished is guarded against first of all.
+import "../app/boot-guard";
 import { PENDING_KEY, settingsAfterImport } from "./config-transfer-model";
 
 try {
