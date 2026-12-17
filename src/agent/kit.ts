@@ -1,11 +1,18 @@
 /** The contact with the person's own files for agents and with the way a project keeps its agent files (`src-tauri/src/agent/kit*.rs`). */
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { openTextInTab } from "../documents/file-actions";
 import { loadTextFile } from "../filesystem/text-io";
-import type { KitKind, KitMode, KitReport, KitState } from "./kit-model";
+import type { KitKind, KitMode, KitPlan, KitReport, KitState } from "./kit-model";
 
 export const kitState = (folder: string | null): Promise<KitState> => invoke("agent_kit_state", { root: folder });
-export const setKitMode = (folder: string, mode: KitMode): Promise<KitReport> => invoke("agent_kit_mode", { root: folder, mode });
+/** Moves the agent files of a project to where the way keeps them; `onFile` is told each file before it moves. */
+export function setKitMode(folder: string, mode: KitMode, onFile: (done: number, total: number, file: string) => void = () => undefined): Promise<KitReport> {
+  const channel = new Channel<{ done: number; total: number; file: string }>();
+  channel.onmessage = step => onFile(step.done, step.total, step.file);
+  return invoke("agent_kit_mode", { root: folder, mode, onProgress: channel });
+}
+/** What `setKitMode` would move, without moving anything. */
+export const kitPlan = (folder: string, mode: KitMode): Promise<KitPlan> => invoke("agent_kit_plan", { root: folder, mode });
 /** For a folder the agent begins to work in: a project kept in the repository gets the person's files that are missing. */
 export const prepareKit = (folder: string): Promise<KitReport> => invoke("agent_kit_prepare", { root: folder });
 export const setKitDefaults = (newProjects: KitMode, extra: string[]): Promise<void> => invoke("agent_kit_defaults", { newProjects, extra });

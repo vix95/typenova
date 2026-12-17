@@ -7,7 +7,8 @@ import { langText } from "../i18n/language";
 import { el, iconButton, textButton } from "../ui/element";
 import { askForName } from "../ui/name-dialog";
 import { showActionToast, showToast } from "../ui/toast";
-import { addToKit, editKitFile, exportKit, importKit, kitState, newInKit, removeFromKit, setKitDefaults, setKitMode } from "./kit";
+import { addToKit, editKitFile, exportKit, importKit, kitState, newInKit, removeFromKit, setKitDefaults } from "./kit";
+import { changeWay, projectFilesPart } from "./kit-move-dialog";
 import { aboutItem, extraOf, KIT_KINDS, type KitItem, type KitKind, type KitMode, type KitReport, type KitState } from "./kit-model";
 
 const KIND_TEXT: Record<KitKind, { title: () => string; note: () => string; add: () => string; fresh: () => string; ask: () => string }> = {
@@ -51,11 +52,12 @@ function modeChoice(view: Window, value: KitMode, mode: KitMode, title: string, 
   input.value = value;
   input.checked = value === mode;
   words.append(el("b", "", title), el("small", "", about));
+  // Nothing moves until the person agreed: the files are named first, then moved with a bar. Without agreement the choice goes back.
   input.addEventListener("change", () => {
     if (!input.checked || !view.folder) return;
     for (const radio of view.body.querySelectorAll<HTMLInputElement>("input[name=codeKitMode]")) radio.disabled = true;
-    view.status.textContent = langText("Przenoszę pliki…", "Moving the files…");
-    void setKitMode(view.folder, value).then(report => { view.status.textContent = reportText(report); }, error => { view.status.textContent = String(error); }).finally(() => void view.draw().then(() => view.body.querySelector<HTMLInputElement>(`input[value=${value}]`)?.focus()));
+    void changeWay(view.folder, value).then(report => { view.status.textContent = report ? reportText(report) : ""; }, error => { view.status.textContent = String(error); })
+      .finally(() => void view.draw().then(() => view.body.querySelector<HTMLInputElement>("input[name=codeKitMode]:checked")?.focus()));
   });
   box.append(input, words);
   return box;
@@ -95,10 +97,11 @@ function projectPart(view: Window, state: KitState): HTMLElement[] {
     if (project.waiting) {
       const row = el("div", "code-kit-waiting"), folder = project.folder;
       row.append(el("span", "", langText(`W projekcie są pliki agenta spoza git (${project.waiting}), np. zapisane przez inne programy.`, `The project has agent files that git does not keep (${project.waiting}), such as those other programs wrote.`)),
-        textButton("plain-button", langText("Przenieś do TypeNova", "Move them into TypeNova"), () => { view.status.textContent = langText("Przenoszę pliki…", "Moving the files…"); void setKitMode(folder, "outside").then(report => { view.status.textContent = reportText(report); }, failed).finally(() => void view.draw()); }));
+        textButton("plain-button", langText("Przenieś do TypeNova…", "Move them into TypeNova…"), () => { void changeWay(folder, "outside").then(report => { if (report) view.status.textContent = reportText(report); }, failed).finally(() => void view.draw()); }));
       parts.push(row);
     }
   }
+  parts.push(projectFilesPart(project, file => { view.dialog.close(); void editKitFile(file.full).catch(failed); }));
   return parts;
 }
 

@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.196", date: "2026-12-17", pl: "Pliki agenta: lista plików projektu i przenoszenie dopiero po zgodzie, z paskiem.", en: "Agent files: the project's files are listed and move only after you agree, with a bar." },
   { version: "0.5.195", date: "2026-12-16", pl: "Notatniki Jupyter z uruchamianiem kodu, wynikami pod komórkami i środowiskami Pythona.", en: "Jupyter notebooks that run code, with outputs under the cells and Python environments." },
   { version: "0.5.194", date: "2026-12-16", pl: "Szybsza mapa powiązań z wnioskami, podgląd w każdej grupie edytora i ikony w kartach.", en: "A faster map of links with insights, a preview in each editor group and icons on tabs." },
   { version: "0.5.193", date: "2026-12-16", pl: "Kod: własne instrukcje i umiejętności w każdym projekcie, w repozytorium albo poza nim.", en: "Code: your own instructions and skills in every project, in the repository or outside it." },
