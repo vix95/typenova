@@ -66,7 +66,7 @@ async function writeJob({ tab, path, doc }: SaveJob, ask: boolean): Promise<Writ
   if (before && before !== text) void saveVersion(before, tab.path);
   await saveTextFile(path, text, format);
   noteFileSaved(path, text);
-  document.dispatchEvent(new CustomEvent("typenova:file-saved"));
+  document.dispatchEvent(new CustomEvent("typenova:file-saved", { detail: { path } }));
   return "saved";
 }
 

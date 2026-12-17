@@ -24,6 +24,9 @@ static OWNS_PROFILE: AtomicBool = AtomicBool::new(false);
 
 pub fn claim_profile() { OWNS_PROFILE.store(true, Ordering::SeqCst); }
 
+/// Whether this instance is the one that runs (not a second launch that hands its start over).
+pub fn owns_profile() -> bool { OWNS_PROFILE.load(Ordering::SeqCst) }
+
 fn profile_folder(app: &AppHandle) -> Option<PathBuf> { app.path().app_local_data_dir().ok().map(|dir| dir.join("EBWebView")) }
 
 /// Deletes the caches under `profile`; returns how many folders are still there (the WebView may still hold files while it shuts down).

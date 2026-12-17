@@ -39,7 +39,9 @@ pub struct SecretInfo {
 }
 
 fn check_name(name: &str) -> Result<(), String> {
-  if NAMES.contains(&name) { Ok(()) } else { Err("unknown secret".into()) }
+  // The password of a saved FTP server: a fixed prefix and an id of letters and digits only, so it still cannot point outside the folder.
+  let ftp = name.strip_prefix("ftp-password-").is_some_and(|id| !id.is_empty() && id.len() <= 32 && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit()));
+  if NAMES.contains(&name) || ftp { Ok(()) } else { Err("unknown secret".into()) }
 }
 
 fn secret_path(dir: &Path, name: &str) -> PathBuf { dir.join(format!("secret-{name}.bin")) }

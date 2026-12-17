@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.202] - 2026-12-17
+
+### Added
+
+- **Servers (FTP and FTPS)**: a page in the sidebar. The open folders of this computer on the left, the server on the right, transfers and a log below. Files and whole folders go across by dragging, by Send and Fetch, or by a double click; a queue runs two transfers at once with their progress, speed and time left, can be stopped, and a failed transfer goes on from where it stopped. Files already at the target bring one question (replace, finish, skip). Folders of the server are made, renamed and removed (with what they hold, after a question); paths can be typed; lists sort by name, size and time and are used with the keyboard (Enter, Backspace, F2, Delete, F5, Ctrl+A). A file of the server opens in the editor and every save sends it back. Saved servers keep their passwords sealed on this computer, never in the list. Encryption is required by default: a server without it is not given the password, and a certificate this computer does not trust is used only after the person agrees.
+
 ## [0.5.201] - 2026-12-17
 
 ### Added

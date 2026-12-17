@@ -1,6 +1,6 @@
 [package]
 name = "typenova"
-version = "0.5.201"
+version = "0.5.202"
 description = "A fast, private Markdown workspace for writing, thinking and building knowledge."
 authors = ["itvix.pl"]
 edition = "2021"
@@ -34,6 +34,7 @@ rusqlite = { version = "0.37", features = ["bundled"] }
 tauri-plugin-updater = "2.14.1"
 ort = "=2.0.0-rc.15"
 tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"] }
+suppaftp = { version = "13", features = ["native-tls"] }
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
 windows-core = "0.62"
