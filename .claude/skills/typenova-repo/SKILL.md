@@ -9,6 +9,8 @@ Before making a plan or editing files, read the complete root `AGENTS.md`. Follo
 
 For every UI/HTML/CSS, interaction, theme, or accessibility task, also read and strictly follow `.claude/skills/typenova-ui-css/SKILL.md`. Stateful buttons and segmented switches must have persistent selected/pressed visual feedback synchronized with ARIA state; `:hover` and transient `:active` alone are not enough.
 
+Every new feature gets its README picture (`npm run docs:shots`, scene in `e2e/readme-shots.e2e.mjs`; dark look, yellow marker, nothing private) and a line in the README (see AGENTS.md).
+
 The only accent is the colour chosen in the settings (the marker, as `--accent`/`--link`/`--ui-accent`/`--ui-focus-ring`); no part gets a blue or another accent of its own (see AGENTS.md and the UI skill).
 
 Apply particular care to the preview worker's message/revision protocol, Markdown preview virtualization, theme-aware CSS tokens, keyboard-accessible menus, and Tauri filesystem scope. Do not make broad rewrites or introduce new dependencies as incidental cleanup. Ask the user if a material product requirement remains ambiguous after source/documentation inspection.

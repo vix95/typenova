@@ -91,7 +91,7 @@ export function renderContext(container: HTMLElement, snapshot: ContextSnapshot,
     container.append(row(ICONS.replaceText, [
       el("span", "ai-context-title", langText("Zaznaczenie", "Selection")),
       el("span", "ai-context-path", selection.section
-        ? `${langText("sekcja", "section")} „${selection.section}”, ${linesText(selection)}`
+        ? `${langText(`sekcja „${selection.section}”`, `section “${selection.section}”`)}, ${linesText(selection)}`
         : `${langText("przed pierwszym nagłówkiem", "before the first heading")}, ${linesText(selection)}`),
     ], button("ai-icon-button", "arrowRight", langText("Przejdź do zaznaczenia", "Go to the selection"), () => { void goToSelection(snapshot); })));
   }

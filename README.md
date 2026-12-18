@@ -28,6 +28,12 @@ Everything runs locally. There's no account, no sync service and no telemetry. T
 
 **Images, notes and callouts inside a note.** Give an image a size in its description (`![icon|32](icon.png)`, or `\|` inside a table), embed a picture by its name (`![[picture.png|40]]`), show another note or one of its sections in place (`![[Note#Heading]]`), and turn a quote into a coloured box with `> [!tip] Title`.
 
+**Read it like a book.** The mode **Read** shows a note as the finished text alone, without the editor, as one page to scroll or as a book of two numbered pages turned with the arrows, the wheel or a click (with a turning leaf, if you want one). It stays quick on notes of several megabytes, and `Ctrl+F` searches the whole text and turns to the page of each match.
+
+![A note read as a book: two numbered pages side by side](docs/screenshots/typenova-read-book.png)
+
+![The search of the book: the match is marked on its page](docs/screenshots/typenova-read-search.png)
+
 **Diagrams and formulas without memorising the syntax.** The Mermaid editor offers templates, a flowchart builder for nodes and links, and a live preview you can zoom, pan and click to edit an element. The formula editor has a palette of structures, matrices, accents, Greek letters, operators and relations, ready-made formulas and matrix tools, and keeps the LaTeX code and the rendered result in step in both directions. Both put their result into the document with `Ctrl+Enter`.
 
 ![The Mermaid editor: code, flowchart builder and live preview](docs/screenshots/typenova-mermaid-editor.png)
@@ -41,6 +47,8 @@ Everything runs locally. There's no account, no sync service and no telemetry. T
 ![The list of all highlights next to the note they are in](docs/screenshots/typenova-highlights.png)
 
 **A coding agent in your project.** The **Code** page works with Claude through the API, with your own key: choose a folder or a repository, say what to do, and watch it read, change files and run commands. You see every change as a difference and every command before it happens, and decide how much it may do by itself. Keep as many sessions as you like, switch the model, its effort and the size of the context at any time, and let it use the instructions, skills and commands your project already has (`CLAUDE.md`, `.claude/`). Add tools with MCP servers, run your own hooks, and give a session its own copy of the repository, so that several can work at once.
+
+![The Code page: the agent read the note and asks before it changes it, showing the difference](docs/screenshots/typenova-code.png)
 
 **An AI assistant you control.** It's off until you set it up. Pick one provider in the assistant options: Claude, OpenAI, Gemini, a model running in Ollama on your computer, or any service that speaks the OpenAI protocol (LM Studio, OpenRouter, a company gateway). **Check the connection** lists the models the service offers and says plainly what's wrong if it doesn't work. API keys are encrypted on disk (AES-256-GCM, the same way on Windows and Linux), requests are made by the Rust side so the interface never holds a key, and once saved a key is shown only by its last characters.
 
@@ -81,7 +89,19 @@ The chat (`Ctrl+Shift+M`) works on the document you have open and on your select
 
 ![The Changes view: a description, the changed files and the earlier versions](docs/screenshots/typenova-changes.png)
 
-**A terminal inside the editor.** Press Ctrl+` for a panel under the editor with real shells — PowerShell, Command Prompt, Git Bash, WSL, bash and any other you add. Keep several terminals open at once, give each a name, and have them saved in the project (`typenova.config.json`): they come back when you open it, and a startup command from someone else's project runs only after you allow it. After a restart a terminal shows its last screen, opens in its last folder, offers the command that was interrupted, and keeps a searchable history of commands.
+**A terminal inside the editor.** Press Ctrl+` for a panel under the editor with real shells — PowerShell, Command Prompt, Git Bash, WSL, bash and any other you add. Keep several terminals open at once and give each a name; TypeNova remembers the terminals of each project (in its own data, never in the project folder), they come back when you open it, and a startup command taken over from an old project file runs only after you allow it. After a restart a terminal shows its last screen, opens in its last folder, offers the command that was interrupted, and keeps a searchable history of commands.
+
+**Servers over FTP and FTPS.** The **Servers** page shows the open folders of this computer on one side and a server on the other. Files and whole folders go across by dragging, by Send and Fetch or by a double click, in a queue with progress, speed and the time left; a failed transfer goes on from where it stopped. Make, rename and remove folders on the server, open a file of the server in the editor (every save sends it back), and keep your servers saved, with their passwords sealed on this computer. Encryption is required by default.
+
+![The Servers page: this computer on the left, the server on the right, and the transfers below](docs/screenshots/typenova-servers.png)
+
+**Share a folder in your network.** One click makes an open folder an FTP server for the other computers of your Wi-Fi or LAN, with a user and a password, reading only unless you allow writing, until you stop it.
+
+![Sharing a folder: the addresses other computers connect to](docs/screenshots/typenova-share-running.png)
+
+**Your settings and data where you want them.** Settings, tasks, mottos, sticky notes and saved servers live in TypeNova on this computer, or each in a file you choose, for example in a repository you share between computers. The whole configuration (look, language, settings, open files and folders) can be exported to one file and imported on another computer, without API keys and passwords.
+
+![Settings › Data and configuration: where each part is kept, and the export of the whole configuration](docs/screenshots/typenova-settings-data.png)
 
 **Links work, and follow the headings.** Every link names its file and its header, `[[06-Monitoring.md#Drift Detection]]` (type `[[` and pick the file, then the section; the preview shows just the section and names the file in a tooltip). Click it in the preview (or Ctrl+click it in the editor) to jump to that section. Rename a heading and the `[[links]]` that point at it are rewritten for you — in the open documents and in the other Markdown files of the project — with a toast that offers Undo. It can be turned off in Settings.
 Select a node and the section is rendered in a side panel next to a list of related sections. When you've found what you wanted, one click opens the editor at that exact heading.

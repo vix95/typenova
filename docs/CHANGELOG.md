@@ -2,6 +2,16 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.206] - 2026-12-18
+
+### Changed
+
+- **The README shows every part of the program**, the new ones too (reading as a book, servers, sharing a folder, the Code page, where settings and data are kept), all in the dark look. The pictures are taken in the running program (`npm run docs:shots`).
+
+### Fixed
+
+- **The chat in English**: the selected section is named in English quotation marks.
+
 ## [0.5.205] - 2026-12-17
 
 ### Changed
