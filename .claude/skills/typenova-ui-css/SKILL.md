@@ -31,6 +31,8 @@ Apply this skill to every task that changes or reviews HTML structure, UI behavi
 
 - MUST give every button of one row the same height, padding and corners: a main (`primary`) button is as large as the plain buttons beside it (`button.primary` in `controls.css` sizes it everywhere). Check rows of buttons in a screenshot.
 
+- MUST add or update the README picture of a new or changed view (`npm run docs:shots`, `e2e/readme-shots.e2e.mjs`): dark look, yellow marker, 1440 × 900, nothing private in it.
+
 ## 3. Theme and color rules
 
 - MUST use existing design tokens for component styling: prefer `--desk`, `--page`, `--ink`, `--soft`, `--line`, `--hover`, `--mark`, `--markink`, `--link`, `--chg`, `--code`, `--pop` (`src/styles/tokens.css`) and, in older rules, `--ui-bg`, `--ui-panel`, `--ui-panel2`, `--ui-input-bg`, `--ui-border`, `--ui-text`, `--ui-muted`, `--ui-accent`, `--ui-accent-contrast`, `--ui-hover`, `--ui-active`, `--ui-focus-ring`, and the established shadow tokens.

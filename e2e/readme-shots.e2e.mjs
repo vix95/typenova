@@ -1,0 +1,314 @@
+// The pictures of the README, taken in the running program on a copy of the demo vault (the dark look with the yellow marker, 1440 × 900). Run with README_SHOTS=1
+// (npm run docs:shots, after npm run e2e:build); without it this file does nothing. Every new feature gets its picture here.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { ROOT, appData, exeExists, startApp, workspace, writeFiles } from "./harness.mjs";
+import { startFtpServer } from "./ftp-server.mjs";
+import { startFakeClaude, text, progress, tool } from "./fake-claude.mjs";
+import { giveKey, idle, press, write } from "./code-steps.mjs";
+import { git } from "./helpers.mjs";
+
+const skip = (!process.env.README_SHOTS && "pictures of the README only on request (README_SHOTS=1)") || (!exeExists() && "the end-to-end build is missing");
+const OUT = path.join(ROOT, "docs", "screenshots");
+const TIMEOUT = { timeout: 300000 };
+/** The copies of the demo vault: a short folder without the name of the person who runs this (it shows in the pictures). */
+const VAULTS = path.join(path.parse(ROOT).root, "typenova-demo");
+test.after(() => fs.rmSync(VAULTS, { recursive: true, force: true }));
+
+/**
+ * A copy of the demo vault named as the original, so the tree shows "demo-vault", outside this repository (or its branch would show in the
+ * status bar), as a repository of its own with two versions, so that "Where I stopped" and the branch read as in a real project.
+ */
+function demoVault(label) {
+  const folder = path.join(VAULTS, label, "demo-vault");
+  fs.rmSync(path.dirname(folder), { recursive: true, force: true });
+  fs.cpSync(path.join(ROOT, "examples", "demo-vault"), folder, { recursive: true });
+  const commit = message => git(folder, "-c", "user.name=Demo", "-c", "user.email=demo@example.org", "commit", "-q", "-m", message);
+  git(folder, "init", "-q", "-b", "main");
+  git(folder, "add", "-A");
+  commit("First notes");
+  fs.appendFileSync(path.join(folder, "05-Deployment.md"), "\n## Rollback rule\n\nOne click back to the last good version, then a note in the log.\n");
+  git(folder, "add", "-A");
+  commit("Rollback rule");
+  return folder;
+}
+
+async function prepare(app) {
+  await app.ready();
+  await app.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await app.evaluate(`(() => { const s = document.getElementById('lookModeSelect'); s.value = 'dark'; s.dispatchEvent(new Event('change', { bubbles: true })); const m = document.getElementById('markerSelect'); m.value = 'yellow'; m.dispatchEvent(new Event('change', { bubbles: true })); localStorage.setItem('typenova.reading.turn', 'off'); const spell = document.getElementById('spellEnabledToggle'); if (spell?.checked) spell.click(); return true; })()`);
+  await app.sleep(400);
+}
+
+async function shot(app, name) {
+  await app.evaluate(`document.querySelectorAll('.typenova-tooltip.visible, #appToast').forEach(e => e.classList.remove('visible')); document.activeElement?.blur?.(); true`);
+  await app.sleep(500);
+  await app.screenshot(path.join(OUT, `typenova-${name}.png`));
+}
+
+const openFile = async (app, name) => {
+  await app.waitFor(`[...document.querySelectorAll('#projectFiles .tree-entry')].some(e => e.textContent.includes(${JSON.stringify(name)}))`, { what: name, timeout: 30000 });
+  await app.evaluate(`[...document.querySelectorAll('#projectFiles .tree-entry')].find(e => e.textContent.includes(${JSON.stringify(name)})).click()`);
+  await app.sleep(1200);
+};
+
+test("the book and the search of the mode Read", { skip, ...TIMEOUT }, async () => {
+  const app = await startApp({ projects: [demoVault("shots-read")] });
+  try {
+    await prepare(app);
+    await openFile(app, "03-Model-Training");
+    await app.evaluate(`document.getElementById('modeRead').click()`);
+    await app.waitFor(`!document.getElementById('readingView').hidden`, { what: "reading" });
+    await app.evaluate(`document.querySelector('.reading-layout[data-layout="book"]').click()`);
+    await app.waitFor(`/^1–2/.test(document.querySelector('.book-where')?.textContent ?? '')`, { what: "the book" });
+    await app.sleep(1500);
+    await shot(app, "read-book");
+    await app.key("f", "KeyF", 70, 2);
+    await app.type("learning rate");
+    await app.waitFor(`document.querySelector('mark.reading-hit.is-current')`, { what: "a match", timeout: 10000 });
+    await shot(app, "read-search");
+  } finally { await app.stop(); }
+});
+
+test("servers: a connection, transfers and a shared folder", { skip, ...TIMEOUT }, async () => {
+  const site = writeFiles(workspace("shots-ftp-root"), { "index.html": "<h1>Handbook</h1>\n", "notes/serving.md": "# Serving\n", "notes/monitoring.md": "# Monitoring\n", "assets/logo.svg": "<svg/>\n", "robots.txt": "User-agent: *\n" });
+  fs.writeFileSync(path.join(site, "archive.zip"), Buffer.alloc(4 * 1024 * 1024, 3));
+  const server = await startFtpServer({ root: site, user: "editor", password: "handbook-2026" });
+  const app = await startApp({ projects: [demoVault("shots-servers")] });
+  try {
+    await prepare(app);
+    await app.click("#sidebarServersTab");
+    await app.waitFor(`document.querySelector('.server-pane[data-side="local"] .server-row')`, { what: "the local side" });
+    await app.evaluate(`(() => { const boxes = document.querySelectorAll('.server-quick input'); boxes[0].value = 'ftp.example.org'; boxes[0].value = '127.0.0.1'; boxes[1].value = 'editor'; boxes[2].value = 'handbook-2026'; boxes[3].value = '${server.port}'; const select = document.querySelector('.server-quick select'); select.value = 'none'; select.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await app.evaluate(`document.querySelector('.server-connect').click()`);
+    await app.waitFor(`[...document.querySelectorAll('.server-pane[data-side="remote"] .server-row')].length >= 4`, { what: "the server", timeout: 30000 });
+    for (const name of ["05-Deployment.md", "06-Monitoring.md"]) await app.evaluate(`(() => { const row = document.querySelector('.server-pane[data-side="local"] .server-row[data-name="${name}"]'); row.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, ctrlKey: ${name !== "05-Deployment.md"} })); return true; })()`);
+    await app.evaluate(`document.querySelector('.server-send').click()`);
+    await app.evaluate(`(() => { const row = document.querySelector('.server-pane[data-side="remote"] .server-row[data-name="archive.zip"]'); row.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })); return true; })()`);
+    await app.evaluate(`document.querySelector('.server-fetch').click()`);
+    await app.waitFor(`document.querySelectorAll('.server-job[data-state="done"]').length >= 3`, { what: "the transfers", timeout: 60000 });
+    await shot(app, "servers");
+    await app.evaluate(`document.querySelector('.server-connect').click()`);
+    await app.evaluate(`document.querySelector('.server-host').click()`);
+    await app.waitFor(`document.querySelector('dialog.server-host-dialog[open] .server-host-start')`, { what: "the share window" });
+    await app.evaluate(`document.querySelector('.server-host-start').click()`);
+    await app.waitFor(`document.querySelector('.server-host-addresses code')`, { what: "the addresses", timeout: 20000 });
+    // The address of this computer in its network is not published: an example one stands in its place.
+    await app.evaluate(`document.querySelectorAll('.server-host-addresses code').forEach(code => { code.textContent = code.textContent.replace(/\\/\\/(?!127\\.)[\\d.]+:/, '//192.168.0.20:'); }); true`);
+    await shot(app, "share-running");
+    await app.evaluate(`document.querySelector('dialog.server-host-dialog[open] .primary').click()`);
+  } finally { await app.stop(); await server.stop(); }
+});
+
+test("the Code page: the agent asks before it changes a note", { skip, ...TIMEOUT }, async () => {
+  const folder = demoVault("shots-code");
+  const claude = await startFakeClaude((_body, number) => [
+    { blocks: [text("I'll read the chapter on training first."), tool("t1", "read_file", { path: "03-Model-Training.md" }), tool("t2", "search_text", { pattern: "early stopping" })] },
+    { blocks: [progress("There is no section on early stopping yet; I am adding one after Regularisation."), tool("t3", "edit_file", { path: "03-Model-Training.md", old_text: "### Cross-validation", new_text: "### Early stopping\n\nStop training when the validation loss has not improved for a few epochs, and keep the best checkpoint.\n\n### Cross-validation" })] },
+    { blocks: [text("Added **Early stopping** under *Regularisation* in `03-Model-Training.md:25`.")] },
+  ][number - 1] ?? { blocks: [text("Nothing more.")] });
+  process.env.TYPENOVA_E2E_CLAUDE_URL = claude.url;
+  const app = await startApp({ projects: [folder] });
+  try {
+    await prepare(app);
+    await giveKey(app);
+    await prepare(app);
+    await app.click("#sidebarCodeTab");
+    await app.waitFor(`document.querySelector('.code-folder small')?.textContent === 'main'`, { what: "the folder with its branch", timeout: 30000 });
+    await write(app, "Add a short section on early stopping to the training chapter");
+    await app.waitFor(`document.querySelector('.code-tool.is-waiting .code-diff')`, { what: "the question about the change", timeout: 30000 });
+    await shot(app, "code");
+    await press(app, "/^(Zezwól|Allow)$/");
+    await idle(app);
+    assert.match(fs.readFileSync(path.join(folder, "03-Model-Training.md"), "utf8"), /Early stopping/);
+  } finally { await app.stop(); await claude.close(); }
+});
+
+test("settings: data and configuration", { skip, ...TIMEOUT }, async () => {
+  const app = await startApp({ projects: [demoVault("shots-settings")] });
+  try {
+    await prepare(app);
+    await app.key(",", "Comma", 188, 2);
+    await app.waitFor(`document.getElementById('settingsDialog').open`, { what: "the settings" });
+    await app.evaluate(`document.querySelector('.settings-nav [data-section="data"]').click()`);
+    await app.waitFor(`document.querySelector('#dataPlaces [data-store="tasks"]')`, { what: "the data section" });
+    await shot(app, "settings-data");
+  } finally { await app.stop(); }
+});
+
+// ---- The pictures that were there before
+
+const palette = async (app, words) => {
+  await app.key("P", "KeyP", 80, 10);
+  await app.waitFor(`document.querySelector('#commandPalette input, .command-palette input, dialog[open] input[type=search], dialog[open] input')`, { what: "the palette" });
+  await app.type(words);
+  await app.sleep(300);
+  await app.key("Enter", "Enter", 13);
+  await app.sleep(800);
+};
+const day = offset => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+
+/** Tasks, sticky notes and a motto, written where the program keeps them, before it starts again. */
+function seedStart(vault) {
+  const folder = path.join(appData(), "workspace");
+  fs.mkdirSync(folder, { recursive: true });
+  const stage = (id, name, closes = false) => ({ id, name, closes });
+  const now = new Date().toISOString();
+  const task = (id, stageId, title, priority, due, tags = []) => ({ id, board: "work", stage: stageId, title, note: "", priority, due, tags, created: now, closed: null, archived: null });
+  fs.writeFileSync(path.join(folder, "tasks.json"), JSON.stringify({ version: 1, boards: [{ id: "work", name: "Work", stages: [stage("idea", "Idea"), stage("todo", "Todo"), stage("doing", "In progress"), stage("done", "Done", true)] }, { id: "home", name: "Home", stages: [stage("h1", "Todo"), stage("h2", "Done", true)] }], tasks: [
+    task("t1", "doing", "Write the chapter on drift detection", 1, day(-1), ["handbook"]), task("t2", "todo", "Check the evaluation numbers", 1, day(0), ["review"]),
+    task("t3", "todo", "Describe how to restore a backup", 2, null, ["ops"]), task("t4", "idea", "Compare two layouts of the report", 3, null), task("t5", "todo", "Invite people to the review", 2, day(6), ["review"]),
+    task("t6", "idea", "A glossary of the terms", 3, null, ["handbook"]),
+  ] }, null, 1));
+  fs.writeFileSync(path.join(folder, "sticky-notes.json"), JSON.stringify({ version: 1, notes: [
+    { id: "n1", text: "Ask Ola about the date of the tests before we confirm the release", colour: "coral", created: now },
+    { id: "n2", text: "Rollback rule: one click, then a note", colour: "mint", created: now }, { id: "n3", text: "Buy coffee", colour: "yellow", created: now },
+  ] }, null, 1));
+  const used = ["05-Deployment", "01-Data-Pipelines", "06-Monitoring", "03-Model-Training", "04-Evaluation"].map((name, index) => ({ path: path.join(vault, `${name}.md`), weight: 9 - index, last: Date.now() - index * 3600000 }));
+  fs.writeFileSync(path.join(folder, "usage.json"), JSON.stringify({ version: 1, notes: used }));
+  fs.writeFileSync(path.join(folder, "mottos.json"), JSON.stringify({ version: 1, mottos: ["Finish one thing before you start the next."] }));
+}
+
+test("the editor: the interface, the groups, the preview, diagrams and formulas", { skip, ...TIMEOUT }, async () => {
+  const app = await startApp({ projects: [demoVault("shots-editor")] });
+  try {
+    await prepare(app);
+    await openFile(app, "06-Monitoring");
+    await app.evaluate(`document.getElementById('modeWrite').click()`);
+    await app.sleep(800);
+    await shot(app, "interface");
+    await app.evaluate(`document.getElementById('modeSplit').click()`);
+    await openFile(app, "04-Evaluation");
+    await app.evaluate(`(() => { const pre = [...document.querySelectorAll('#preview .mermaid, #preview svg')][0]; pre?.scrollIntoView({ block: 'center' }); return true; })()`);
+    await app.sleep(1500);
+    await shot(app, "live-preview");
+    // The diagram and the formula editors open on what the caret is in.
+    await app.evaluate(`(() => { const lines = document.querySelector('.cm-content').innerText.split('\\n'); return true; })()`);
+    await palette(app, "Insert: a diagram");
+    await app.waitFor(`document.querySelector('dialog.mermaid-dialog[open]')`, { what: "the diagram editor" });
+    await app.sleep(1200);
+    await shot(app, "mermaid-editor");
+    await app.key("Escape", "Escape", 27);
+    await app.sleep(400);
+    await palette(app, "Insert: a formula");
+    await app.waitFor(`document.querySelector('dialog.formula-dialog[open]')`, { what: "the formula editor" });
+    await app.evaluate(`(() => { const box = document.querySelector('dialog.formula-dialog[open] textarea, dialog.formula-dialog[open] .cm-content'); if (box && 'value' in box) { box.value = '\\\\hat{y} = \\\\sigma\\\\left( \\\\sum_{i=1}^{n} w_i x_i + b \\\\right)'; box.dispatchEvent(new Event('input', { bubbles: true })); } return true; })()`);
+    await app.sleep(1000);
+    await shot(app, "math-editor");
+    await app.key("Escape", "Escape", 27);
+    // Two groups side by side.
+    await openFile(app, "03-Model-Training");
+    await app.key("\\", "Backslash", 220, 2);
+    await app.sleep(800);
+    await openFile(app, "05-Deployment");
+    await app.sleep(800);
+    await shot(app, "editor-groups");
+  } finally { await app.stop(); }
+});
+
+test("bookmarks and highlights", { skip, ...TIMEOUT }, async () => {
+  const app = await startApp({ projects: [demoVault("shots-marks")] });
+  try {
+    await prepare(app);
+    await openFile(app, "03-Model-Training");
+    await app.evaluate(`document.getElementById('modeSplit').click()`);
+    const mark = async (line, highlight) => {
+      await app.evaluate(`(() => { const lines = [...document.querySelectorAll('.cm-line')]; const target = lines.find(l => l.textContent.includes(${JSON.stringify(line)})); const range = document.createRange(); range.selectNodeContents(target); const s = getSelection(); s.removeAllRanges(); s.addRange(range); document.querySelector('.cm-content').focus(); return true; })()`);
+      await app.sleep(200);
+      if (highlight) await app.key("H", "KeyH", 72, 10); else await app.key("F2", "F2", 113, 2);
+      await app.sleep(500);
+    };
+    await mark("## Optimisation", false);
+    await mark("## Hyperparameter search", false);
+    await mark("Learning-rate schedules", true);
+    await mark("Cross-validation", true);
+    await app.evaluate(`document.getElementById('sidebarDocumentTab').click()`);
+    await app.sleep(1000);
+    await shot(app, "bookmarks");
+    await palette(app, "Highlights: show the highlights panel");
+    await app.sleep(1000);
+    await shot(app, "highlights");
+  } finally { await app.stop(); }
+});
+
+test("the start page, the tasks and the search by meaning", { skip, ...TIMEOUT }, async () => {
+  const folder = demoVault("shots-start");
+  let app = await startApp({ projects: [folder] });
+  try { await prepare(app); for (const name of ["05-Deployment", "01-Data-Pipelines", "06-Monitoring", "03-Model-Training", "04-Evaluation"]) await openFile(app, name); } finally { await app.stop(); }
+  seedStart(folder);
+  app = await startApp({ reset: false });
+  try {
+    await prepare(app);
+    await app.evaluate(`document.getElementById('startPage').hidden && document.getElementById('sidebarStartTab').click()`);
+    await app.waitFor(`!document.getElementById('startPage').hidden`, { what: "the start page" });
+    await app.sleep(1500);
+    await shot(app, "start");
+    await app.click("#sidebarTasksTab");
+    await app.waitFor(`document.querySelector('#tasksPage [data-task]')`, { what: "the board" });
+    await shot(app, "tasks");
+    await app.click("#sidebarTasksTab");
+    await app.key("F", "KeyF", 70, 10);
+    await app.sleep(600);
+    await app.type("why did the model get worse after release");
+    // The model reads the notes in the background; typing again shows the results once all are known.
+    for (let round = 0; round < 15 && !await app.evaluate(`/A click shows the passage/.test(document.body.innerText)`); round++) {
+      await app.sleep(8000);
+      await app.type(" ");
+      await app.key("Backspace", "Backspace", 8);
+      await app.sleep(1500);
+    }
+    await app.sleep(1500);
+    await shot(app, "note-search");
+  } finally { await app.stop(); }
+});
+
+test("the Changes view, the map of links and the assistant", { skip, ...TIMEOUT }, async () => {
+  const folder = demoVault("shots-map");
+  fs.appendFileSync(path.join(folder, "05-Deployment.md"), "\nKeep the last three versions ready to go back to.\n");
+  fs.appendFileSync(path.join(folder, "06-Monitoring.md"), "\nAlert when the drift score stays high for an hour.\n");
+  const app = await startApp({ projects: [folder] });
+  try {
+    await prepare(app);
+    await openFile(app, "05-Deployment");
+    await app.evaluate(`document.getElementById('sidebarChangesTab').click()`);
+    await app.sleep(2500);
+    await shot(app, "changes");
+    await app.evaluate(`document.getElementById('sidebarFilesTab').click()`);
+    await app.click("#sidebarMapTab");
+    await app.waitFor(`!document.getElementById('brainView').hidden`, { what: "the map" });
+    await app.sleep(3000);
+    await app.evaluate(`document.getElementById('brainFilesButton').click()`);
+    await app.sleep(1500);
+    await shot(app, "graph-filters");
+    await app.evaluate(`document.getElementById('brainCloseFiltersButton')?.click(); document.getElementById('brainTreeModeButton').click()`);
+    await app.sleep(2000);
+    // A section chosen in the tree: it is shown beside, with the sections related to it.
+    await app.evaluate(`(() => { const all = [...document.querySelectorAll('#brainWorkspaceContent *')].filter(e => e.children.length === 0 && e.textContent.trim() === 'Ingestion'); const card = all[0]?.closest('[data-key], [role=treeitem], button, .tree-node, div'); (card ?? all[0])?.dispatchEvent(new MouseEvent('click', { bubbles: true })); (card ?? all[0])?.click?.(); return !!card; })()`);
+    await app.sleep(2000);
+    await shot(app, "graph-tree");
+    await app.evaluate(`document.getElementById('brainExit').click()`);
+    // The assistant: on, its options, and the chat beside a document.
+    await app.key(",", "Comma", 188, 2);
+    await app.evaluate(`document.querySelector('.settings-nav [data-section="ai"]').click(); const t = document.getElementById('aiEnabledToggle'); if (!t.checked) t.click(); true`);
+    await app.sleep(500);
+    await app.evaluate(`document.getElementById('settingsDialog').close(); true`);
+    await app.evaluate(`document.getElementById('aiOpenOptions')?.click(); true`);
+    await app.sleep(1500);
+    await shot(app, "ai-options");
+    await app.key("Escape", "Escape", 27);
+    // The chat with a key (it is not sent anywhere here): what goes with a message is listed, the document and the selected section.
+    await app.evaluate(`window.__TAURI_INTERNALS__.invoke('secret_store', { name: 'anthropic-api-key', value: 'sk-ant-demo-0000000000' }).then(() => { setTimeout(() => location.reload(), 50); return true; })`);
+    await app.sleep(2500);
+    await app.ready();
+    await openFile(app, "06-Monitoring");
+    await app.evaluate(`(() => { const lines = [...document.querySelectorAll('.cm-line')]; const first = lines.find(l => l.textContent.startsWith('## Drift Detection')); const last = lines.find(l => l.textContent.startsWith('Drift means')); const range = document.createRange(); range.setStartBefore(first); range.setEndAfter(last); const s = getSelection(); s.removeAllRanges(); s.addRange(range); document.querySelector('.cm-content').focus(); return true; })()`);
+    await app.sleep(400);
+    await app.key("M", "KeyM", 77, 10);
+    await app.sleep(800);
+    await app.evaluate(`(() => { const input = document.getElementById('aiInput'); if (input) { input.value = 'How do I tell covariate drift from concept drift?'; input.dispatchEvent(new Event('input', { bubbles: true })); } return true; })()`);
+    await app.sleep(1500);
+    await shot(app, "ai-chat");
+  } finally { await app.stop(); }
+});

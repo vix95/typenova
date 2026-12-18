@@ -1,7 +1,7 @@
 {
   "name": "typenova",
   "private": true,
-  "version": "0.5.205",
+  "version": "0.5.206",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -19,6 +19,7 @@
     "benchmark:graph:small": "tsc src/graph/section-model.ts --target ES2022 --module ES2022 --outDir .benchmark-build --skipLibCheck && node benchmarks/graph-indexing.mjs 100 1000",
     "typecheck": "tsc --noEmit",
     "e2e:build": "node e2e/build.mjs",
+    "docs:shots": "node e2e/readme-shots-run.mjs",
     "e2e": "node --test --test-concurrency=1 \"e2e/*.e2e.mjs\""
   },
   "dependencies": {
