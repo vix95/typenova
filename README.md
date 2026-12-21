@@ -26,6 +26,10 @@ Everything runs locally. There's no account, no sync service and no telemetry. T
 
 ![Live preview with a Mermaid diagram and a rendered formula](docs/screenshots/typenova-live-preview.png)
 
+**Wrapped code blocks.** With Settings › Writing › Wrap code blocks on, a long line of a code block goes on in the next line instead of scrolling sideways, in the preview, the writing mode and the reading.
+
+![A code block whose long command wraps in the preview](docs/screenshots/typenova-wrap-code.png)
+
 **Images, notes and callouts inside a note.** Give an image a size in its description (`![icon|32](icon.png)`, or `\|` inside a table), embed a picture by its name (`![[picture.png|40]]`), show another note or one of its sections in place (`![[Note#Heading]]`), and turn a quote into a coloured box with `> [!tip] Title`.
 
 **Read it like a book.** The mode **Read** shows a note as the finished text alone, without the editor, as one page to scroll or as a book of two numbered pages turned with the arrows, the wheel or a click (with a turning leaf, if you want one). It stays quick on notes of several megabytes, and `Ctrl+F` searches the whole text and turns to the page of each match.

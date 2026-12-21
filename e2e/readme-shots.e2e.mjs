@@ -153,6 +153,19 @@ test("settings: the incognito mode", { skip, ...TIMEOUT }, async () => {
   } finally { await app.stop(); }
 });
 
+test("code blocks with their long lines wrapped", { skip, ...TIMEOUT }, async () => {
+  const vault = demoVault("shots-wrap");
+  fs.writeFileSync(path.join(vault, "09-Commands.md"), "# Commands\n\nThe whole pipeline in one call, with every option written out:\n\n```bash\npython -m pipeline.run --input data/raw/events.parquet --output data/clean/events.parquet --schema schemas/events.json --drop-duplicates --fill-missing median --log-level info --report reports/clean.html\n```\n\nThe report opens in the browser when the run ends.\n");
+  const app = await startApp({ projects: [vault], viewMode: "split" });
+  try {
+    await prepare(app);
+    await app.evaluate(`localStorage.setItem('typenova.wrapCode', 'true'); document.body.classList.add('wrap-code'); true`);
+    await openFile(app, "09-Commands");
+    await app.waitFor(`document.querySelector('.markdown-body pre.has-code-copy')`, { what: "the code block" });
+    await shot(app, "wrap-code");
+  } finally { await app.stop(); }
+});
+
 // ---- The pictures that were there before
 
 const palette = async (app, words) => {
