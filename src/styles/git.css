@@ -154,3 +154,8 @@ dialog.git-clone-dialog { width: min(560px, calc(100vw - 32px)); }
 /* In the narrow line of commits of the review layout the message has the room; the author and the hash are in the details under it. */
 .git-review-side .git-row { grid-template-columns: auto minmax(0, 1fr) auto; }
 .git-review-side .git-row :is(.git-author, .git-hash) { display: none; }
+/* A change that is not drawn: a binary or a too large file (src/git-ui/git-change-view.ts). */
+.git-change-notice { display: grid; justify-items: start; gap: 8px; margin: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); font-family: var(--tn-font-ui); white-space: normal; }
+.git-change-notice-title { color: var(--ink); font-weight: 600; }
+.git-change-more { padding: 8px 12px; }
+.git-change-notice .git-hint { padding: 0; }

@@ -4,6 +4,7 @@ import { langText } from "../i18n/language";
 import { showToast } from "../ui/toast";
 import { gitCommitDetail, gitFileDiff, type GitCommitDetail, type GitFileChange } from "./git-api";
 import { diffLines, shortHash } from "./git-graph";
+import { changeNotice, drawLines, MAX_SHOWN_LINES } from "./git-change-view";
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text = ""): HTMLElementTagNameMap[K] => {
   const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node;
@@ -59,7 +60,7 @@ export function createDetailPanel(host: { repo(): string; openCommit(hash: strin
     if (detail.committer && detail.committer !== detail.author) head.append(el("div", "git-hint", `${langText("Zatwierdził", "Committed by")}: ${detail.committer}`));
   };
 
-  const showDiff = async (hash: string, file: GitFileChange, row: HTMLElement) => {
+  const showDiff = async (hash: string, file: GitFileChange, row: HTMLElement, force = false) => {
     files.querySelectorAll(".git-file.selected").forEach(node => node.classList.remove("selected"));
     row.classList.add("selected");
     const mine = ++token;
@@ -68,9 +69,11 @@ export function createDetailPanel(host: { repo(): string; openCommit(hash: strin
       const text = await gitFileDiff(host.repo(), hash, file.path, file.oldPath);
       if (mine !== token) return;
       if (!text.trim()) { diff.replaceChildren(el("div", "git-hint", langText("Brak zmian w treści (np. sama zmiana nazwy lub uprawnień).", "No content changes (for example only a rename or a mode change)."))); return; }
-      const fragment = document.createDocumentFragment();
-      for (const line of diffLines(text)) fragment.append(el("div", `git-diff-line ${line.kind}`, line.text || " "));
-      diff.replaceChildren(fragment); diff.scrollTop = 0;
+      // A binary file has no lines to show, and a long change is drawn only when asked for (and then at most MAX_DRAWN lines).
+      if (/^Binary files .* differ$/m.test(text) && !/^@@ /m.test(text)) { diff.replaceChildren(changeNotice("binary", null)); return; }
+      const lines = diffLines(text);
+      if (lines.length > MAX_SHOWN_LINES && !force) { diff.replaceChildren(changeNotice("large", null, () => void showDiff(hash, file, row, true))); return; }
+      drawLines(diff, lines, line => el("div", `git-diff-line ${line.kind}`, line.text || " "));
     } catch (error) { if (mine === token) diff.replaceChildren(el("div", "git-hint", String(error))); }
   };
 

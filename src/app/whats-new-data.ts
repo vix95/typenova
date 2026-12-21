@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.209", date: "2026-12-21", pl: "Okno Git nie zatrzymuje się na plikach binarnych i bardzo dużych.", en: "The Git window no longer stops on binary or huge files." },
   { version: "0.5.208", date: "2026-12-21", pl: "Tryb incognito ukrywa wybrane projekty i pliki.", en: "The incognito mode hides the chosen projects and files." },
   { version: "0.5.207", date: "2026-12-21", pl: "Okno Git do przeglądu zmian, z commitem zaznaczonych plików.", en: "A Git window for reviewing changes, with a commit of the ticked files." },
   { version: "0.5.206", date: "2026-12-18", pl: "Nowe obrazki w opisie programu i drobna poprawka czatu.", en: "New pictures in the description of the program and a small fix of the chat." },
