@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.210] - 2026-12-21
+
+### Added
+
+- **Wrap code blocks** (Settings › Writing): a long line of a code block goes on in the next line instead of scrolling sideways, in the preview, the writing mode and the reading. Off by default.
+
 ## [0.5.209] - 2026-12-21
 
 ### Fixed

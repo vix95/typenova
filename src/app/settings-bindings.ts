@@ -53,6 +53,10 @@ export function initSettingsBindings(): void {
   $("treeFollowToggle").addEventListener("change", (e: Event) => { setFollowActiveDocument((e.target as HTMLInputElement).checked); if (followActiveDocument()) void revealActiveDocument(); });
   $<HTMLInputElement>("wrapToggle").checked = localStorage.getItem("typenova.wrap") === "true";
   $("wrapToggle").addEventListener("change", (e: Event) => setWrapping((e.target as HTMLInputElement).checked));
+  // Wrapped code blocks: one class on the body, read by the styles of the preview, the writing mode and the reading.
+  const wrapCode = (on: boolean): void => { document.body.classList.toggle("wrap-code", on); $<HTMLInputElement>("wrapCodeToggle").checked = on; };
+  wrapCode(localStorage.getItem("typenova.wrapCode") === "true");
+  $("wrapCodeToggle").addEventListener("change", (e: Event) => { const on = (e.target as HTMLInputElement).checked; try { localStorage.setItem("typenova.wrapCode", String(on)); } catch { /* not remembered */ } wrapCode(on); });
   lineNumbersToggle.checked = lineNumbersEnabled;
   lineNumbersToggle.addEventListener("change", (e: Event) => setLineNumbers((e.target as HTMLInputElement).checked));
   minimapToggle.checked = marginShown();

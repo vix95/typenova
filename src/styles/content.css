@@ -399,3 +399,6 @@ dialog.media-viewer.is-maximized { border: 0; }
 .diagram-stage g.node.is-selected :is(rect,circle,polygon,path,ellipse) { stroke: var(--ui-accent); stroke-width: 3px; }
 .diagram-stage path.flowchart-link.is-selected { stroke: var(--ui-accent); stroke-width: 3px; }
 }
+/* Settings › Writing › Wrap code blocks: long lines go on in the next line, in the preview, the writing mode and the reading. */
+body.wrap-code :is(.markdown-body pre, .markdown-body pre code, .cm-writer-code-widget pre code) { white-space: pre-wrap; overflow-wrap: anywhere; }
+body.wrap-code :is(#preview, .cm-writer-code-widget, .brain-preview-body, .markdown-body) pre.has-code-copy > code { width: auto; }
