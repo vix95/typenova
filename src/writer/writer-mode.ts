@@ -1,14 +1,11 @@
 /** The "Write" mode in the editors: every Markdown document gets (or loses) the extension that renders its text in place. The document is the same text either way, so nothing is converted and the editor's own history, search and saving keep working. */
-import { openUrl } from "@tauri-apps/plugin-opener";
+import { followDocumentLink } from "../app/document-links";
 import { onViewModeChanged, toggleWriting, writesIn } from "../app/view-mode";
 import { documentState, type DocumentTab } from "../documents/document-state";
-import { showFileTab } from "../documents/file-navigation";
 import { tabIdInView } from "../documents/groups-state";
 import { allEditorViews, view } from "../editor/editor-view";
-import { langText } from "../i18n/language";
 import { schedulePreview, syncPreviewForActiveDocument } from "../preview/preview-scheduler";
 import { previewState } from "../preview/preview-state";
-import { showToast } from "../ui/toast";
 import { setLinkOpener, setWriterToggleHandler, writerCompartment, writerExtensions } from "./writer-extension";
 
 /** The change of the editor's state that puts a document in the mode it is to be shown in. */
@@ -32,19 +29,8 @@ function applyEverywhere(): void {
   });
 }
 
-/** A Ctrl+click on a link: a web address opens in the browser, a path opens the note (relative to the document), an anchor is not followed here. */
-async function followLink(target: Parameters<Parameters<typeof setLinkOpener>[0]>[0]): Promise<void> {
-  if (target.kind === "external") { await openUrl(target.url).catch(() => showToast(langText("Nie można otworzyć linku.", "The link could not be opened."))); return; }
-  if (target.kind !== "file") return;
-  const absolute = /^(?:[A-Za-z]:[\\/]|\/|\\\\)/.test(target.path);
-  const base = documentState.currentPath?.replace(/[\\/][^\\/]*$/, "");
-  if (!absolute && !base) { showToast(langText("Zapisz dokument, żeby otwierać linki do plików.", "Save the document to open links to files.")); return; }
-  const result = await showFileTab(absolute ? target.path : `${base}/${target.path.replace(/^\.\//, "")}`);
-  if (result !== "shown") showToast(langText("Nie można otworzyć tego pliku.", "That file could not be opened."));
-}
-
 export function initWriterMode(): void {
-  setLinkOpener(target => { void followLink(target); });
+  setLinkOpener(target => { void followDocumentLink(target, documentState.currentPath); });
   setWriterToggleHandler(toggleWriting);
   onViewModeChanged(applyEverywhere);
   applyEverywhere();

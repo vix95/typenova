@@ -43,6 +43,17 @@ test("links are told apart: web, file, anchor", async () => {
 
 import { inlineMath, mathBlock, shownLinkName } from "../.test-build/writer/writer-model.js";
 
+test("an anchor finds the line of its heading, not one inside a code block", async () => {
+  const { anchorSlug, headingLineOf } = await model();
+  assert.equal(anchorSlug("The End!"), "the-end");
+  assert.equal(anchorSlug("Zażółć gęślą"), "zażółć-gęślą");
+  const text = "# Readme\n\n```md\n## The end\n```\n\nText\n\n## The end ##\n";
+  assert.equal(headingLineOf(text, "the-end"), 9);
+  assert.equal(headingLineOf(text, "#readme"), 1);
+  assert.equal(headingLineOf(text, "missing"), 0);
+  assert.equal(headingLineOf(text, ""), 0);
+});
+
 test("a display formula paragraph gives its TeX, anything else gives null", () => {
   assert.equal(mathBlock("$$\n\\frac13\n$$"), "\\frac13");
   assert.equal(mathBlock("$$ x^2 $$"), "x^2");
