@@ -98,3 +98,21 @@ test("a binary or a huge file is not drawn, and the window does not stop", { ski
     await app.waitFor(`document.querySelectorAll('${DIALOG} .git-review-middle .git-diff-line').length > 3000`, { what: "the long change of the commit" });
   } finally { await app.stop(); }
 });
+
+test("a right click never opens the browser menu, and the program's own menus still open", { skip }, async () => {
+  const { work: repo } = makeRepo("git-nomenu", { "notes.md": "# Notes\n" });
+  const app = await startApp({ projects: [repo] });
+  try {
+    await app.ready();
+    await app.evaluate(`document.getElementById('sidebarGitHistory').click()`);
+    await app.waitFor(`document.querySelector('${DIALOG} .git-commits .git-row')`, { what: "the Git window", timeout: 30000 });
+    // dispatchEvent answers false when the default (the browser menu) was stopped.
+    const rightClick = selector => app.evaluate(`(() => { const t = document.querySelector(${JSON.stringify(selector)}); const r = t.getBoundingClientRect(); return t.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 5, clientY: r.top + 5 })); })()`);
+    for (const target of [`${DIALOG} .git-branch`, `${DIALOG} .git-section`, `${DIALOG}`, "#projectFiles", "body"]) {
+      assert.equal(await app.evaluate(`!!document.querySelector(${JSON.stringify(target)})`), true, `${target} is there`);
+      assert.equal(await rightClick(target), false, `no browser menu on ${target}`);
+    }
+    assert.equal(await rightClick(`${DIALOG} .git-commits .git-row`), false);
+    await app.waitFor(`!!document.querySelector('.git-menu:not([hidden]) [role="menuitem"]')`, { what: "the own menu of a commit" });
+  } finally { await app.stop({ force: true }); }
+});

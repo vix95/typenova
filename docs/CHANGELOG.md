@@ -2,6 +2,13 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.211] - 2026-12-21
+
+### Fixed
+
+- A right click never opens the browser menu anywhere in the window, also in the Git window; only the program's own menus open.
+- The text of a tick box keeps its distance from the box (cloning a repository, the archive of tasks, the dictionary options).
+
 ## [0.5.210] - 2026-12-21
 
 ### Added

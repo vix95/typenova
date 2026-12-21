@@ -101,21 +101,7 @@ export function initBrowserShortcutGuard(): void {
 }
 
 export function initNativeContextMenuGuard(): void {
-  // Disable the WebView's native browser context menu everywhere except the CodeMirror editor.
-  // CodeMirror owns the one intentional context menu in TypeNova (formatting/editing actions).
-  document.addEventListener("contextmenu", (event: MouseEvent) => {
-    const target = event.target;
-    const isEditorSurface = target instanceof Element && target.closest(".cm-editor") !== null;
-    const isProjectTree = target instanceof Element && (target.closest("#projectFiles .tree-entry") !== null || target.closest("#projectFiles") !== null);
-    const isPreviewSurface = target instanceof Element && target.closest("#preview") !== null;
-    const isEditorTabStrip = target instanceof Element && target.closest(".editor-tab-list") !== null;
-    const isOutline = target instanceof Element && target.closest("#outline") !== null;
-    const isMediaViewer = target instanceof Element && target.closest("#mediaViewer") !== null;
-    const isTerminal = target instanceof Element && target.closest("#terminalPanel") !== null;
-    const isGitWindow = target instanceof Element && target.closest(".git-dialog") !== null;
-    const isServers = target instanceof Element && target.closest("#serversPage") !== null;
-    if (isEditorSurface || isProjectTree || isPreviewSurface || isEditorTabStrip || isOutline || isMediaViewer || isTerminal || isGitWindow || isServers) return;
-    event.preventDefault();
-    event.stopPropagation();
-  }, true);
+  // The WebView's own browser menu never opens. The program's own menus are opened by handlers on their elements,
+  // which run before this one (it listens last, on the window, after the event has bubbled), so they are not touched.
+  window.addEventListener("contextmenu", (event: MouseEvent) => { event.preventDefault(); });
 }
