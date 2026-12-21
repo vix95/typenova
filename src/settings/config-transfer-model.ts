@@ -59,7 +59,7 @@ export const SETTINGS_FORMAT = "typenova-settings";
 export const SETTINGS_FILE_KEY = "typenova.settingsFile";
 
 /** What belongs to this computer and its run, not to the person's choices: open files and folders, panels and windows, terminals, the last places and addresses. Never in a shared settings file. */
-const THIS_COMPUTER = /^typenova\.(openSession|projectRoots?$|groups\.|project\.|recentFiles|dataFile\.|settingsFile|pendingImport|recoveryHandled|brain\.(selected|positions|globeRotation|preview|treeZoom)|terminal\.(open|height|maximized|layout|loose|trust|sideShare)|servers\.quick|whatsNewSeenVersion|imagePaste\.|git\.cloneParent|collapsedByDocument|bookmarks|highlights\.v1|agent\.(last|side)|ai\.(project|open|width)|notebook\.python|tasks\.board|sidebarTab|detach\.|widths|emptyWorkspace|data\.(tab|previewTab)|searchReplaceOpen)/;
+const THIS_COMPUTER = /^typenova\.(incognito\.|openSession|projectRoots?$|groups\.|project\.|recentFiles|dataFile\.|settingsFile|pendingImport|recoveryHandled|brain\.(selected|positions|globeRotation|preview|treeZoom)|terminal\.(open|height|maximized|layout|loose|trust|sideShare)|servers\.quick|whatsNewSeenVersion|imagePaste\.|git\.cloneParent|collapsedByDocument|bookmarks|highlights\.v1|agent\.(last|side)|ai\.(project|open|width)|notebook\.python|tasks\.board|sidebarTab|detach\.|widths|emptyWorkspace|data\.(tab|previewTab)|searchReplaceOpen)/;
 
 /** A setting that goes into the shared settings file. */
 export const settingShared = (key: string): boolean => settingKept(key) && !THIS_COMPUTER.test(key);

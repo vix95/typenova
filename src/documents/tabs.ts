@@ -1,4 +1,5 @@
 /** Editor tabs: rendering, switching, creating, closing and the tab context menu. */
+import { hiddenNow, INCOGNITO_EVENT } from "../privacy/incognito";
 import { isDetachedWindow, type DetachedDocument } from "../app/detached-window";
 import { deduplicateSessionPaths, sameSessionPath, serializeOpenSession } from "./session";
 import { rememberViewPosition, restoreViewPosition, viewPositionsForSession } from "./view-position";
@@ -126,7 +127,7 @@ export function renderTabs() {
     const fragment = document.createDocumentFragment();
     for (const id of group.tabIds) {
       const tab = documentState.tabs.find(item => item.id === id);
-      if (tab && !tab.placeholder) fragment.append(createTabElement(tab, id === group.activeTabId));
+      if (tab && !tab.placeholder && !hiddenNow(tab.path)) fragment.append(createTabElement(tab, id === group.activeTabId));
     }
     list.replaceChildren(fragment);
   }
@@ -391,7 +392,22 @@ export async function closeTab(id: string) {
   removeTabs(new Set([id]));
 }
 
+/** The incognito mode was turned on or its list changed: a group whose document is hidden shows another of its documents (or none). */
+function hideIncognitoTabs(): void {
+  const before = groupsState.focusId;
+  for (const group of groupsState.groups) {
+    const active = documentState.tabs.find(tab => tab.id === group.activeTabId);
+    if (!active || !hiddenNow(active.path)) continue;
+    const other = group.tabIds.map(id => documentState.tabs.find(tab => tab.id === id)).find(tab => tab && !tab.placeholder && !hiddenNow(tab.path));
+    focusGroup(group.id);
+    if (other) switchToTab(other.id); else showNoDocument();
+  }
+  if (before && groupsState.groups.some(group => group.id === before)) focusGroup(before);
+  renderTabs();
+}
+
 export function initTabs(): void {
+  document.addEventListener(INCOGNITO_EVENT, hideIncognitoTabs);
   editorTabList.addEventListener("scroll", updateEditorTabScrollButtons, { passive: true });
   window.addEventListener("resize", updateEditorTabScrollButtons);
   $("editorTabsScrollLeft").addEventListener("click", () => {

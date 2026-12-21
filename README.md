@@ -109,6 +109,10 @@ The chat (`Ctrl+Shift+M`) works on the document you have open and on your select
 
 ![Settings › Data and configuration: where each part is kept, and the export of the whole configuration](docs/screenshots/typenova-settings-data.png)
 
+**The incognito mode.** Choose projects and files in Settings › Privacy; while the mode is on (one click in the title bar), they are not shown anywhere: the file tree, the tabs, the recent files, the start page, the search and the map. Nothing is closed, and everything is back when the mode is off.
+
+![Settings › Privacy: the incognito mode and the hidden projects and files](docs/screenshots/typenova-incognito.png)
+
 **Links work, and follow the headings.** Every link names its file and its header, `[[06-Monitoring.md#Drift Detection]]` (type `[[` and pick the file, then the section; the preview shows just the section and names the file in a tooltip). Click it in the preview (or Ctrl+click it in the editor) to jump to that section. Rename a heading and the `[[links]]` that point at it are rewritten for you — in the open documents and in the other Markdown files of the project — with a toast that offers Undo. It can be turned off in Settings.
 Select a node and the section is rendered in a side panel next to a list of related sections. When you've found what you wanted, one click opens the editor at that exact heading.
 

@@ -1,4 +1,5 @@
 /** Opening a project folder and rendering the project tree. */
+import { shown } from "../privacy/incognito";
 import { FILE_ICONS, iconKind } from "../ui/file-kinds";
 import { writeFileName } from "../ui/quiet-name";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -339,7 +340,8 @@ export function updateProjectTree(folders?: readonly string[]): Promise<void> {
 async function renderProjectTreeNow(): Promise<void> {
   const root = $("projectFiles") as HTMLElement;
   root.replaceChildren();
-  const roots = documentState.projectRoots;
+  // The incognito mode leaves out the projects it hides (they stay open, only not shown).
+  const roots = shown(documentState.projectRoots);
   $("projectTree").hidden = !roots.length;
   $("fileEmptyState").hidden = !!roots.length;
   $("recentFiles").hidden = !!roots.length;

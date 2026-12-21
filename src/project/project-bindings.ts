@@ -1,4 +1,6 @@
 /** Project open/add/close bindings and restoration of the folders open last time. */
+import { INCOGNITO_EVENT } from "../privacy/incognito";
+import { renderRecentFiles } from "../documents/file-actions";
 import { $ } from "../app/dom";
 import { langText } from "../i18n/language";
 import { appConfirm } from "../ui/dialogs";
@@ -21,6 +23,7 @@ async function confirmCloseProject(): Promise<void> {
 const rememberedRoots = rememberedProjectRoots();
 
 export function initProjectBindings(): void {
+  document.addEventListener(INCOGNITO_EVENT, () => { void renderProjectTree(); renderRecentFiles(); });
   $("openProject").addEventListener("click", () => void openProject());
   $("openProjectPrompt").addEventListener("click", () => void openProject());
   for (const id of ["addProjectFolder", "addFolderFromMenu"]) $(id).addEventListener("click", () => void addProjectFolder());

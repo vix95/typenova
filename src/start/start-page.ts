@@ -1,4 +1,5 @@
 /** The start page: the notes used most, the search in all of them, what to take up now, where the work stopped, and the sticky notes. It also shows by itself when no document is open. */
+import { INCOGNITO_EVENT, shown } from "../privacy/incognito";
 import { installServersPage } from "../servers/servers-page";
 import { exists } from "@tauri-apps/plugin-fs";
 import { displayPath } from "../ai/project-reader";
@@ -138,7 +139,7 @@ async function refresh(): Promise<void> {
   await Promise.all([usageReady, tasksReady, mottosReady, stickyReady]);
   if (!loaded.own) { loaded.own = true; draw(); }
   // Some more than are shown: a note that is gone leaves its place to the next one.
-  const candidates = mostUsedNotes(NOTES * 2), there = await Promise.all(candidates.map(note => exists(note.path).catch(() => true)));
+  const candidates = shown(mostUsedNotes(NOTES * 4), note => note.path).slice(0, NOTES * 2), there = await Promise.all(candidates.map(note => exists(note.path).catch(() => true)));
   candidates.forEach((note, index) => { if (!there[index]) forgetUse(note.path); });
   if (mine !== asked) return;
   notes = candidates.filter((_, index) => there[index]).slice(0, NOTES);
@@ -188,6 +189,7 @@ export function initStartPage(): void {
   installTasksPage();
   installServersPage();
   build();
+  document.addEventListener(INCOGNITO_EVENT, () => void refresh());
   registerPage("start", { element: "startPage", button: "sidebarStartTab", shown: () => { nextMotto(); void refresh(); field.focus({ preventScroll: true }); } });
   onTasksChanged(draw);
   onStickyChanged(draw);
