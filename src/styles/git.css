@@ -19,11 +19,40 @@
 
 /* ---- The window with the whole history (src/git-ui/git-history.ts) ---- */
 /* The lanes of the graph and the names of the branches on them; the only place with many colours, because here a colour tells one branch from another. */
-dialog.git-dialog { width: min(1400px, calc(100vw - 48px)); height: min(880px, calc(100dvh - 48px)); --git-lane-0: #4f8cff; --git-lane-1: #c98a1b; --git-lane-2: #2f9a6b; --git-lane-3: #c06be0; --git-lane-4: #e5534b; --git-lane-5: #2a9bb0; --git-lane-6: #8a9c2c; --git-lane-7: #e0709a; }
+dialog.git-dialog { width: calc(100vw - 32px); height: calc(100dvh - 32px); max-width: none; max-height: none; --git-lane-0: #4f8cff; --git-lane-1: #c98a1b; --git-lane-2: #2f9a6b; --git-lane-3: #c06be0; --git-lane-4: #e5534b; --git-lane-5: #2a9bb0; --git-lane-6: #8a9c2c; --git-lane-7: #e0709a; }
 dialog.git-dialog[open] { display: flex; }
 dialog.git-dialog > .git-content { flex: 1 1 auto; gap: 14px; width: auto; min-width: 0; min-height: 0; padding: 20px 24px; }
 .git-toolbar, .git-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .git-toolbar .git-status-line { margin-left: 8px; }
+.git-toolbar .git-close { flex: none; width: 32px; height: 32px; border-radius: 7px; }
+.git-toolbar .git-close:hover { background: var(--hover); }
+.git-layouts { margin: 0; }
+.git-columns[hidden], .git-review[hidden] { display: none; }
+/* The review layout: the changed files and the change of the chosen one in the middle; on the right the line of commits over the message. */
+.git-review { display: grid; flex: 1 1 auto; grid-template-columns: minmax(0, 1fr) minmax(380px, 30%); min-height: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--page); overflow: hidden; }
+.git-review-middle { display: grid; grid-template-columns: minmax(240px, 22%) minmax(0, 1fr); min-width: 0; min-height: 0; }
+.git-review-middle > .git-files { max-height: none; border-top: 0; border-right: 1px solid var(--line); overflow: hidden; }
+.git-review-middle > .git-files .git-file-list { flex: 1 1 auto; padding: 0 8px 10px; overflow: auto; }
+.git-review-middle > .git-diff { min-height: 0; border-top: 0; padding: 10px 0; }
+.git-review-middle .git-file { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 8px; width: 100%; min-height: 28px; padding: 0 8px; border-radius: 6px; text-align: left; }
+.git-review-middle .git-file:hover { background: var(--hover); }
+.git-review-middle .git-file.selected { background: var(--here); color: var(--hereink); font-weight: 500; }
+.git-review-middle .git-file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.git-review-middle .git-work-file { grid-template-columns: 18px minmax(0, 1fr); }
+.git-review-middle .git-file-open { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.git-review-side { display: grid; grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); min-width: 0; min-height: 0; border-left: 1px solid var(--line); }
+.git-review-line { display: flex; flex-direction: column; min-height: 0; }
+.git-review-line > .git-commits { flex: 1 1 auto; }
+.git-review-about { min-height: 0; padding: 4px 0; overflow: auto; border-top: 1px solid var(--line); }
+.git-work-entry { display: flex; flex: none; align-items: center; gap: 8px; margin: 8px 10px 4px; min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: none; color: var(--ink); text-align: left; }
+.git-work-entry:hover { background: var(--hover); }
+.git-work-entry[aria-pressed="true"] { background: var(--here); color: var(--hereink); border-color: transparent; font-weight: 500; }
+.git-work-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--chg); }
+.git-commit-form { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.git-commit-form textarea { width: 100%; min-height: 96px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); font: inherit; resize: vertical; }
+.git-commit-form textarea:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: 1px; }
+.git-commit-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.git-commit-buttons [hidden] { display: none; }
 .git-toolbar .tn-select { flex: 0 0 220px; }
 .git-tools .git-ops { margin-right: auto; }
 .git-status-line { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
@@ -122,3 +151,6 @@ dialog.git-clone-dialog { width: min(560px, calc(100vw - 32px)); }
 .git-menu-icon { display: inline-flex; width: 16px; flex: 0 0 16px; }
 .git-menu-icon .ui-icon { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .git-branch-icon .ui-icon { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+/* In the narrow line of commits of the review layout the message has the room; the author and the hash are in the details under it. */
+.git-review-side .git-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+.git-review-side .git-row :is(.git-author, .git-hash) { display: none; }

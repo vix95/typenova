@@ -17,6 +17,8 @@ const STATUS_ICONS: Record<string, string> = { A: ICONS.fileAdded, M: ICONS.file
 
 export interface DetailPanel {
   element: HTMLElement;
+  /** Its parts, which the review layout places apart: the message and details, the changed files, and the change of the chosen file. */
+  parts: { head: HTMLElement; files: HTMLElement; diff: HTMLElement };
   show(hash: string): Promise<void>;
   clear(): void;
 }
@@ -98,6 +100,7 @@ export function createDetailPanel(host: { repo(): string; openCommit(hash: strin
   empty();
   return {
     element,
+    parts: { head, files, diff },
     clear() { token++; current = ""; empty(); },
     async show(hash) {
       if (hash === current) return;

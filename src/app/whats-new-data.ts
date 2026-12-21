@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.207", date: "2026-12-21", pl: "Okno Git do przeglądu zmian, z commitem zaznaczonych plików.", en: "A Git window for reviewing changes, with a commit of the ticked files." },
   { version: "0.5.206", date: "2026-12-18", pl: "Nowe obrazki w opisie programu i drobna poprawka czatu.", en: "New pictures in the description of the program and a small fix of the chat." },
   { version: "0.5.205", date: "2026-12-17", pl: "Podgląd i książka otwierają nawet ogromne notatki w ułamku sekundy.", en: "The page and the book open even huge notes in a fraction of a second." },
   { version: "0.5.204", date: "2026-12-17", pl: "Udostępnianie folderu w sieci Wi-Fi i LAN jako serwer FTP.", en: "Share a folder in the Wi-Fi and LAN network as an FTP server." },

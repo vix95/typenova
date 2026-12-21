@@ -312,3 +312,23 @@ test("the Changes view, the map of links and the assistant", { skip, ...TIMEOUT 
     await shot(app, "ai-chat");
   } finally { await app.stop(); }
 });
+
+test("the Git window: the changes of a commit, and a commit of the work", { skip, ...TIMEOUT }, async () => {
+  const folder = demoVault("shots-git");
+  fs.appendFileSync(path.join(folder, "06-Monitoring.md"), "\nAlert when the drift score stays high for an hour.\n");
+  fs.writeFileSync(path.join(folder, "09-Glossary.md"), "# Glossary\n\n**Drift**: the data seen in production differs from the data seen in training.\n");
+  const app = await startApp({ projects: [folder] });
+  try {
+    await prepare(app);
+    await app.evaluate(`localStorage.setItem('typenova.git.layout', 'review'); document.getElementById('sidebarGitHistory').click()`);
+    await app.waitFor(`document.querySelector('dialog.git-dialog[open] .git-commits .git-row')`, { what: "the Git window", timeout: 30000 });
+    await app.evaluate(`document.querySelector('dialog.git-dialog[open] .git-commits .git-row').click()`);
+    await app.waitFor(`document.querySelector('dialog.git-dialog[open] .git-review-middle .git-diff-line.add')`, { what: "the change of the commit" });
+    await shot(app, "git-review");
+    await app.evaluate(`document.querySelector('dialog.git-dialog[open] .git-work-entry').click()`);
+    await app.waitFor(`document.querySelectorAll('dialog.git-dialog[open] .git-work-file').length >= 2`, { what: "the work" });
+    await app.evaluate(`(() => { const box = document.querySelector('dialog.git-dialog[open] .git-commit-form textarea'); box.value = 'Alerting rule and a glossary'; return true; })()`);
+    await app.sleep(800);
+    await shot(app, "git-commit");
+  } finally { await app.stop(); }
+});
