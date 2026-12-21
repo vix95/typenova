@@ -1,0 +1,61 @@
+// The Git window, nearly as large as the screen, with Close at its top right and two layouts: in "Review" the changed files of a commit and their
+// change are in the middle, the commits and the chosen one's message on the right; the work not yet committed is reviewed and committed there.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { exeExists, startApp } from "./harness.mjs";
+import { git, makeRepo } from "./helpers.mjs";
+
+const skip = !exeExists() && "the end-to-end build is missing (npm run e2e:build)";
+const shots = process.env.E2E_SHOTS;
+const DIALOG = "dialog.git-dialog[open]";
+
+test("the Git window reviews the changes of commits and commits the ticked work", { skip }, async () => {
+  const { work: repo } = makeRepo("git-review", { "notes.md": "# Notes\n\nOne\nTwo\nThree\n", "plan.md": "# Plan\n" });
+  fs.writeFileSync(path.join(repo, "notes.md"), "# Notes\n\nOne\nTwo, changed\nThree\nFour\n");
+  git(repo, "add", "-A");
+  git(repo, "-c", "user.name=T", "-c", "user.email=t@example.org", "commit", "-q", "-m", "Change the notes");
+  // Work not yet committed: one file to commit and one to leave.
+  fs.appendFileSync(path.join(repo, "notes.md"), "Five\n");
+  fs.writeFileSync(path.join(repo, "draft.md"), "# Draft\n");
+  const app = await startApp({ projects: [repo] });
+  try {
+    await app.ready();
+    await app.evaluate(`localStorage.removeItem('typenova.git.layout'); document.getElementById('sidebarGitHistory').click()`);
+    await app.waitFor(`document.querySelector('${DIALOG} .git-commits .git-row')`, { what: "the Git window", timeout: 30000 });
+    // Nearly the whole screen, and Close at the top right.
+    const box = await app.evaluate(`(() => { const d = document.querySelector('${DIALOG}').getBoundingClientRect(), c = document.querySelector('${DIALOG} .git-close').getBoundingClientRect(); return { width: d.width / innerWidth, height: d.height / innerHeight, closeRight: d.right - c.right, closeTop: c.top - d.top }; })()`);
+    assert.ok(box.width > 0.95 && box.height > 0.93, `the window is large (${JSON.stringify(box)})`);
+    assert.ok(box.closeRight < 40 && box.closeTop < 40, "Close is at the top right");
+    assert.match(await app.evaluate(`document.querySelector('${DIALOG} .git-close').getAttribute('aria-label')`), /Close|Zamknij/);
+
+    // The review layout: the middle holds the files and the change, the right the commits and the message.
+    await app.evaluate(`document.querySelector('${DIALOG} .git-layouts [data-layout="review"]').click()`);
+    await app.evaluate(`document.querySelector('${DIALOG} .git-commits .git-row').click()`);
+    await app.waitFor(`document.querySelector('${DIALOG} .git-review-middle .git-file') && document.querySelector('${DIALOG} .git-review-middle .git-diff-line.add')`, { what: "the change of the commit in the middle" });
+    assert.equal(await app.evaluate(`!!document.querySelector('${DIALOG} .git-review-side .git-commits') && /Change the notes/.test(document.querySelector('${DIALOG} .git-review-about').innerText)`), true, "the commits and the message on the right");
+    assert.match(await app.evaluate(`document.querySelector('${DIALOG} .git-review-middle .git-diff').innerText`), /Two, changed/);
+    if (shots) await app.screenshot(path.join(shots, "git-review.png"));
+
+    // The work: reviewed with its change, one file left out, committed with a message.
+    await app.evaluate(`document.querySelector('${DIALOG} .git-work-entry').click()`);
+    await app.waitFor(`document.querySelectorAll('${DIALOG} .git-work-file').length === 2 && /Five/.test(document.querySelector('${DIALOG} .git-review-middle .git-diff')?.innerText ?? '')`, { what: "the work to commit" });
+    assert.match(await app.evaluate(`document.querySelector('${DIALOG} .git-work-entry').textContent`), /2/);
+    await app.evaluate(`document.querySelector('${DIALOG} .git-work-file[data-path="draft.md"] input').click()`);
+    await app.evaluate(`(() => { const box = document.querySelector('${DIALOG} .git-commit-form textarea'); box.value = 'Add the fifth line'; box.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+    if (shots) await app.screenshot(path.join(shots, "git-commit.png"));
+    await app.evaluate(`document.querySelector('${DIALOG} .git-commit-button').click()`);
+    await app.waitFor(`document.querySelectorAll('${DIALOG} .git-work-file').length === 1`, { what: "the work after the commit", timeout: 20000 });
+    assert.equal(git(repo, "log", "-1", "--format=%s").trim(), "Add the fifth line");
+    assert.deepEqual(git(repo, "show", "--name-only", "--format=", "HEAD").trim().split("\n"), ["notes.md"], "only the ticked file");
+    assert.match(git(repo, "status", "--porcelain"), /\?\? draft\.md/, "the left one stays as it was");
+    // The new commit is on the line of commits.
+    await app.waitFor(`/Add the fifth line/.test(document.querySelector('${DIALOG} .git-commits').innerText)`, { what: "the new commit in the list" });
+
+    // The layout is remembered.
+    await app.evaluate(`document.querySelector('${DIALOG} .git-close').click()`);
+    await app.evaluate(`document.getElementById('sidebarGitHistory').click()`);
+    await app.waitFor(`document.querySelector('${DIALOG}.is-review')`, { what: "the review layout again" });
+  } finally { await app.stop(); }
+});

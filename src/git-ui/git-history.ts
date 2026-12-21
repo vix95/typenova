@@ -1,4 +1,8 @@
-/** Git history dialog: branches and tags on the left, the commit list with its graph in the middle, the chosen commit on the right (read only). */
+/**
+ * Git history dialog in two layouts. "Branches": branches and tags on the left, the commit list with its graph in the middle, the chosen commit on
+ * the right. "Review": the changed files and their changes in the middle, the line of commits on the right with the chosen commit under it, and
+ * the work not yet committed reviewed and committed there too (`git-review.ts`). The window fills nearly the whole screen.
+ */
 import { documentState } from "../documents/document-state";
 import { basename } from "../filesystem/path-utils";
 import { normalizedFsPath, parentPath } from "../filesystem/project-tree-operations";
@@ -15,6 +19,8 @@ import { changesText, installBranchStatus } from "./branch-status";
 import { createGitOps } from "./git-ops-ui";
 import { cloneRepository, createRepository, installGitRepoActions, pullChanges } from "./git-repo-actions";
 import { createOperationBanner, createOpsToolbar } from "./git-toolbar";
+import { createLayouts } from "./git-review";
+import { iconButton } from "../ui/element";
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text = ""): HTMLElementTagNameMap[K] => {
   const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node;
@@ -88,11 +94,13 @@ export async function openGitHistory(commit?: string, wanted?: string): Promise<
   const refresh = el("button", "git-small-btn", langText("Odśwież", "Refresh")); refresh.type = "button";
   const toolbar = el("div", "git-toolbar");
   toolbar.append(title, repoSelect, status);
-  const tools = el("div", "git-tools"); tools.append(toolbar2.element, ...repositoryButtons(dialog, null), refresh);
   const columns = el("div", "git-columns"); columns.append(branches.element, list.element, detail.element);
-  const close = el("button", "", langText("Zamknij", "Close")); close.type = "button";
-  const actions = el("div", "dialog-actions"); actions.append(close);
-  const content = el("div", "dialog-content git-content"); content.append(toolbar, tools, banner.element, columns, actions);
+  const close = iconButton("close", langText("Zamknij (Esc)", "Close (Esc)"), () => dialog.close(), "icon-button git-close");
+  toolbar.append(el("span", "page-bar-gap"), close);
+  // The review layout: the same commit list and commit details, placed apart, and the work to commit.
+  const layouts = createLayouts({ dialog, columns, branches: branches.element, list: list.element, detail, repo: () => repo, reload: () => load() });
+  const tools = el("div", "git-tools"); tools.append(layouts.layoutSwitch, toolbar2.element, layouts.commitButton, ...repositoryButtons(dialog, null), refresh);
+  const content = el("div", "dialog-content git-content"); content.append(toolbar, tools, banner.element, columns, layouts.review);
   dialog.append(content); document.body.append(dialog);
   dialog.querySelectorAll("select").forEach(themeSelect);
 
@@ -106,6 +114,7 @@ export async function openGitHistory(commit?: string, wanted?: string): Promise<
       overview = await reading;
       stashes = await stashing;
       status.textContent = describeHead(overview);
+      layouts.counted(overview.dirty);
       branches.render(overview, rev, stashes);
       toolbar2.update(overview);
       banner.update(overview.operation);
@@ -114,7 +123,6 @@ export async function openGitHistory(commit?: string, wanted?: string): Promise<
   };
   repoSelect.addEventListener("change", () => { repo = repoSelect.value; rev = ""; void load(); });
   refresh.addEventListener("click", () => void load());
-  close.addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => { releaseCustomSelects(dialog); dialog.remove(); });
   dialog.showModal(); list.element.focus();
   await load();

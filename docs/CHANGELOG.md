@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.207] - 2026-12-21
+
+### Added
+
+- **The Git window for reviewing**: it fills nearly the whole screen, its Close button is at the top right, and it has two layouts. **Review** shows the changed files of the chosen commit and the change of each in the middle, and the line of commits with the chosen one's message and details on the right. "Changes to commit" at the top of the line shows the work not yet committed the same way, with a tick for each file and a form to commit the ticked ones (and push them). The layout is remembered.
+
 ## [0.5.206] - 2026-12-18
 
 ### Changed

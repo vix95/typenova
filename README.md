@@ -89,6 +89,12 @@ The chat (`Ctrl+Shift+M`) works on the document you have open and on your select
 
 ![The Changes view: a description, the changed files and the earlier versions](docs/screenshots/typenova-changes.png)
 
+**A Git window for reviewing.** The whole history fills nearly the screen and has two layouts: branches, commits and the chosen one side by side, or **Review**, with the changed files of a commit and their changes in the middle and the line of commits with the chosen one's message on the right. "Changes to commit" shows the work not yet committed the same way; tick the files, describe them, and commit (and push) from there.
+
+![The Git window in the Review layout: the changes of a commit in the middle, the commits on the right](docs/screenshots/typenova-git-review.png)
+
+![Reviewing the work and committing the ticked files](docs/screenshots/typenova-git-commit.png)
+
 **A terminal inside the editor.** Press Ctrl+` for a panel under the editor with real shells — PowerShell, Command Prompt, Git Bash, WSL, bash and any other you add. Keep several terminals open at once and give each a name; TypeNova remembers the terminals of each project (in its own data, never in the project folder), they come back when you open it, and a startup command taken over from an old project file runs only after you allow it. After a restart a terminal shows its last screen, opens in its last folder, offers the command that was interrupted, and keeps a searchable history of commands.
 
 **Servers over FTP and FTPS.** The **Servers** page shows the open folders of this computer on one side and a server on the other. Files and whole folders go across by dragging, by Send and Fetch or by a double click, in a queue with progress, speed and the time left; a failed transfer goes on from where it stopped. Make, rename and remove folders on the server, open a file of the server in the editor (every save sends it back), and keep your servers saved, with their passwords sealed on this computer. Encryption is required by default.
