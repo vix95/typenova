@@ -3,7 +3,6 @@
  * right and the message of the chosen one under it. "Changes to commit" at the top of the line shows the work not yet committed the same way,
  * with a tick for each file and a form that commits the ticked ones (and sends them, when the repository has somewhere to send to).
  */
-import { readTextFile } from "@tauri-apps/plugin-fs";
 import { documentState } from "../documents/document-state";
 import { saveDocument } from "../documents/save-document";
 import { langText } from "../i18n/language";
@@ -12,8 +11,9 @@ import { textButton } from "../ui/element";
 import type { DetailPanel } from "./git-detail";
 import { showToast } from "../ui/toast";
 import { appAlert } from "../ui/dialogs";
-import { gitCommitStaged, gitHeadText, gitPush, gitStage, gitUnstage, gitWorkState, type GitFileState, type GitWorkState } from "./git-api";
+import { gitCommitStaged, gitPush, gitWorkChange, gitStage, gitUnstage, gitWorkState, type GitFileState, type GitWorkState } from "./git-api";
 import { changeLines } from "./git-review-model";
+import { changeNotice, drawLines } from "./git-change-view";
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text = ""): HTMLElementTagNameMap[K] => {
   const node = document.createElement(tag); if (className) node.className = className; if (text) node.textContent = text; return node;
@@ -97,7 +97,7 @@ export function createWorkReview(repo: () => string, committed: () => Promise<vo
     send.hidden = !(work?.upstream || work?.remote);
   };
 
-  const showDiff = async (file: GitFileState): Promise<void> => {
+  const showDiff = async (file: GitFileState, force = false): Promise<void> => {
     chosen = file.path;
     files.querySelectorAll(".git-file.selected").forEach(row => row.classList.remove("selected"));
     files.querySelector(`.git-file[data-path="${CSS.escape(file.path)}"]`)?.classList.add("selected");
@@ -105,19 +105,19 @@ export function createWorkReview(repo: () => string, committed: () => Promise<vo
     diff.hidden = false;
     diff.replaceChildren(el("div", "git-hint", langText("Wczytywanie zmian…", "Loading changes…")));
     try {
-      const head = await gitHeadText(repo(), file.oldPath ?? file.path);
+      // The host checks the sizes and looks for a binary file first: such a file never comes here whole.
+      const change = await gitWorkChange(repo(), file.path, file.oldPath, force);
+      if (mine !== token) return;
+      if (change.kind !== "text") {
+        diff.replaceChildren(changeNotice(change.kind, { before: change.beforeSize, after: change.afterSize }, change.kind === "large" ? () => void showDiff(file, true) : undefined));
+        return;
+      }
       // The lines of a text: the newline that ends the last one is not a line of its own.
       const linesOf = (text: string): string[] => (text ? text.replace(/\r?\n$/, "").split(/\r?\n/) : []);
-      const before = head.kind === "tracked" ? linesOf(head.text) : [];
-      const after = file.worktree === "D" || file.index === "D" ? [] : linesOf(await readTextFile(`${repo().replace(/[\\/]+$/, "")}/${file.path}`).catch(() => ""));
-      if (mine !== token) return;
-      const fragment = document.createDocumentFragment();
-      for (const line of changeLines(before, after)) {
+      drawLines(diff, changeLines(linesOf(change.before), linesOf(change.after)), line => {
         const text = line.kind === "hunk" ? (line.folded ? langText(`⋯ ${line.folded} wierszy bez zmian`, `⋯ ${line.folded} unchanged lines`) : langText("Za dużo zmian, aby je porównać wiersz po wierszu.", "Too many changes to compare line by line.")) : `${line.kind === "add" ? "+ " : line.kind === "del" ? "− " : "  "}${line.text}`;
-        fragment.append(el("div", `git-diff-line ${line.kind}`, text || " "));
-      }
-      diff.replaceChildren(fragment);
-      diff.scrollTop = 0;
+        return el("div", `git-diff-line ${line.kind}`, text || " ");
+      });
     } catch (error) { if (mine === token) diff.replaceChildren(el("div", "git-hint", String(error))); }
   };
 
@@ -220,6 +220,10 @@ export function createLayouts(host: { dialog: HTMLElement; columns: HTMLElement;
       return button;
     }));
   };
+  // A commit chosen while the work is shown: the middle and the right show that commit again.
+  host.list.addEventListener("click", event => {
+    if (layout === "review" && showingWork && (event.target as HTMLElement).closest(".git-row")) { showingWork = false; place(); }
+  }, true);
   function counted(count: number): void {
     workButton.replaceChildren(el("span", "git-work-dot"), el("span", "", langText(`Zmiany do zatwierdzenia · ${count}`, `Changes to commit · ${count}`)));
     workButton.dataset.tooltip = langText("Przejrzyj bieżące zmiany i zatwierdź je", "Review the current changes and commit them");

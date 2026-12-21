@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.209] - 2026-12-21
+
+### Fixed
+
+- **The Git window no longer stops on a binary or a huge file**: the change of such a file is not read into the window. A binary file shows its sizes before and after; a change larger than 1 MB (or than 3000 lines in a commit) shows a notice with "Show anyway", and then at most 5000 lines are drawn. A commit chosen while "Changes to commit" is shown is shown again.
+
 ## [0.5.208] - 2026-12-21
 
 ### Added

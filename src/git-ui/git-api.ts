@@ -55,4 +55,7 @@ export const gitCommitStaged = (repo: string, message: string) => invoke<{ commi
 export const gitPush = (repo: string) => invoke<GitPushResult>("git_push", { repo });
 /** `local` switches to a branch, `new` creates one from the current commit, `track` creates a local branch that tracks a remote one (`origin/feature`). Resolves with the branch now in use. */
 export const gitSwitch = (repo: string, target: string, mode: "local" | "new" | "track") => invoke<string>("git_switch", { repo, target, mode });
+/** The change of a file not yet committed: both texts, or only the sizes of a binary or too large file (`force` shows a large one). */
+export interface GitWorkChange { kind: "text" | "binary" | "large" | "tooLarge"; before: string; after: string; beforeSize: number; afterSize: number }
+export const gitWorkChange = (repo: string, path: string, oldPath: string | null | undefined, force = false) => invoke<GitWorkChange>("git_work_change", { repo, path, oldPath: oldPath ?? null, force });
 export const gitHeadText = (repo: string, path: string) => invoke<GitHeadText>("git_head_text", { repo, path });

@@ -59,3 +59,42 @@ test("the Git window reviews the changes of commits and commits the ticked work"
     await app.waitFor(`document.querySelector('${DIALOG}.is-review')`, { what: "the review layout again" });
   } finally { await app.stop(); }
 });
+
+test("a binary or a huge file is not drawn, and the window does not stop", { skip }, async () => {
+  const lines = count => Array.from({ length: count }, (_, i) => `line ${i}`).join("\n") + "\n";
+  const { work: repo } = makeRepo("git-review-large", { "a-picture.bin": "x", "b-log.txt": lines(10), "c-long.txt": lines(10), "d-note.md": "# Note\n" });
+  fs.writeFileSync(path.join(repo, "a-picture.bin"), Buffer.alloc(40_000_000, 0));
+  fs.writeFileSync(path.join(repo, "c-long.txt"), lines(9000));
+  git(repo, "add", "c-long.txt");
+  git(repo, "-c", "user.name=T", "-c", "user.email=t@example.org", "commit", "-q", "-m", "A long change");
+  fs.writeFileSync(path.join(repo, "b-log.txt"), lines(120_000));
+  fs.appendFileSync(path.join(repo, "d-note.md"), "More\n");
+  const app = await startApp({ projects: [repo] });
+  const notice = `document.querySelector('${DIALOG} .git-review-middle .git-change-notice')?.innerText ?? ''`;
+  try {
+    await app.ready();
+    await app.evaluate(`localStorage.setItem('typenova.git.layout', 'review'); document.getElementById('sidebarGitHistory').click()`);
+    await app.waitFor(`document.querySelector('${DIALOG} .git-work-entry')`, { what: "the Git window", timeout: 30000 });
+    // The first file of the work is the binary one: its sizes, no lines, and the page answers at once.
+    await app.evaluate(`document.querySelector('${DIALOG} .git-work-entry').click()`);
+    await app.waitFor(`/binar/i.test(${notice})`, { what: "the binary notice", timeout: 20000 });
+    assert.match(await app.evaluate(notice), /38[,.]1 MB/);
+    if (shots) await app.screenshot(path.join(shots, "git-binary.png"));
+    const started = Date.now();
+    await app.evaluate(`1`);
+    assert.ok(Date.now() - started < 1000, "the window answers");
+    // A large text: a notice, and the change when asked for, drawn up to a limit.
+    await app.evaluate(`document.querySelector('${DIALOG} .git-work-file[data-path="b-log.txt"] .git-file-open').click()`);
+    await app.waitFor(`/too large|zbyt duża/i.test(${notice})`, { what: "the large notice" });
+    await app.evaluate(`document.querySelector('${DIALOG} .git-change-force').click()`);
+    await app.waitFor(`document.querySelector('${DIALOG} .git-review-middle .git-change-more')`, { what: "the change drawn up to the limit", timeout: 30000 });
+    assert.ok(await app.evaluate(`document.querySelectorAll('${DIALOG} .git-review-middle .git-diff-line').length`) <= 5000);
+    if (shots) await app.screenshot(path.join(shots, "git-large.png"));
+    // A long change of a commit is drawn only when asked for.
+    await app.evaluate(`document.querySelector('${DIALOG} .git-commits .git-row').click()`);
+    await app.waitFor(`document.querySelector('${DIALOG} .git-review-middle .git-file')`, { what: "the commit" });
+    await app.waitFor(`/too large|zbyt duża/i.test(${notice})`, { what: "the large notice of the commit" });
+    await app.evaluate(`document.querySelector('${DIALOG} .git-change-force').click()`);
+    await app.waitFor(`document.querySelectorAll('${DIALOG} .git-review-middle .git-diff-line').length > 3000`, { what: "the long change of the commit" });
+  } finally { await app.stop(); }
+});
