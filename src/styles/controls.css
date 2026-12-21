@@ -25,6 +25,7 @@
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .muted { margin: 0; color: var(--soft); }
+.check-row { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 /* The text is where the keyboard is most of the time: the caret shows it, not a frame. */
 .cm-content:focus-visible, .cm-editor.cm-focused { outline: none; }
 

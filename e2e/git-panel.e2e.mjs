@@ -94,3 +94,16 @@ test("a branch is created and switched from the menu of the view, open documents
     assert.deepEqual(app.problems.filter(line => !ignorableProblem(line)), [], "nothing in the console");
   } finally { await app.stop({ force: true }); }
 });
+
+test("in the clone dialog the text of the tick box keeps its distance from the box", { skip }, async () => {
+  const { work } = makeRepo("gitclone", { "a.md": FIVE });
+  const app = await startApp({ projects: [work] });
+  try {
+    await app.ready();
+    await app.evaluate(`document.getElementById('gitCloneButton').click()`);
+    await app.waitFor(`!!document.querySelector('dialog.git-clone-dialog[open] .git-clone-add')`, { what: "the clone dialog" });
+    const gap = await app.evaluate(`(() => { const row = document.querySelector('.git-clone-add'); const box = row.querySelector('input').getBoundingClientRect(); const text = row.querySelector('span').getBoundingClientRect(); return text.left - box.right; })()`);
+    assert.ok(gap >= 6, `the gap between the box and its text is ${gap}px`);
+    assert.deepEqual(app.problems.filter(line => !ignorableProblem(line)), [], "nothing in the console");
+  } finally { await app.stop({ force: true }); }
+});

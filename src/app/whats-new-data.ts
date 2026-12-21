@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.211", date: "2026-12-21", pl: "Prawy klik nie otwiera już menu przeglądarki; poprawione pola wyboru.", en: "A right click no longer opens the browser menu; tidier tick boxes." },
   { version: "0.5.210", date: "2026-12-21", pl: "Opcja zawijania długich wierszy w blokach kodu.", en: "An option to wrap the long lines of code blocks." },
   { version: "0.5.209", date: "2026-12-21", pl: "Okno Git nie zatrzymuje się na plikach binarnych i bardzo dużych.", en: "The Git window no longer stops on binary or huge files." },
   { version: "0.5.208", date: "2026-12-21", pl: "Tryb incognito ukrywa wybrane projekty i pliki.", en: "The incognito mode hides the chosen projects and files." },
