@@ -2,6 +2,7 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { langText } from "../i18n/language";
 import { showToast } from "../ui/toast";
+import { listenForDocumentLinks } from "./document-links";
 import { listenForWikiLinks } from "./wiki-link-navigation";
 
 // Route every external hyperlink from Help, About, Markdown, notebook Markdown,
@@ -37,4 +38,5 @@ export function initExternalLinks(): void {
   window.addEventListener("click", openExternalAnchor, true);
   window.addEventListener("auxclick", openExternalAnchor, true);
   listenForWikiLinks();
+  listenForDocumentLinks();
 }

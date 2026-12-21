@@ -62,6 +62,7 @@ async function fill(holder: HTMLElement, inner: string, sourcePath: string, chai
   head.addEventListener("click", () => { void import("../graph-ui/selection").then(module => module.openGraphSection({ path, line })); });
   const body = document.createElement("div");
   body.className = "note-embed-body markdown-body";
+  body.dataset.sourcePath = path;
   renderer ??= createMarkdownRenderer();
   body.innerHTML = renderer.render(part.markdown);
   holder.replaceChildren(head, body);

@@ -68,3 +68,24 @@ export function shownLinkName(inner: string): { from: number; to: number } {
   const ending = /[^/]\.(?:md|markdown)$/i.exec(inner);
   return { from: 0, to: ending ? ending.index + 1 : inner.length };
 }
+
+/** The anchor a heading gets, as in common Markdown hosts: lower case, letters, digits, spaces and hyphens kept, spaces become hyphens. */
+export function anchorSlug(text: string): string {
+  return text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
+}
+
+/** The line (from 1) of the heading that an anchor (`#the-end`) names in a Markdown text; 0 when there is none. Code blocks are skipped. */
+export function headingLineOf(text: string, id: string): number {
+  const wanted = anchorSlug(id.replace(/^#/, ""));
+  if (!wanted) return 0;
+  let fence = "";
+  const lines = text.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index++) {
+    const mark = /^\s{0,3}(`{3,}|~{3,})/.exec(lines[index])?.[1];
+    if (mark && (!fence || mark[0] === fence[0] && mark.length >= fence.length)) { fence = fence ? "" : mark; continue; }
+    if (fence) continue;
+    const heading = /^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$/.exec(lines[index]);
+    if (heading && anchorSlug(heading[1]) === wanted) return index + 1;
+  }
+  return 0;
+}

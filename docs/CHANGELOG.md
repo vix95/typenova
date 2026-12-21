@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.212] - 2026-12-21
+
+### Fixed
+
+- A link to another file in the preview, the reading or an embedded note opens that file in a tab; before, the window followed it and the whole program loaded again. A link to a heading (`#the-end`) goes to it in the document.
+
 ## [0.5.211] - 2026-12-21
 
 ### Fixed
