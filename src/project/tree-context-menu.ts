@@ -1,4 +1,5 @@
 /** Project tree context menu and its file operations (open, new file, delete, copy, cut, paste). */
+import { addHidden, incognitoOn } from "../privacy/incognito";
 import { aiEnabled } from "../ai/ai-enabled";
 import { pasteSystemFiles, systemClipboardFiles, systemFilesAreNewer } from "./system-clipboard";
 import { normalizedFsPath, pathIsInside, parentPath } from "../filesystem/project-tree-operations";
@@ -100,7 +101,7 @@ export function showTreeContextMenu(event: MouseEvent, row: HTMLElement | null, 
       for (const [move, pl, en, shortcut] of ROOT_MOVES) add(langText(pl, en), `root-${move}`, { disabled: !canMoveRoot(path, move), shortcut });
     }
     if (rootRow) { const hr = document.createElement("hr"); menu.append(hr); add(langText("Usuń folder z drzewa", "Remove folder from tree"), "remove-root"); }
-    { const hr = document.createElement("hr"); menu.append(hr); add(langText("Pokaż w eksploratorze", "Show in file explorer"), "reveal"); add(langText("Kopiuj pełną ścieżkę", "Copy full path"), "copy-path"); }
+    { const hr = document.createElement("hr"); menu.append(hr); add(langText("Pokaż w eksploratorze", "Show in file explorer"), "reveal"); add(langText("Kopiuj pełną ścieżkę", "Copy full path"), "copy-path"); add(langText("Ukrywaj w trybie incognito", "Hide in the incognito mode"), "incognito-hide"); }
   }
   { if (!refreshOnly) { const hr = document.createElement("hr"); menu.append(hr); } add(langText("Dodaj folder do obszaru roboczego…", "Add folder to workspace…"), "add-folder"); add(langText("Odśwież", "Refresh"), "refresh", { shortcut: "F5" }); }
   menu.hidden = false; menu.style.visibility = "hidden"; menu.style.left = "0px"; menu.style.top = "0px";
@@ -339,6 +340,7 @@ export async function handleTreeContextAction(action: string) {
     else if (action === "delete" && !isRoot) await deleteProjectEntry(path, isDirectory);
     else if (action === "rename" && !isRoot) await promptAndRenameProjectEntry(path, isDirectory);
     else if (action === "reveal") await revealItemInDir(path);
+    else if (action === "incognito-hide") { addHidden(path); showToast(incognitoOn() ? langText("Ukryto. Tryb incognito jest włączony.", "Hidden. The incognito mode is on.") : langText("Dodano do ukrywanych. Pokaże się dopiero w trybie incognito.", "Added to the hidden ones. It is hidden once the incognito mode is on.")); }
     else if (action === "copy-path") showToast(await copyTextToClipboard(path) ? `${langText("Skopiowano ścieżkę", "Path copied")}: ${path}` : langText("Nie udało się skopiować ścieżki.", "Could not copy the path."));
     else if (action === "paste") await pasteIntoFolder(destinationFolder);
     else if (action === "paste-internal" && projectTreeState.clipboard) {

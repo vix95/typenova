@@ -1,4 +1,5 @@
 /** The files of the open folders by name and by text, for the search (Ctrl+K). The texts are read when they are first looked for and kept until a file changes; an open document is searched as it is now, saved or not. */
+import { shown } from "../privacy/incognito";
 import { documentState } from "../documents/document-state";
 import { indexWithTabPaths, readTexts } from "../documents/link-rename-apply";
 import { textOfTab } from "../documents/open-documents";
@@ -30,8 +31,8 @@ async function textsOf(files: readonly IndexedFile[], stopped: () => boolean): P
 
 /** What fits the query: files by name first, then places in the text of the others. `stopped` is asked between the steps, because a new letter makes the answer useless. */
 export async function searchFiles(query: string, stopped: () => boolean): Promise<{ names: FileResult[]; texts: FileResult[] }> {
-  const open = documentState.tabs.filter(tab => tab.path);
-  const files = documentState.projectRoots.length ? indexWithTabPaths((await indexedFilesNow()).files, open) : [];
+  const open = shown(documentState.tabs.filter(tab => tab.path), tab => tab.path);
+  const files = documentState.projectRoots.length ? shown(indexWithTabPaths((await indexedFilesNow()).files, open), file => file.path) : [];
   for (const tab of open) if (!files.some(file => sameSessionPath(file.path, tab.path))) files.push({ path: tab.path!, name: tab.label, stamp: "", sections: [], links: [] });
   const names = best(files, wordsOf(query), file => file.name, MAX_NAMES).map((file): FileResult => ({ path: file.path, name: file.name, line: 0, excerpt: "" }));
   if (stopped() || query.trim().length < 2) return { names, texts: [] };

@@ -14,3 +14,10 @@ export async function chooseOpenFile(options: OpenDialogOptions): Promise<string
   const picked = await open({ ...options, multiple: false, directory: false });
   return typeof picked === "string" ? picked : null;
 }
+
+export async function chooseFolder(options: OpenDialogOptions): Promise<string | null> {
+  const answer = await prepared("open");
+  if (answer !== null) return answer;
+  const picked = await open({ ...options, multiple: false, directory: true });
+  return typeof picked === "string" ? picked : null;
+}

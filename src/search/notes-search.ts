@@ -2,6 +2,7 @@
  * Searching the notes of every open project by words and by meaning. The notes are read in the background: the worker cuts them into passages, and the language model of the
  * program (`semantic.rs`) turns each passage into a vector once. A question is answered by the words at once, and a moment later again with the meaning.
  */
+import { shown } from "../privacy/incognito";
 import { invoke } from "@tauri-apps/api/core";
 import { isDetachedWindow } from "../app/detached-window";
 import { documentState } from "../documents/document-state";
@@ -104,7 +105,8 @@ function tellUnsaved(): void {
 export async function searchNotes(question: string, stopped: () => boolean, show: (results: NoteResult[], complete: boolean) => void): Promise<void> {
   tellUnsaved();
   const use = usageShares();
-  const ranked = async (meaning: Meaning[] | null): Promise<NoteResult[]> => (await ask<Extract<FromWorker, { type: "results" }>>(id => ({ type: "search", id, question, meaning, use, limit: RESULTS }))).results;
+  // What the incognito mode hides is not among the results.
+  const ranked = async (meaning: Meaning[] | null): Promise<NoteResult[]> => shown((await ask<Extract<FromWorker, { type: "results" }>>(id => ({ type: "search", id, question, meaning, use, limit: RESULTS }))).results, result => result.path);
   const meaning = state.problem ? null : invoke<Meaning[]>("semantic_search", { query: question, limit: MEANINGS }).catch((error: unknown) => { changed({ problem: String(error) }); return null; });
   const words = await ranked(null);
   if (stopped()) return;

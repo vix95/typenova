@@ -97,3 +97,6 @@ label.set-row { cursor: pointer; }
 .data-place .set-note { overflow-wrap: anywhere; font-family: var(--tn-font-ui); }
 .data-place-buttons { display: inline-flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 dialog.data-place-dialog { width: min(560px, calc(100vw - 32px)); }
+/* Settings › Privacy (src/privacy/incognito-settings.ts). */
+.incognito-path { overflow-wrap: anywhere; font: 13px var(--tn-font-mono); }
+.incognito-item { min-height: 44px; }

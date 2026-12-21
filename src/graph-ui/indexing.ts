@@ -1,4 +1,5 @@
 /** Project scan, section-index worker orchestration and indexing progress. */
+import { shown } from "../privacy/incognito";
 import { type MarkdownSourceFile, type PackedRelations, type SectionGraphModel, assembleSectionGraphModel, buildSectionGraphModel, unpackRelations } from "../graph/section-model";
 import { scanMarkdownProject } from "../filesystem/markdown-project";
 import { $ } from "../app/dom";
@@ -142,10 +143,11 @@ export async function buildGraph() {
   setGraphIndexProgress(0, langText("Skanowanie plików Markdown…", "Scanning Markdown files…"), true);
   if (graphUi.graphVisualMode === "tree") showTreeIndexingPlaceholder(tree);
   const files: MarkdownSourceFile[] = [];
-  for (const projectRoot of documentState.projectRoots) {
+  // What the incognito mode hides is not on the map.
+  for (const projectRoot of shown(documentState.projectRoots)) {
     const scanned = await scanProjectForIndexing(projectRoot, token, status);
     if (!scanned) return;
-    files.push(...scanned);
+    files.push(...shown(scanned, file => file.path));
   }
   let indexWorker: Worker;
   try { indexWorker = new Worker(new URL("../graph/section-index.worker.ts", import.meta.url), { type: "module" }); }

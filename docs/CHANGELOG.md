@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.208] - 2026-12-21
+
+### Added
+
+- **The incognito mode**: Settings › Privacy holds a list of projects and files to hide (added there or from the menu of the file tree). While the mode is on, they are not shown in the file tree, the tabs, the recent files, the start page, the search, the links into a note or the map of links. Nothing is closed or forgotten: turned off from the title bar, the settings or the palette, everything is back as it was. The mode and the list are kept on this computer only.
+
 ## [0.5.207] - 2026-12-21
 
 ### Added

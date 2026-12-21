@@ -1,4 +1,5 @@
 /** Where the work stopped: the last three versions of every open project that is kept in Git. */
+import { shown } from "../privacy/incognito";
 import { rootAlias } from "../project/root-alias";
 import { documentState } from "../documents/document-state";
 import { basename } from "../filesystem/path-utils";
@@ -10,7 +11,7 @@ export interface ProjectCommits { repo: string; name: string; commits: GitCommit
 
 /** The projects are asked at once: every run of git takes a moment to start. Two folders of one repository are one project. */
 export async function recentCommits(): Promise<ProjectCommits[]> {
-  const found = await Promise.all(documentState.projectRoots.map(async root => {
+  const found = await Promise.all(shown(documentState.projectRoots).map(async root => {
     const repo = await gitRepoRoot(root).catch(() => null);
     return repo ? { repo, name: normalizedFsPath(repo) === normalizedFsPath(root) ? rootAlias(root) || basename(root) : basename(repo) } : null;
   }));

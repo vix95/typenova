@@ -1,4 +1,5 @@
 /** The links that lead into the note in use: the files that may hold one are picked with the link index, read (the open documents as they are now) and their links resolved the way the section graph resolves them. */
+import { shown } from "../privacy/incognito";
 import { linksInto, sectionTitles, type LinkOccurrence, type SourceText } from "../graph/link-rename";
 import { sourcesFromIndex } from "../graph/project-index-model";
 import { basename, isMarkdownPath } from "../filesystem/path-utils";
@@ -42,5 +43,5 @@ export async function backlinksOfActive(): Promise<BacklinkResult | null> {
   const candidates = indexed.filter(file => file.path !== targetPath && file.links.some(link => keys.has(link)) && !open.some(source => source.path === file.path));
   const known = new Map<string, SourceText>(open.map(source => [source.path, source]));
   for (const text of await readTexts(candidates)) known.set(text.path, text);
-  return { ...base, hits: linksInto(sourcesFromIndex(indexed, known), targetPath) };
+  return { ...base, hits: shown(linksInto(sourcesFromIndex(indexed, known), targetPath), hit => hit.path) };
 }

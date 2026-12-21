@@ -138,6 +138,21 @@ test("settings: data and configuration", { skip, ...TIMEOUT }, async () => {
   } finally { await app.stop(); }
 });
 
+test("settings: the incognito mode", { skip, ...TIMEOUT }, async () => {
+  const vault = demoVault("shots-incognito");
+  const app = await startApp({ projects: [vault] });
+  try {
+    await prepare(app);
+    const hidden = [path.join(vault, "advanced"), path.join(vault, "08-Data-Analysis.md")];
+    await app.evaluate(`localStorage.setItem('typenova.incognito.hidden', ${JSON.stringify(JSON.stringify(hidden))}); document.dispatchEvent(new CustomEvent('typenova:incognito-changed')); true`);
+    await app.key(",", "Comma", 188, 2);
+    await app.waitFor(`document.getElementById('settingsDialog').open`, { what: "the settings" });
+    await app.evaluate(`document.querySelector('.settings-nav [data-section="privacy"]').click(); document.getElementById('incognitoEnabled').click(); true`);
+    await app.waitFor(`document.querySelectorAll('#incognitoList .incognito-item').length === 2`, { what: "the hidden list" });
+    await shot(app, "incognito");
+  } finally { await app.stop(); }
+});
+
 // ---- The pictures that were there before
 
 const palette = async (app, words) => {
