@@ -20,6 +20,7 @@ const PLACES: readonly { store: string; title: () => string; file: string }[] = 
   { store: "mottos", title: () => langText("Motta", "Mottos"), file: "typenova-mottos.json" },
   { store: "tasks", title: () => langText("Zadania (tablica)", "Tasks (the board)"), file: "typenova-tasks.json" },
   { store: "sticky-notes", title: () => langText("Karteczki", "Sticky notes"), file: "typenova-sticky-notes.json" },
+  { store: "snippets", title: () => langText("Własne fragmenty", "Your own snippets"), file: "typenova-snippets.json" },
   { store: "servers", title: () => langText("Zapisane serwery (bez haseł)", "Saved servers (without passwords)"), file: "typenova-servers.json" },
 ];
 

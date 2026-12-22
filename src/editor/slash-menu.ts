@@ -16,11 +16,12 @@ import { showToast } from "../ui/toast";
 import { insertAtCursor } from "./editing-commands";
 import { registerViewSetup, view } from "./editor-view";
 import { markdownTable } from "./inline-format-model";
+import { snippetHooks } from "./snippet-hooks";
 import { openMermaidEditor } from "./mermaid-editor";
 
 const MAX_TABLE_ROWS = 300;
 
-interface Item { name: () => string; icon: string; run: () => void }
+interface Item { name: () => string; icon: string; run: () => void; /** The word of an own snippet, shown at the end of its row. */ hint?: string }
 
 /** Puts a block in the line of the caret, with the caret at a place inside it. */
 function insertBlock(text: string, caret: number): void {
@@ -111,6 +112,7 @@ function itemRow(item: Item, index: number): HTMLElement {
   row.innerHTML = item.icon;
   name.textContent = item.name();
   row.append(name);
+  if (item.hint) { const hint = document.createElement("kbd"); hint.textContent = item.hint; row.append(hint); }
   row.addEventListener("click", () => run(item));
   row.addEventListener("pointermove", () => choose(index));
   return row;
@@ -118,7 +120,9 @@ function itemRow(item: Item, index: number): HTMLElement {
 
 function sync(): void {
   const at = view.hasFocus && writesIn(documentState.currentPath || documentState.untitledLabel) ? typed() : null;
-  const words = at ? wordsOf(at.query) : [], fitting = at ? ITEMS.filter(item => rank(item.name(), words) >= 0) : [];
+  // The person's own snippets come first: they are what they put in most.
+  const own: Item[] = snippetHooks.items().map(snippet => ({ name: () => snippet.name, icon: ICONS.insertText, run: snippet.insert, hint: snippet.trigger || undefined }));
+  const words = at ? wordsOf(at.query) : [], fitting = at ? [...own, ...ITEMS].filter(item => rank(item.name(), words) >= 0) : [];
   if (!at || !fitting.length) { hide(); return; }
   menu.replaceChildren(...fitting.map(itemRow));
   menu.hidden = false;

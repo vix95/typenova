@@ -76,6 +76,7 @@ button:is(.primary, .primary-flat):not(.icon-button):hover { background: color-m
 .slash-menu { width: 240px; }
 .slash-menu > .side-row:hover { background: none; }
 .slash-menu > .side-row[aria-selected="true"] { background: var(--hover); }
+.slash-menu > .side-row > kbd { margin-left: auto; padding-left: 8px; }
 
 .context-menu { position: fixed; z-index: 30000; min-width: 214px; max-height: 85vh; padding: 6px; overflow: auto; border: 1px solid var(--line); border-radius: 9px; background: var(--pop); box-shadow: var(--ui-shadow-popover); }
 .context-menu button { display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 100%; min-height: 29px; padding: 0 8px; text-align: left; white-space: nowrap; }
@@ -160,3 +161,13 @@ input.switch::after { display: none; }
 @keyframes skeleton-light { from { background-position-x: 100vw; } to { background-position-x: -150vw; } }
 @media (prefers-reduced-motion: reduce) { .skeleton-row > span { animation: none; background: var(--bar); } }
 @media (forced-colors: active) { .skeleton-row > span { border: 1px solid GrayText; } }
+
+/* Settings › Writing › Your own snippets: name, word and the start of the text in one row, the buttons at its end. */
+.snippet-list { display: grid; gap: 2px; }
+.snippet-list > .snippet-item { display: grid; justify-content: stretch; grid-template-columns: minmax(0, 170px) 110px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.snippet-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.snippet-body { color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.snippet-actions { display: flex; gap: 4px; }
+dialog.snippet-dialog { width: min(560px, calc(100vw - 32px)); }
+dialog.snippet-dialog > .dialog-content { display: grid; gap: 12px; }
+.snippet-text { width: 100%; min-height: 160px; resize: vertical; font: 13px/1.5 var(--tn-font-mono); }

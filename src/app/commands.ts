@@ -22,6 +22,7 @@ import { copyHighlightsAsMarkdown, getHighlights, goToNeighbourHighlight, toggle
 import { openMathEditor } from "../editor/math-editor";
 import { openMermaidEditor } from "../editor/mermaid-editor";
 import { insertTableFromCsv } from "../editor/slash-menu";
+import { snippetHooks } from "../editor/snippet-hooks";
 import { showBranchChooser, showGitPanel } from "../git-ui/git-panel";
 import { openGitHistory } from "../git-ui/git-history";
 import { openNoteSearch } from "../search/search-dialog";
@@ -161,7 +162,8 @@ export const commands: readonly Command[] = [
   { pl: "Wstaw: linia pozioma", en: "Insert: a horizontal line", run: () => insertAtCursor("\n---\n") },
   { pl: "Wstaw: diagram", en: "Insert: a diagram", run: () => void openMermaidEditor() },
   { pl: "Wstaw: wzór matematyczny", en: "Insert: a formula", run: () => void openMathEditor() },
-  { pl: "Wstaw: gotowy fragment…", en: "Insert: a snippet…", run: show("snippetDialog") },
+  { pl: "Wstaw: gotowy fragment…", en: "Insert: a snippet…", run: () => snippetHooks.openDialog() },
+  { pl: "Ustawienia: własne fragmenty", en: "Settings: your own snippets", run: () => openSettings("write") },
   { pl: "Wygląd: jasny", en: "Look: light", run: () => applyLook({ mode: "light" }) },
   { pl: "Wygląd: ciemny", en: "Look: dark", run: () => applyLook({ mode: "dark" }) },
   { pl: "Wygląd: jak w systemie", en: "Look: the same as the system", run: () => applyLook({ mode: "system" }) },
