@@ -2,6 +2,17 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.214] - 2026-12-22
+
+### Added
+
+- **Dictation**: the microphone in the status bar or `Ctrl+Alt+M` writes what is said, in Polish or in English, at the caret. The model of speech (about 250 MB) is downloaded once, after a question; the sound stays on the computer. The language and the model are in Settings › Writing.
+
+### Fixed
+
+- High contrast: the chosen page at the foot of the side panel can be read, and the bar of the daily goal is empty when nothing is written.
+- The bar of a move of agent files has the colour of the marker.
+
 ## [0.5.213] - 2026-12-22
 
 ### Added

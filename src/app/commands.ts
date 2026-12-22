@@ -29,6 +29,7 @@ import { openNoteSearch } from "../search/search-dialog";
 import { openMottos } from "../start/mottos";
 import { openDailyNote } from "../start/daily-notes";
 import { dayKey } from "../start/daily-note-model";
+import { toggleDictation } from "../dictation/dictation";
 import { openStickyNotes } from "../start/sticky-notes";
 import { openTaskArchive } from "../tasks/task-archive";
 import { showPage } from "./pages";
@@ -156,6 +157,7 @@ export const commands: readonly Command[] = [
   { pl: "Git: przełącz albo utwórz gałąź", en: "Git: switch or create a branch", run: showBranchChooser },
   { pl: "Git: utwórz repozytorium…", en: "Git: create a repository…", run: () => void createRepository() },
   { pl: "Git: klonuj repozytorium…", en: "Git: clone a repository…", run: () => void cloneRepository() },
+  { pl: "Dyktowanie: zacznij lub zakończ", en: "Dictation: begin or end", shortcut: "Ctrl+Alt+M", run: () => toggleDictation() },
   { pl: "Pogrubienie", en: "Bold", shortcut: "Ctrl+B", run: () => wrapSelection("**", "**") },
   { pl: "Kursywa", en: "Italic", shortcut: "Ctrl+I", run: () => wrapSelection("*", "*") },
   { pl: "Przekreślenie", en: "Strikethrough", shortcut: "Ctrl+Shift+X", run: () => wrapSelection("~~", "~~") },

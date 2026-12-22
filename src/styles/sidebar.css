@@ -17,7 +17,8 @@ body.side-hidden :is(.side-panel, .side-splitter) { display: none; }
 .side-foot-rows { padding-top: 4px; }
 .side-foot-rows[hidden] { display: none; }
 .side-foot .side-row { color: var(--soft); }
-.side-foot .side-row:is(:hover, [aria-pressed="true"]) { color: var(--ink); }
+.side-foot .side-row:hover { color: var(--ink); }
+.side-foot .side-row[aria-pressed="true"] { color: var(--hereink); }
 .side-back { flex: none; margin-bottom: 6px; font-weight: 600; }
 .sidebar-view .muted { padding: 4px 8px; line-height: 1.5; white-space: normal; }
 
