@@ -100,3 +100,16 @@
   .sticky-spread > .sticky-sheet { animation: none; }
 }
 :root[data-contrast="high"] .sticky-sheet { border: 1px solid #1b2422; }
+
+/* The card "Journal": a month from Monday; a dot under a day that has a note, today in the marker (the day you are in), the focused day framed. */
+.daily-months { display: inline-flex; align-items: center; gap: 2px; color: var(--soft); }
+.daily-month { min-width: 128px; text-align: center; }
+.daily-calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin: 6px 0 12px; text-align: center; font-size: 12.5px; }
+.daily-weekday { padding: 4px 0; color: var(--soft); }
+.daily-day { position: relative; height: 30px; padding: 0; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.daily-day.is-outside { color: color-mix(in srgb, var(--soft) 55%, transparent); }
+.daily-day.has-note::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--soft); }
+.daily-day[aria-current="date"] { background: var(--mark); color: var(--markink); font-weight: 700; }
+.daily-day[aria-current="date"].has-note::after { background: var(--markink); }
+.daily-day:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: 1px; }
+.daily-today { margin-top: 2px; }

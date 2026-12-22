@@ -24,6 +24,8 @@ import { installTasksPage } from "../tasks/tasks-page";
 import { el, skeleton, textButton } from "../ui/element";
 import { ICONS } from "../ui/icons";
 import { showToast } from "../ui/toast";
+import { dailyPart, readNotedDays } from "./daily-calendar";
+import { installDailyNotes } from "./daily-notes";
 import { mottoPart, mottosReady, nextMotto } from "./mottos";
 import { recentCommits, type ProjectCommits } from "./recent-commits";
 import { onStickyChanged, openStickyNotes, stickyCount, stickyReady, stickyStack } from "./sticky-notes";
@@ -126,7 +128,7 @@ function draw(): void {
   if (shownPage() !== "start") return;
   const left = el("div", "start-column"), right = el("div", "start-column"), commits = commitsPart();
   left.append(notesPart(), ...(commits ? [commits] : []));
-  right.append(tasksPart(), stickyPart());
+  right.append(tasksPart(), dailyPart(draw), stickyPart());
   $("startParts").replaceChildren(left, right);
   $("startMotto").replaceChildren(loaded.own ? mottoPart(draw) : skeleton(1, [46], "is-motto"));
 }
@@ -138,6 +140,7 @@ async function refresh(): Promise<void> {
   draw();
   await Promise.all([usageReady, tasksReady, mottosReady, stickyReady]);
   if (!loaded.own) { loaded.own = true; draw(); }
+  if (await readNotedDays() && mine === asked) draw();
   // Some more than are shown: a note that is gone leaves its place to the next one.
   const candidates = shown(mostUsedNotes(NOTES * 4), note => note.path).slice(0, NOTES * 2), there = await Promise.all(candidates.map(note => exists(note.path).catch(() => true)));
   candidates.forEach((note, index) => { if (!there[index]) forgetUse(note.path); });
@@ -188,12 +191,13 @@ export function initStartPage(): void {
   if (isDetachedWindow) { for (const id of ["sidebarStartTab", "sidebarTasksTab"]) $(id).hidden = true; return; }
   installTasksPage();
   installServersPage();
+  installDailyNotes();
   build();
   document.addEventListener(INCOGNITO_EVENT, () => void refresh());
   registerPage("start", { element: "startPage", button: "sidebarStartTab", shown: () => { nextMotto(); void refresh(); field.focus({ preventScroll: true }); } });
   onTasksChanged(draw);
   onStickyChanged(draw);
-  for (const event of ["typenova:git-changed", "typenova:files-changed"]) document.addEventListener(event, () => void refresh());
+  for (const event of ["typenova:git-changed", "typenova:files-changed", "typenova:daily-notes-changed"]) document.addEventListener(event, () => void refresh());
   window.addEventListener("focus", () => void refresh());
   document.addEventListener("typenova:language-changed", label);
   label();

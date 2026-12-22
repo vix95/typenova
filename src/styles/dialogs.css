@@ -100,3 +100,8 @@ dialog.data-place-dialog { width: min(560px, calc(100vw - 32px)); }
 /* Settings › Privacy (src/privacy/incognito-settings.ts). */
 .incognito-path { overflow-wrap: anywhere; font: 13px var(--tn-font-mono); }
 .incognito-item { min-height: 44px; }
+
+/* Text fields in a row of the settings, and a message under the description of the row. */
+.set-row > .set-text { flex: none; width: 200px; }
+.set-error { display: block; margin-top: 4px; color: var(--chg); font-size: 12.5px; }
+.daily-template-path { overflow-wrap: anywhere; }
