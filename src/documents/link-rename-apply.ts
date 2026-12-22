@@ -54,7 +54,7 @@ export function editOpenTab(tab: DocumentTab, planned: Text, edits: FilePlan["ed
 }
 
 /** Rewrites a file that is not open: only when it still holds the text the plan was made from. */
-async function editDiskFile(path: string, planned: string, edits: FilePlan["edits"]): Promise<Undo | null> {
+export async function editDiskFile(path: string, planned: string, edits: FilePlan["edits"]): Promise<Undo | null> {
   const loaded = await loadTextFile(path);
   // A file with mixed line endings would be rewritten with one kind: it is left alone rather than changed beyond the links.
   if (loaded.text !== planned || loaded.mixedLineEndings) return null;

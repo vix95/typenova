@@ -1,7 +1,6 @@
 /** Opening files in tabs, and the recent files. Saving is in `save-document.ts`. */
 import { shown } from "../privacy/incognito";
 import { basename } from "../filesystem/path-utils";
-import { writeRecoverySnapshot as recoveryWrite } from "./recovery-store";
 import { open } from "@tauri-apps/plugin-dialog";
 import { BinaryFileError, loadTextFile } from "../filesystem/text-io";
 import type { TextFormat } from "../filesystem/text-codec";
@@ -49,8 +48,6 @@ export function openTextInTab(path: string, text: string, format?: TextFormat, {
   updateDirtyUi();
   updateStats();
   syncPreviewForActiveDocument();
-  if (!documentState.dirty) void recoveryWrite({ text: "", path, updated: Date.now() }).catch(() => { });
-  localStorage.removeItem("typenova.recoveryHandled");
   $("statusText").textContent = `${langText("Otwarto", "Opened")}: ${basename(path)}`;
   schedulePreview();
   view.focus();

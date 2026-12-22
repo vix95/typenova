@@ -6,6 +6,6 @@ import { ROOT } from "./harness.mjs";
 
 const config = path.join(ROOT, "e2e", "tauri.e2e.conf.json");
 const result = spawnSync("npx", ["tauri", "build", "--debug", "--no-bundle", "--config", `"${config}"`], {
-  cwd: ROOT, stdio: "inherit", shell: true, env: { ...process.env, CARGO_TARGET_DIR: path.join(ROOT, "src-tauri", "target-e2e") },
+  cwd: ROOT, stdio: "inherit", shell: true, env: { ...process.env, CARGO_TARGET_DIR: path.join(ROOT, "src-tauri", "target-e2e"), /* without debug data the build is several gigabytes smaller, and faster */ CARGO_PROFILE_DEV_DEBUG: "0" },
 });
 process.exit(result.status ?? 1);

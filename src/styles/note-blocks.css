@@ -30,3 +30,11 @@
 .markdown-body .note-embed.is-missing { border-style: dashed; }
 .markdown-body .note-embed-missing { display: block; padding: 7px 12px; color: var(--ui-muted); font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .markdown-body .callout-fold { transition: none; } }
+
+/* The front matter of a note: its properties in two quiet columns, the items of a list as small labels; YAML that cannot be read as it is written. */
+.markdown-body .front-matter { display: grid; grid-template-columns: minmax(80px, max-content) minmax(0, 1fr); gap: 4px 18px; margin: 0 0 1.4em; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--code); font-size: .88em; line-height: 1.55; }
+.markdown-body .front-matter dt { margin: 0; color: var(--soft); font-weight: 500; }
+.markdown-body .front-matter dd { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.markdown-body .front-matter-item { padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--page); }
+.markdown-body .front-matter.is-raw { display: block; }
+.markdown-body .front-matter.is-raw pre { margin: 0; padding: 0; border: 0; background: none; }

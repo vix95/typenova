@@ -1,18 +1,20 @@
-/** Startup session restore, crash-recovery prompt and version history. */
-import { listDocumentVersions, writeRecoverySnapshot as recoveryWrite, readRecoverySnapshot as recoveryRead } from "./recovery-store";
+/** Startup: the documents of the last session, and the unsaved text a crash left behind. */
+import { installDrafts, session, writeDrafts } from "./drafts";
+import { tabForPath } from "./open-documents";
+import { draftsToOffer, type Draft } from "./recovery-model";
+import { changeDrafts, readDrafts, saveDocumentVersion } from "./recovery-store";
 import { basename } from "../filesystem/path-utils";
 import { detachToken, isDetachedWindow, takeDetachedDocument } from "../app/detached-window";
 import { parseOpenSession, deduplicateSessionPaths, findViewPosition, sameSessionPath, type ViewPositions } from "./session";
 import { restoreViewPosition } from "./view-position";
 import { loadTextFile } from "../filesystem/text-io";
 import type { TextFormat } from "../filesystem/text-codec";
-import { $ } from "../app/dom";
 import { updateDirtyUi } from "./dirty-state";
 import { OPEN_SESSION_STORAGE_KEY, documentState, showWelcomeWhenNoSession, type DocumentTab } from "./document-state";
 import { updateQuickStats, updateStats } from "./document-stats";
 import { recentFiles, rememberRecentFile } from "./file-actions";
 import { startText } from "./start-text";
-import { activeTab, configureLanguageForTab, createEditorState, createNewTab, loadTabIntoView, persistOpenSession, renderTabs, switchToTab } from "./tabs";
+import { activeTab, configureLanguageForTab, createEditorState, loadTabIntoView, persistOpenSession, renderTabs, showTab } from "./tabs";
 import { performanceCompartment } from "../editor/compartments";
 import { performanceExtensions } from "../editor/editor-extensions";
 import { view } from "../editor/editor-view";
@@ -23,9 +25,6 @@ import { appConfirm } from "../ui/dialogs";
 import { showToast } from "../ui/toast";
 import { refreshDocumentMarks } from "../editor/document-marks";
 
-export async function showVersionHistory() { const dialog = $("historyDialog") as HTMLDialogElement; const list = $("historyList"); list.replaceChildren(); const en = document.documentElement.lang === "en"; try { const items = await listDocumentVersions(); if (!items.length) { list.textContent = langText("Brak zapisanych wersji. Historia tworzy się przy zapisywaniu kolejnych wersji dokumentu.", "No saved versions yet. History is created as you save subsequent document versions."); } for (const item of items) { const row = document.createElement("div"); row.className = "history-row"; const label = document.createElement("span"); label.textContent = `${item.path ? basename(item.path) : langText("Dokument", "Document")} · ${new Date(item.updated).toLocaleString(en ? "en-US" : "pl-PL")} · ${(new TextEncoder().encode(item.text).length / 1024).toFixed(1)} KB`; const restore = document.createElement("button"); restore.textContent = langText("Przywróć", "Restore"); restore.addEventListener("click", async () => { if (documentState.dirty && !await appConfirm(langText("Zastąpić bieżącą treść wersją historyczną?", "Replace the current content with this historical version?"), { confirmLabel: langText("Zastąp", "Replace"), primaryAction: "cancel" })) return; const path = item.path || null; const recoveredLabel = path ? basename(path) : langText("Odzyskana wersja.md", "Recovered version.md"); createNewTab(item.text, recoveredLabel); documentState.currentPath = path; const tab = activeTab(); if (tab) { tab.path = path; tab.label = recoveredLabel; tab.savedText = ""; tab.dirty = true; } documentState.savedText = ""; documentState.dirty = true; updateDirtyUi(); schedulePreview(); dialog.close(); }); row.append(label, restore); list.append(row); } } catch (e) { list.textContent = `${langText("Nie udało się odczytać historii", "Could not read version history")}: ${String(e)}`; } dialog.showModal(); }
-let recoveryTimer = 0;
-export function scheduleRecovery() { if (isDetachedWindow) return; clearTimeout(recoveryTimer); recoveryTimer = window.setTimeout(() => { if (!documentState.dirty) { localStorage.removeItem("typenova.recoveryHandled"); void recoveryWrite({ text: "", path: documentState.currentPath, updated: Date.now() }).catch(() => { }); return; } void recoveryWrite({ text: view.state.doc.toString(), path: documentState.currentPath, updated: Date.now() }).catch(() => { }); }, 1200); }
 type SessionFileResult = { path: string; text: string; error: unknown; format?: TextFormat };
 
 /** Paths to reopen and the tab to activate, derived from the saved session (or the most recent file on first run). */
@@ -177,69 +176,53 @@ export async function restoreOpenSessionAtStartup(): Promise<void> {
   if (!restored.length) restoreStarterDocument(failedCount);
   else restoreFileTabs(restored, activePath, positions, previews, failedCount);
 }
-export async function offerRecovery() {
+const NAMES_SHOWN = 12;
+
+/** The name of a draft as the person knows its document. */
+const nameOf = (draft: Draft): string => draft.path ? basename(draft.path) : draft.label || langText("Odzyskany dokument.md", "Recovered document.md");
+
+/** Puts a draft into its document: the one that is open, the untouched one the program starts with, or a new one. It stays unsaved; what the file holds is still known as the saved text. */
+async function restoreDraft(draft: Draft): Promise<DocumentTab> {
+  const open = draft.path ? tabForPath(draft.path) : undefined, first = documentState.tabs[0];
+  let tab = open;
+  if (!tab && documentState.tabs.length === 1 && !first.path && !first.dirty && first.state.doc.length === 0) tab = first;
+  if (!tab) {
+    tab = { id: `tab-${documentState.tabSequence++}`, path: null, label: "", state: createEditorState(""), savedText: "", dirty: true };
+    documentState.tabs.push(tab);
+  }
+  if (!open) {
+    const saved = draft.path ? await loadTextFile(draft.path).catch(() => null) : null;
+    tab.path = draft.path; tab.savedText = saved?.text ?? ""; tab.format = saved ?? undefined;
+    tab.label = nameOf(draft);
+    tab.placeholder = false;
+  }
+  tab.state = createEditorState(draft.text);
+  tab.dirty = true;
+  tab.preview = false;
+  return tab;
+}
+
+/** After a crash: the unsaved text of every document that had some is offered back, all at once. What is declined goes to the version history, so that a wrong answer loses nothing. */
+export async function offerRecovery(): Promise<void> {
   if (isDetachedWindow) return;
   try {
-    const recovery = await recoveryRead();
-    if (!recovery?.text || recovery.text === documentState.savedText) return;
-    const signature = `${recovery.path || ""}:${recovery.updated}:${recovery.text.length}`;
-    if (localStorage.getItem("typenova.recoveryHandled") === signature) return;
-    const english = document.documentElement.lang === "en";
-    const recoveredAt = new Date(recovery.updated).toLocaleString(english ? "en-US" : "pl-PL");
-    const message = english
-      ? `A recovery copy${recovery.path ? ` for ${basename(recovery.path)}` : ""} from ${recoveredAt} was found. Restore it?`
-      : `Znaleziono kopię roboczą${recovery.path ? ` dla pliku ${basename(recovery.path)}` : ""} z ${recoveredAt}. Odzyskać dokument?`;
-    const recover = await appConfirm(message, { confirmLabel: langText("Odzyskaj", "Restore") });
-    localStorage.setItem("typenova.recoveryHandled", signature);
-    if (recover) {
-      const path = recovery.path || null;
-      const recoveredLabel = path ? basename(path) : langText("Odzyskany dokument.md", "Recovered document.md");
-      const normalizedRecoveryPath = path ? path.replace(/\\/g, "/").toLowerCase() : "";
-      const matchingTab = normalizedRecoveryPath
-        ? documentState.tabs.find(tab => tab.path && tab.path.replace(/\\/g, "/").toLowerCase() === normalizedRecoveryPath)
-        : undefined;
-      let tab: DocumentTab | undefined;
-      if (matchingTab) {
-        // Restore into the existing tab for this file instead of creating duplicate tabs
-        // with the same path after startup session restoration.
-        switchToTab(matchingTab.id);
-        tab = matchingTab;
-        tab.state = createEditorState(recovery.text);
-        loadTabIntoView(view, tab);
-        refreshDocumentMarks();
-      } else if (documentState.tabs.length === 1 && !documentState.tabs[0].path && !documentState.tabs[0].dirty) {
-        // Reuse the clean startup placeholder so recovery does not leave an extra
-        // Untitled.md tab next to the recovered document.
-        tab = documentState.tabs[0];
-        tab.state = createEditorState(recovery.text);
-        loadTabIntoView(view, tab);
-        refreshDocumentMarks();
-      } else {
-        tab = createNewTab(recovery.text, recoveredLabel);
-      }
-      documentState.activeTabId = tab.id;
-      documentState.currentPath = path;
-      documentState.untitledLabel = recoveredLabel;
-      documentState.savedText = "";
-      documentState.dirty = true;
-      tab.path = path;
-      tab.label = recoveredLabel;
-      tab.savedText = "";
-      tab.dirty = true;
-      tab.state = view.state;
-      documentState.performanceMode = view.state.doc.length >= 1_000_000;
-      view.dispatch({ effects: [performanceCompartment.reconfigure(performanceExtensions(view.state.doc.length))] });
-      clearPreviewCache();
-      updateStats();
-      updateQuickStats();
-      updateDirtyUi();
-      renderTabs();
-      persistOpenSession();
-      void configureLanguageForTab(tab);
-      syncPreviewForActiveDocument();
-      schedulePreview();
-    } else {
-      void recoveryWrite({ text: "", path: recovery.path || null, updated: Date.now() }).catch(() => { });
+    const drafts = await readDrafts(), left = drafts.filter(draft => draft.session !== session);
+    const offered = draftsToOffer(drafts, session, path => tabForPath(path)?.savedText);
+    if (offered.length) {
+      const when = new Date(offered[0].updated).toLocaleString(langText("pl-PL", "en-US")), more = offered.length - NAMES_SHOWN;
+      const names = offered.slice(0, NAMES_SHOWN).map(draft => `• ${nameOf(draft)}`).concat(more > 0 ? langText(`• i jeszcze ${more}`, `• and ${more} more`) : []).join("\n");
+      const message = langText(`Znaleziono niezapisane zmiany z ${when}:\n\n${names}\n\nOdzyskać je? Jeśli nie, zostaną w historii wersji.`, `Unsaved changes of ${when} were found:\n\n${names}\n\nRestore them? If not, they stay in the version history.`);
+      if (await appConfirm(message, { confirmLabel: langText("Odzyskaj", "Restore") })) {
+        const tabs: DocumentTab[] = [];
+        // The oldest first, so that the document worked on last is the one in view.
+        for (const draft of [...offered].reverse()) tabs.push(await restoreDraft(draft));
+        showTab(tabs[tabs.length - 1], true);
+        persistOpenSession();
+        // Kept again under this run before the old ones go.
+        await writeDrafts();
+      } else for (const draft of [...offered].reverse()) await saveDocumentVersion(draft.text, draft.path);
     }
-  } catch { /* Recovery is best-effort and must never prevent startup. */ }
+    if (left.length) await changeDrafts([], left.map(draft => draft.key));
+  } catch (error) { console.warn("The unsaved changes of the last run could not be offered", error); }
+  finally { installDrafts(); }
 }

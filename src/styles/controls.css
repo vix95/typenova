@@ -116,7 +116,7 @@ input.switch::after { display: none; }
 /* Tooltips and short messages. */
 .typenova-tooltip { position: fixed; z-index: 100000; display: inline-flex; align-items: center; justify-content: center; gap: 10px; max-width: min(380px, calc(100vw - 24px)); padding: 5px 9px; border-radius: 6px; background: var(--ink); color: var(--onink); font: 500 12.5px/1.4 var(--tn-font-ui); overflow-wrap: anywhere; white-space: pre-line; pointer-events: none; opacity: 0; transition: opacity .1s ease; }
 .typenova-tooltip.visible { opacity: 1; }
-.typenova-tooltip-label { min-width: 0; }
+.typenova-tooltip-label { min-width: 0; overflow-wrap: anywhere; }
 .typenova-tooltip-shortcut { flex: none; color: inherit; opacity: .8; font: 12px/1.4 var(--tn-font-mono); white-space: nowrap; }
 .typenova-tooltip.has-thumbnail { flex-direction: column; align-items: stretch; }
 .typenova-tooltip-thumb { display: block; max-width: 240px; max-height: 180px; margin: 2px auto; border-radius: 4px; background: var(--page); object-fit: contain; }

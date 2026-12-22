@@ -1,7 +1,13 @@
 /* Printing: only the document, black on white, whatever is on the screen. */
 @media print{.topbar,.formatbar,.outline-pane,.editor-pane,.splitter,.statusbar{display:none!important}.layout{display:block!important}.preview-pane{display:block!important;width:100%!important;border:0!important}.markdown-body{color:#111!important;background:#fff!important;max-width:none!important}.markdown-body a{color:#0645ad!important}body{background:#fff!important}}
+/* The margins too: without this they have the dark ground of the window. */
+@page{background:#fff}
 @media print{
-  body>#app{display:none!important}
+  /* The whole document, not what fits the window; and nothing of the program (messages, tooltips, menus) on the paper. */
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  body>:not(#printArea){display:none!important}
+  #printArea :is(.mermaid-container,.chart-container,.front-matter,.callout){break-inside:avoid}
+  #printArea .mermaid-container svg{max-width:100%;height:auto}
   body>#printArea{display:block!important;max-width:900px;margin:0 auto;padding:0 24px;color:#111;background:#fff;font:16px/1.7 system-ui;overflow:visible}
   #printArea img{max-width:100%;height:auto}
   #printArea pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f3f7!important;color:#111!important;border:1px solid #bbb;break-inside:avoid}

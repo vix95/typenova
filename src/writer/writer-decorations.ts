@@ -4,10 +4,11 @@ import type { EditorState, Range } from "@codemirror/state";
 import { Decoration, type DecorationSet, type WidgetType } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { documentState } from "../documents/document-state";
+import { frontMatterLines } from "../graph/section-model";
 import { parseImageAlt } from "../preview/image-size";
 import { dayText, dueText } from "../tasks/task-texts";
 import { BulletWidget, CheckboxWidget, CodeToolbarWidget, DueWidget, ImageWidget, MathWidget, RuleWidget } from "./writer-widgets";
-import { inlineMath, isTaskDone, languageLabel, shownLinkName, touches, type Span } from "./writer-model";
+import { inlineMath, isTaskDone, languageLabel, shownAddress, shownLinkName, touches, type Span } from "./writer-model";
 import { imageSource } from "./writer-paths";
 
 export interface WriterDecorations { shown: DecorationSet; /** What the caret must jump over (the hidden syntax). */ atomic: DecorationSet }
@@ -68,9 +69,16 @@ function wikiLink(context: Context, node: SyntaxNode): void {
   const { doc } = context.state, from = node.from - 1, to = node.to + 1;
   if (from < 0 || doc.sliceString(from, node.from) !== "[" || doc.sliceString(node.to, to) !== "]" || doc.sliceString(from - 1, from) === "!") return;
   if (touches(context.selection, from, to)) return;
-  const name = shownLinkName(doc.sliceString(node.from + 1, node.to - 1));
+  const inner = doc.sliceString(node.from + 1, node.to - 1), name = shownLinkName(inner);
+  if (name.to > name.from) context.shown.push(Decoration.mark({ attributes: { "data-tooltip": inner } }).range(node.from + 1 + name.from, node.from + 1 + name.to));
   hide(context, from, node.from + 1 + name.from);
   hide(context, node.from + 1 + name.to, to);
+}
+
+/** A link in the text, with its address for the tooltip (the address itself is hidden) and how it is followed. */
+function linkMark(state: EditorState, node: SyntaxNode): Decoration {
+  const url = node.getChild("URL")!, address = shownAddress(state.sliceDoc(url.from, url.to).replace(/^<|>$/g, ""));
+  return Decoration.mark({ class: "cm-writer-link", attributes: { "data-tooltip": address } });
 }
 
 function link(context: Context, node: SyntaxNode): void {
@@ -78,7 +86,7 @@ function link(context: Context, node: SyntaxNode): void {
   if (marks.length < 2) return;
   if (!node.getChild("URL")) { wikiLink(context, node); return; }
   const label = { from: marks[0].to, to: marks[1].from };
-  if (label.to > label.from) context.shown.push(mark("cm-writer-link").range(label.from, label.to));
+  if (label.to > label.from) context.shown.push(linkMark(context.state, node).range(label.from, label.to));
   if (touches(context.selection, node.from, node.to)) { context.shown.push(mark("cm-writer-syntax").range(node.from, node.to)); return; }
   hide(context, marks[0].from, marks[0].to);
   hide(context, marks[1].from, node.to);
@@ -214,17 +222,32 @@ function formulas(context: Context, from: number, to: number): void {
   }
 }
 
+/** Where the front matter of the document ends (0 when it has none): it is shown as it is written, not as the rule and the heading Markdown would make of it. */
+function frontMatterEnd(state: EditorState): number {
+  if (state.doc.line(1).text.trimEnd() !== "---") return 0;
+  const lines: string[] = [];
+  for (let number = 1; number <= Math.min(500, state.doc.lines); number++) lines.push(state.doc.line(number).text);
+  const count = frontMatterLines(lines);
+  return count ? state.doc.line(count).to : 0;
+}
+
 /** Decorations for the given ranges of the document (the visible ones), for the selection the state has. */
 export function buildWriterDecorations(state: EditorState, ranges: readonly Span[]): WriterDecorations {
   const context: Context = { state, selection: state.selection.ranges, shown: [], atomic: [], lines: new Set() };
   const tree = syntaxTree(state);
-  for (const { from, to } of ranges) {
+  const front = frontMatterEnd(state);
+  for (const { from: first, to } of ranges) {
+    for (let at = first; at <= Math.min(front, to) && front; at = state.doc.lineAt(at).to + 1) lineClass(context, state.doc.lineAt(at).from, "cm-writer-front");
+    const from = front ? Math.max(first, front + 1) : first;
+    if (from > to) continue;
     blankLines(context, from, to);
     formulas(context, from, to);
     tree.iterate({
       from, to,
       enter(ref) {
         const name = ref.name, node = ref.node;
+        // The rule or heading that ends the front matter touches the text after it.
+        if (front && ref.to <= front + 1 && name !== "Document") return false;
         if (name.startsWith("ATXHeading")) heading(context, node, Number(name.slice(10)));
         else if (name === "SetextHeading1" || name === "SetextHeading2") heading(context, node, Number(name.slice(14)));
         else if (name === "HeaderMark") headerMark(context, node);

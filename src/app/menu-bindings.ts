@@ -3,7 +3,7 @@ import { $ } from "./dom";
 import { openSettings } from "./settings-nav";
 import { documentState } from "../documents/document-state";
 import { openDocument } from "../documents/file-actions";
-import { showVersionHistory } from "../documents/recovery";
+import { installVersionHistory, showVersionHistory } from "../documents/version-history";
 import { saveDocumentAs } from "../documents/save-document";
 import { createNewTab } from "../documents/tabs";
 import { isMarkdownPath } from "../filesystem/path-utils";
@@ -57,6 +57,7 @@ export function initMenuBindings(): void {
   on("menuSaveAs", () => void saveDocumentAs());
   on("menuSlides", () => void import("../preview/slides").then(module => module.startSlides()));
   bindSlidesButton();
+  installVersionHistory();
   on("menuExport", () => dialog("exportDialog").showModal());
   on("menuHistory", () => void showVersionHistory());
   on("menuFocus", toggleFocus);

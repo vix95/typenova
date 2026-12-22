@@ -22,3 +22,6 @@ declare module "mammoth/mammoth.browser.min.js" {
   const mammoth: Mammoth;
   export default mammoth;
 }
+
+/** Vite: the modules a pattern names, each loaded when asked for. */
+interface ImportMeta { glob(pattern: string, options: { query: "?inline"; import: "default" }): Record<string, () => Promise<string>> }

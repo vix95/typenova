@@ -68,6 +68,17 @@ export const FENCE_PATTERN = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 export const HEADING_PATTERN = /^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/;
 export const WIKI_LINK_PATTERN = /\[\[([^\]|#]+)?(?:#([^\]|]+))?(?:\|[^\]]+)?\]\]/g;
 
+/** How many lines the front matter takes (`---`, YAML, `---`), 0 when a text has none: at least one `name:` line must stand in it, or it is only a rule. Its comments are not headings. */
+export function frontMatterLines(lines: readonly string[]): number {
+  if (!/^---\s*$/.test(lines[0] ?? "")) return 0;
+  let named = false;
+  for (let index = 1; index < lines.length && index < 500; index++) {
+    if (/^(?:---|\.\.\.)\s*$/.test(lines[index])) return named ? index + 1 : 0;
+    named ||= /^[^\s#:][^:]*:(?:\s|$)/.test(lines[index]);
+  }
+  return 0;
+}
+
 export const normalizeFileKey = (value: string) => value.replace(/\\\\/g, "/").replace(/^\.\//, "").toLocaleLowerCase();
 
 function pushIndexed<K, V>(index: Map<K, V[]>, key: K, value: V): void {
@@ -152,7 +163,7 @@ async function scanHeadings(ctx: IndexContext, index: SectionIndexes): Promise<b
     index.linesByPath.set(file.path, lines);
     const stack: SectionNode[] = [];
     const fence: FenceState = { marker: null, length: 0 };
-    for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+    for (let lineIndex = frontMatterLines(lines); lineIndex < lines.length; lineIndex++) {
       if (lineIndex > 0 && lineIndex % 1000 === 0) {
         ctx.report("headings", 8 + ((fileIndex + lineIndex / Math.max(1, lines.length)) / fileTotal) * 47, fileIndex + 1, lineIndex);
         if (await ctx.pause()) return false;

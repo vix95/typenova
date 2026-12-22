@@ -80,3 +80,7 @@ body.writer-mode .cm-activeLine { background: transparent !important; }
 .cm-writer-due { display: inline-block; margin: 0 2px; padding: 0 7px; border: 1px solid var(--line); border-radius: 10px; color: var(--soft); font-size: .86em; line-height: 1.5; white-space: nowrap; }
 .cm-writer-due.is-late { border-color: var(--chg); color: var(--chg); }
 .cm-writer-due-source { color: var(--soft); }
+
+/* The front matter, as it is written: quiet, in the letters of code. */
+.cm-writer-front { color: var(--soft); font: 13px/1.6 var(--tn-font-mono); }
+.cm-writer-front span { color: inherit; font-weight: inherit; text-decoration: none; }

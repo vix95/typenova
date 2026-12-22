@@ -22,7 +22,7 @@ import { rememberRecentFile } from "./file-actions";
 import { hasUnsavedChanges, isActiveTab, savedTextOf, textOfTab } from "./open-documents";
 import { settlePreview } from "./preview-tab";
 import { noteFileSaved } from "./project-index";
-import { saveDocumentVersion as saveVersion, writeRecoverySnapshot as recoveryWrite } from "./recovery-store";
+import { saveDocumentVersion as saveVersion } from "./recovery-store";
 import { changedOnDisk, confirmOverwriteOfChangedFile } from "./save-conflict";
 import { sameSessionPath } from "./session";
 import { flushNotebooks } from "../notebook/notebook-host";
@@ -63,7 +63,7 @@ async function writeJob({ tab, path, doc }: SaveJob, ask: boolean): Promise<Writ
     if (!await confirmOverwriteOfChangedFile(basename(path))) return "cancelled";
   }
   const before = savedTextOf(tab);
-  if (before && before !== text) void saveVersion(before, tab.path);
+  if (before && before !== text) void saveVersion(before, tab.path, !ask);
   await saveTextFile(path, text, format);
   noteFileSaved(path, text);
   document.dispatchEvent(new CustomEvent("typenova:file-saved", { detail: { path } }));
@@ -77,7 +77,6 @@ function noteSaved({ tab, path, doc }: SaveJob): void {
   const pathChanged = tab.path !== path, changedSince = !textOfTab(tab).eq(doc);
   tab.path = path; tab.label = basename(path); tab.savedText = doc.toString(); tab.dirty = changedSince;
   settlePreview(tab);
-  localStorage.removeItem("typenova.recoveryHandled");
   if (!isActiveTab(tab)) { renderTabs(); return; }
   documentState.currentPath = path; documentState.untitledLabel = tab.label; documentState.savedText = tab.savedText;
   if (changedSince) setDirty(); else setClean();
@@ -85,7 +84,6 @@ function noteSaved({ tab, path, doc }: SaveJob): void {
   persistOpenSession();
   syncPreviewForActiveDocument();
   if (pathChanged) { clearPreviewCache(); void configureLanguageForTab(tab); schedulePreview(); }
-  if (!changedSince) void recoveryWrite({ text: "", path, updated: Date.now() }).catch(() => { });
 }
 
 /** Saves run one after another: a second one started during the first would take the file just written for a change from outside. */

@@ -14,6 +14,9 @@ function movedPath(path: string, move: PathMove): string | null {
   return text.toLowerCase().startsWith(`${from.toLowerCase()}/`) ? to + text.slice(from.length) : null;
 }
 
+/** Where an item that is at `path` now was before the move. */
+export const pathBeforeMove = (path: string, move: PathMove): string => movedPath(path, { from: move.to, to: move.from }) ?? path;
+
 function parentOf(path: string): string {
   const text = trimmed(path);
   const cut = text.lastIndexOf("/");

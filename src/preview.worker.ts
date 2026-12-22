@@ -5,6 +5,7 @@ import texmath from "markdown-it-texmath";
 import { wikiLinks } from "./preview/wiki-link-plugin";
 import { imageEmbeds } from "./preview/image-embeds-plugin";
 import { callouts } from "./preview/callouts";
+import { frontMatterBox } from "./preview/front-matter";
 import katex from "katex";
 import hljs from "highlight.js/lib/common";
 
@@ -64,6 +65,7 @@ const md: MarkdownIt = new MarkdownIt({
   .use(taskLists, { enabled: true, label: true })
   .use(imageEmbeds)
   .use(callouts)
+  .use(frontMatterBox)
   .use(wikiLinks)
   .use(texmath, { engine: katex, delimiters: "dollars", katexOptions: { throwOnError: false, strict: "ignore", trust: false } });
 

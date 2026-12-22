@@ -84,3 +84,11 @@ test("a link between notes is read by its other name, its section, or its file w
   assert.equal(shown("plan.md#"), "plan.md#");
   assert.equal(shown(".md"), ".md");
 });
+
+test("the address of a link is told as it is on the web, readable for a file, and not without end", async () => {
+  const { shownAddress } = await model();
+  assert.equal(shownAddress("https://example.com/a%20b?q=%C5%BC"), "https://example.com/a%20b?q=%C5%BC");
+  assert.equal(shownAddress("docs/plan%20B.md#za%C5%BC%C3%B3%C5%82%C4%87"), "docs/plan B.md#zażółć");
+  assert.equal(shownAddress("100%.md"), "100%.md");
+  assert.equal(shownAddress(`https://e.com/${"x".repeat(400)}`).length, 301);
+});

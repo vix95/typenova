@@ -9,7 +9,7 @@ import { insertChartFromFile, openActiveFileInDataViewer } from "../data/data-op
 import { documentState } from "../documents/document-state";
 import { openDocument } from "../documents/file-actions";
 import { focusNeighborGroup, toggleSplit } from "../documents/groups";
-import { showVersionHistory } from "../documents/recovery";
+import { showVersionHistory } from "../documents/version-history";
 import { saveDocument, saveDocumentAs } from "../documents/save-document";
 import { toggleShowHiddenSections } from "../documents/section-visibility";
 import { editBookmarkAtCaret } from "../editor/bookmark-dialogs";

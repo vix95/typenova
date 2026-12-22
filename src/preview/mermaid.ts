@@ -7,15 +7,17 @@ import { isDark, lookKey } from "../layout/look";
 let mermaidObserver: IntersectionObserver | null = null;
 let mermaidPromise: Promise<any> | null = null;
 let mermaidThemeKey = "";
+const tokenNow = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+/** The light look (`tokens.css`), for paper: a print or an exported page is light whatever the program looks like. */
+const PAPER: Record<string, string> = { "--ink": "#191c1c", "--soft": "#586060", "--line": "#d9dcdc", "--page": "#ffffff", "--code": "#f6f7f7", "--hover": "#e5e7e7", "--markink": "#191c1c", "--chg": "#a8660a" };
+const tokenOnPaper = (name: string): string => PAPER[name] ?? tokenNow(`--marker-${document.documentElement.dataset.marker || "yellow"}`);
 /** The colours of a diagram are the colours of the page it is drawn on (Mermaid needs plain values, so they are read from the tokens). */
-function mermaidConfig() {
-  const styles = getComputedStyle(document.documentElement);
-  const token = (name: string): string => styles.getPropertyValue(name).trim();
+function mermaidConfig(token = tokenNow, dark = isDark()) {
   const ink = token("--ink"), soft = token("--soft"), line = token("--line"), page = token("--page"), code = token("--code"), hover = token("--hover"), mark = token("--mark"), markInk = token("--markink");
   return {
     startOnLoad: false, securityLevel: "strict", fontFamily: "inherit", theme: "base",
     themeVariables: {
-      darkMode: isDark(), background: "transparent", textColor: ink, lineColor: soft, gridColor: line, todayLineColor: token("--chg"),
+      darkMode: dark, background: "transparent", textColor: ink, lineColor: soft, gridColor: line, todayLineColor: token("--chg"),
       primaryColor: code, primaryTextColor: ink, primaryBorderColor: soft,
       secondaryColor: hover, secondaryTextColor: ink, secondaryBorderColor: line,
       tertiaryColor: page, tertiaryTextColor: ink, tertiaryBorderColor: line,
@@ -75,6 +77,12 @@ export async function renderMermaidSvg(source: string, id: string): Promise<stri
   initializeMermaidTheme(mermaid);
   try { return (await mermaid.render(id, source)).svg; }
   finally { document.getElementById(`d${id}`)?.remove(); } // a failed render leaves its error drawing in the page
+}
+/** A diagram for paper. Its colours come with the source, so that the diagrams on the screen keep theirs. */
+export function renderMermaidOnPaper(source: string, id: string): Promise<string> {
+  const { theme, themeVariables } = mermaidConfig(tokenOnPaper, false), look = `%%{init: ${JSON.stringify({ theme, themeVariables })}}%%\n`;
+  const front = /^\s*---\r?\n[\s\S]*?\r?\n---\r?\n/.exec(source)?.[0] ?? "";
+  return renderMermaidSvg(front + look + source.slice(front.length), id);
 }
 export function refreshMermaidTheme() {
   const rendered = Array.from(previewContent.querySelectorAll<HTMLElement>(".mermaid-container[data-mermaid-source]"));

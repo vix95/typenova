@@ -7,7 +7,7 @@ import { showToast } from "../ui/toast";
 import { view } from "../editor/editor-view";
 import { syncPreviewToEditor } from "../editor/scroll-sync";
 import { navigateToHeadingLine } from "../outline/outline";
-import { anchorSlug, classifyLink, headingLineOf, type LinkTarget } from "../writer/writer-model";
+import { anchorSlug, classifyLink, headingLineOf, shownAddress, type LinkTarget } from "../writer/writer-model";
 
 /** Opens what a link points to. A relative path is read from the folder of `sourcePath`, the document the link is in. */
 export async function followDocumentLink(target: LinkTarget, sourcePath: string | null): Promise<void> {
@@ -59,8 +59,18 @@ function onLinkClick(event: MouseEvent): void {
   void followDocumentLink(target, source);
 }
 
+/** The address of a link in rendered Markdown is shown as its tooltip: where a click leads, before it is made. A link that shows its address already gets none (`tooltip.ts`). */
+function tellAddress(event: Event): void {
+  const link = event.target instanceof Element ? event.target.closest<HTMLElement>(".markdown-body a[href], #preview a[href], .reading-content a[href], a.wikilink[data-wiki-link]") : null;
+  if (!link || link.dataset.tooltip) return;
+  const written = link.dataset.wikiLink ?? link.getAttribute("href") ?? "";
+  link.dataset.tooltip = shownAddress(written);
+}
+
 /** Listens after every other handler (on the window, as the event bubbles), so a part that handles its own links keeps them. */
 export function listenForDocumentLinks(): void {
   window.addEventListener("click", onLinkClick);
   window.addEventListener("auxclick", onLinkClick);
+  // Before the tooltips hear of it.
+  for (const event of ["pointerover", "focusin"]) document.addEventListener(event, tellAddress, true);
 }
