@@ -91,3 +91,11 @@ export function headingLineOf(text: string, id: string): number {
   }
   return 0;
 }
+
+const LONGEST_ADDRESS = 300;
+/** An address as it is told to the person. One on the web stays exactly as it is written (what looks like a letter may be another one); a path of a file is read without its percent codes. */
+export function shownAddress(written: string): string {
+  let text = written.trim();
+  if (classifyLink(text).kind !== "external") { try { text = decodeURIComponent(text); } catch { /* a literal percent stays */ } }
+  return text.length > LONGEST_ADDRESS ? `${text.slice(0, LONGEST_ADDRESS)}…` : text;
+}

@@ -156,6 +156,8 @@ export function initTooltips(): void {
   document.body.append(appTooltip);
   document.addEventListener("pointerover", event => {
     if (!(event instanceof PointerEvent) || event.pointerType === "touch") return;
+    // What the tooltip belongs to may have gone from under the pointer (another mode, a redrawn page), and then nothing leaves it.
+    if (tooltipTarget && !tooltipTarget.getClientRects().length) hideAppTooltip();
     const next = tooltipTargetFromEvent(event.target);
     if (!next) return;
     if (next === tooltipTarget) return;

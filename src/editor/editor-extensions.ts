@@ -22,7 +22,6 @@ import { documentState } from "../documents/document-state";
 import { updateQuickStats } from "../documents/document-stats";
 import { openDocument } from "../documents/file-actions";
 import { saveDocument, saveDocumentAs, scheduleAutoSave } from "../documents/save-document";
-import { scheduleRecovery } from "../documents/recovery";
 import { initialDocumentText } from "../documents/start-text";
 import { configureLanguageForTab } from "../documents/tabs";
 import { editorThemeCompartment, languageCompartment, lineNumbersCompartment, performanceCompartment, whitespaceCompartment, wrapping } from "./compartments";
@@ -170,7 +169,6 @@ export const editorExtensions = [
       markDirty();
       updateQuickStats();
       schedulePreview();
-      scheduleRecovery();
       scheduleAutoSave();
       const nextPerformanceMode = update.state.doc.length >= 1_000_000;
       if (nextPerformanceMode !== documentState.performanceMode) {

@@ -63,3 +63,11 @@ test("nothing to do gives no edits", () => {
   assert.deepEqual(planReferenceMove("no links here", DOC, DOC, move), []);
   assert.deepEqual(planReferenceMove("![x](assets/else.png)", DOC, DOC, move), []);
 });
+
+test("a closed note that moved itself is planned from where it was", async () => {
+  const { pathBeforeMove } = await import("../.test-build/filesystem/reference-move.js");
+  const move = { from: "D:\\notes\\old", to: "D:\\notes\\new\\place" };
+  assert.equal(pathBeforeMove("D:\\notes\\new\\place\\a.md", move), "D:/notes/old/a.md");
+  assert.equal(pathBeforeMove("D:\\notes\\other.md", move), "D:\\notes\\other.md");
+  assert.equal(planReferenceMove("[r](../root.md) [s](b.md)", "D:/notes/old/a.md", "D:\\notes\\new\\place\\a.md", move).length, 1, "a neighbour that moved along needs nothing");
+});

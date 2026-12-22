@@ -8,7 +8,6 @@ Size: **S** small, **M** medium, **L** large. Items are in the proposed order. T
 
 - [x] **S** Run `cargo test` in CI (on pull requests).
 - [ ] **S** Run CI on pushes to `main` too.
-- [ ] **M** Recover the unsaved text of every tab after a crash, with tests. Today: one snapshot under the key `"last"`, of the active document only (`src/documents/recovery-store.ts`).
 - [ ] **S** Write the link index atomically (temporary file, then rename) and check every entry when it is read. Today: written directly, and only the version and the array are checked (`src/filesystem/project-index-store.ts`).
 - [ ] **M** Refresh the index only for the changed paths; keep the full walk as reconciliation. Today: every batch of changes calls `recheckIndex()`, which walks the whole tree (`src/project/external-changes.ts`, `src/graph/project-index-engine.ts`).
 - [ ] **S–M** Show the state of the index: fresh, checking, too large, number of problems.
@@ -37,7 +36,7 @@ Size: **S** small, **M** medium, **L** large. Items are in the proposed order. T
 ## P2 — Knowledge engine
 
 - [ ] **S–M** Path between two sections, with an explanation of every step.
-- [ ] **M** Local version history: filter by document, difference from the current text, a larger limit (today 20 versions for the whole program).
+- [ ] **S** Local version history: the difference from the current text.
 - [ ] **M** Git history of one file and comparison with a revision (`git_log` in `src-tauri/src/git.rs` takes no path).
 - [ ] **M** Graph filter by date (the index keeps no date).
 - [ ] **M–L** Topic clusters, bridges, centrality where it answers a question.

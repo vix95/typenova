@@ -2,6 +2,20 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.218] - 2026-12-23
+
+### Added
+
+- The address of a link is shown when the pointer is over it, in the preview, the reading and the Write mode.
+- The front matter of a note (YAML) is shown as a list of its properties.
+
+### Fixed
+
+- After a crash the unsaved text of every open document is offered back, not only of the one in use. What is declined stays in the version history.
+- The version history keeps 20 versions of each document instead of 20 altogether, shows those of the document in use, and follows a renamed file. A version comes back into its open document as an edit that can be undone.
+- When a file is moved or renamed, the links in closed notes follow it too, with one Undo for all.
+- HTML export and print: diagrams, charts, formulas, callouts and the colours of code look as in the preview. A print has all the pages, white margins, and no messages of the program on it.
+
 ## [0.5.217] - 2026-12-22
 
 ### Added

@@ -139,3 +139,9 @@ dialog.compare-dialog > .dialog-content { display: flex; flex-direction: column;
 .compare-text.gap { background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--soft) 10%, transparent) 5px 10px); }
 .compare-text.is-current { box-shadow: inset 3px 0 0 var(--mark); }
 .compare-grid .is-right { border-left: 1px solid var(--line); }
+
+/* A question of the program may have several lines (a list of files, a second paragraph). */
+#appPromptMessage { max-height: 50vh; overflow: auto; white-space: pre-line; overflow-wrap: anywhere; }
+/* Version history: this document or all of them, as wide as its two choices. */
+.history-scope { width: fit-content; margin: 0; }
+.history-scope[hidden] { display: none; }

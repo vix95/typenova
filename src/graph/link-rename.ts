@@ -1,5 +1,5 @@
 /** Renaming a section: which `[[links]]` have to change so that they keep pointing at it. Pure (no DOM, no files): it gets the texts and says which characters to replace. It resolves links exactly like the section graph does, so a link is rewritten only when the graph would have drawn it to the renamed section. */
-import { consumeFenceLine, HEADING_PATTERN, normalizeFileKey, WIKI_LINK_PATTERN, type FenceState } from "./section-model.js";
+import { consumeFenceLine, frontMatterLines, HEADING_PATTERN, normalizeFileKey, WIKI_LINK_PATTERN, type FenceState } from "./section-model.js";
 
 export interface RenameRequest {
   /** The file of the renamed section and the line of its heading (1-based), in the text given for that file (which already has the new heading). */
@@ -61,8 +61,9 @@ function splitLines(text: string): { lines: string[]; starts: number[] } {
 function headingsOf(source: SourceText, lines: readonly string[]): Heading[] {
   const found: Heading[] = [];
   const fence: FenceState = { marker: null, length: 0 };
+  const start = frontMatterLines(lines);
   lines.forEach((line, index) => {
-    if (consumeFenceLine(fence, line) || fence.marker) return;
+    if (index < start || consumeFenceLine(fence, line) || fence.marker) return;
     const match = HEADING_PATTERN.exec(line);
     if (match) found.push({ path: source.path, name: source.name, line: index + 1, title: titleOf(match[2]) });
   });
