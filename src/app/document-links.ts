@@ -18,7 +18,16 @@ export async function followDocumentLink(target: LinkTarget, sourcePath: string 
   if (!absolute && !base) { showToast(langText("Zapisz dokument, żeby otwierać linki do plików.", "Save the document to open links to files.")); return; }
   const path = absolute ? target.path : `${base}/${target.path.replace(/^\.\//, "")}`;
   const result = await showFileTab(path);
-  if (result !== "shown") showToast(langText(`Nie można otworzyć pliku ${target.path}.`, `The file ${target.path} could not be opened.`));
+  if (result !== "shown") { showToast(langText(`Nie można otworzyć pliku ${target.path}.`, `The file ${target.path} could not be opened.`)); return; }
+  if (target.section) goToSection(target.section);
+}
+
+/** In the document just shown, the heading a link names after `#`; the editor goes there and the preview follows. */
+function goToSection(section: string): void {
+  const line = headingLineOf(view.state.doc.toString(), section);
+  if (!line) { showToast(langText(`W pliku nie ma sekcji „${section}”.`, `The file has no section “${section}”.`)); return; }
+  navigateToHeadingLine(line);
+  syncPreviewToEditor();
 }
 
 /** The place an anchor names. The preview draws only the blocks on screen, so there the heading is found in the document's text and the editor goes to it (the preview follows). Elsewhere it is looked for among the drawn elements: by its id, else by a heading of the same words. */

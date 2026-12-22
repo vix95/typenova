@@ -25,7 +25,7 @@ export function languageLabel(info: string): string {
 }
 
 /** What a link points to, for Ctrl+click: an address on the web or a mail address, a path to a file, or an anchor in the same document. */
-export type LinkTarget = { kind: "external"; url: string } | { kind: "file"; path: string } | { kind: "anchor"; id: string } | { kind: "none" };
+export type LinkTarget = { kind: "external"; url: string } | { kind: "file"; path: string; section?: string } | { kind: "anchor"; id: string } | { kind: "none" };
 
 export function classifyLink(target: string): LinkTarget {
   const value = target.trim().replace(/^<|>$/g, "");
@@ -33,9 +33,11 @@ export function classifyLink(target: string): LinkTarget {
   if (/^(?:https?:|mailto:|tel:)/i.test(value)) return { kind: "external", url: value };
   if (value.startsWith("#")) return { kind: "anchor", id: value.slice(1) };
   if (/^[a-z][a-z0-9+.-]*:/i.test(value) && !/^[a-z]:[\\/]/i.test(value)) return { kind: "none" };
-  let path = value.split(/[?#]/, 1)[0];
-  try { path = decodeURIComponent(path); } catch { /* a literal percent stays */ }
-  return path ? { kind: "file", path } : { kind: "none" };
+  const decode = (text: string): string => { try { return decodeURIComponent(text); } catch { return text; } };
+  const path = decode(value.split(/[?#]/, 1)[0]);
+  const hash = value.indexOf("#"), section = hash >= 0 ? decode(value.slice(hash + 1)).trim() : "";
+  if (!path) return { kind: "none" };
+  return section ? { kind: "file", path, section } : { kind: "file", path };
 }
 
 /** The TeX of a paragraph that is one display formula (`$$ … $$`, on one line or several); null when the paragraph is anything else. */
