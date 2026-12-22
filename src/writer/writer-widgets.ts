@@ -17,6 +17,13 @@ export class BulletWidget extends WidgetType {
   toDOM(): HTMLElement { const mark = document.createElement("span"); mark.className = "cm-writer-bullet"; mark.textContent = BULLET; mark.setAttribute("aria-hidden", "true"); return mark; }
 }
 
+/** The day a task of a note is due (`@2026-12-24`), drawn as a small label: the day and how far it is, late ones in the colour of lateness. */
+export class DueWidget extends WidgetType {
+  constructor(private readonly text: string, private readonly late: boolean) { super(); }
+  eq(other: WidgetType): boolean { return other instanceof DueWidget && other.text === this.text && other.late === this.late; }
+  toDOM(): HTMLElement { const chip = document.createElement("span"); chip.className = `cm-writer-due${this.late ? " is-late" : ""}`; chip.textContent = this.text; return chip; }
+}
+
 export class CheckboxWidget extends WidgetType {
   constructor(private readonly done: boolean) { super(); }
   eq(other: WidgetType): boolean { return other instanceof CheckboxWidget && other.done === this.done; }

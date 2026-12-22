@@ -16,7 +16,9 @@ import { relativeTime } from "../git-ui/git-graph";
 import { rootContaining } from "../filesystem/project-roots";
 import { installNotesSearch } from "../search/notes-search";
 import { createNoteSearch, searchHint, withoutEnding, type NoteSearchView } from "../search/search-view";
-import { mostUrgent } from "../tasks/board-model";
+import { dayOf, mostUrgent } from "../tasks/board-model";
+import { installNoteTasks, NOTE_TASKS_EVENT, noteTasks, openNoteTask, refreshNoteTasks } from "../tasks/note-tasks";
+import { openTasks, type NoteTask } from "../tasks/note-tasks-model";
 import { boardById, boardData, onTasksChanged, tasksReady } from "../tasks/board-store";
 import { openTask } from "../tasks/task-dialog";
 import { dueText, waitingText } from "../tasks/task-texts";
@@ -105,16 +107,32 @@ function commitsPart(): HTMLElement | null {
   return section;
 }
 
+/** A task of a note, with the name of its note and a sign that tells it from the tasks of the board. */
+function noteTaskRow(task: NoteTask, now: number): HTMLButtonElement {
+  const due = dueText(task, now), button = row(task.title, withoutEnding(basename(task.path)), due?.text ?? "", () => void openNoteTask(task), due?.late);
+  const sign = el("span", "start-priority start-note-task");
+  sign.innerHTML = ICONS.note;
+  button.prepend(sign);
+  button.dataset.tooltip = `${task.path}:${task.line}`;
+  return button;
+}
+
 function tasksPart(): HTMLElement {
   const section = part(langText("Do zajęcia się", "To take up"), "start-tasks", textButton("quiet-button", langText("Wszystkie zadania", "All tasks"), () => showPage("tasks"))), now = Date.now();
   if (!loaded.own) return waiting(section, TASKS, [8, 56, 18]);
   const tasks = mostUrgent(boardData(), now, TASKS), several = boardData().boards.length > 1;
-  for (const task of tasks) {
-    const due = dueText(task, now), button = row(task.title, several ? boardById(task.board)?.name ?? "" : "", due?.text ?? waitingText(task, now), () => openTask(task.id), due?.late);
-    button.prepend(el("span", "start-priority", `P${task.priority}`));
-    section.append(button);
-  }
-  if (!tasks.length) section.append(el("p", "muted", boardData().boards.length ? langText("Nic nie czeka.", "Nothing is waiting.") : langText("Tu zobaczysz pięć najważniejszych zadań.", "Here you will see the five most important tasks.")));
+  // The tasks of the notes due within a week come in by their day among those of the board; a task of the board with no day keeps its place after them.
+  const fromNotes = openTasks(noteTasks(), dayOf(now), 7).slice(0, TASKS);
+  const rows: { due: string; draw: () => HTMLButtonElement }[] = [
+    ...tasks.map((task, order) => ({ due: task.due ?? `9999-${String(order).padStart(2, "0")}`, draw: () => {
+      const due = dueText(task, now), button = row(task.title, several ? boardById(task.board)?.name ?? "" : "", due?.text ?? waitingText(task, now), () => openTask(task.id), due?.late);
+      button.prepend(el("span", "start-priority", `P${task.priority}`));
+      return button;
+    } })),
+    ...fromNotes.map(task => ({ due: task.due, draw: () => noteTaskRow(task, now) })),
+  ].sort((a, b) => a.due.localeCompare(b.due)).slice(0, TASKS + 2);
+  section.append(...rows.map(item => item.draw()));
+  if (!rows.length) section.append(el("p", "muted", boardData().boards.length || noteTasks().length ? langText("Nic nie czeka.", "Nothing is waiting.") : langText("Tu zobaczysz najważniejsze zadania: z tablicy i z notatek (- [ ] zadanie @2026-12-24).", "Here you will see the most important tasks: of the board and of the notes (- [ ] task @2026-12-24).")));
   return section;
 }
 
@@ -141,6 +159,7 @@ async function refresh(): Promise<void> {
   await Promise.all([usageReady, tasksReady, mottosReady, stickyReady]);
   if (!loaded.own) { loaded.own = true; draw(); }
   if (await readNotedDays() && mine === asked) draw();
+  await refreshNoteTasks();
   // Some more than are shown: a note that is gone leaves its place to the next one.
   const candidates = shown(mostUsedNotes(NOTES * 4), note => note.path).slice(0, NOTES * 2), there = await Promise.all(candidates.map(note => exists(note.path).catch(() => true)));
   candidates.forEach((note, index) => { if (!there[index]) forgetUse(note.path); });
@@ -196,6 +215,8 @@ export function initStartPage(): void {
   document.addEventListener(INCOGNITO_EVENT, () => void refresh());
   registerPage("start", { element: "startPage", button: "sidebarStartTab", shown: () => { nextMotto(); void refresh(); field.focus({ preventScroll: true }); } });
   onTasksChanged(draw);
+  document.addEventListener(NOTE_TASKS_EVENT, draw);
+  installNoteTasks(() => showPage("start"));
   onStickyChanged(draw);
   for (const event of ["typenova:git-changed", "typenova:files-changed", "typenova:daily-notes-changed"]) document.addEventListener(event, () => void refresh());
   window.addEventListener("focus", () => void refresh());

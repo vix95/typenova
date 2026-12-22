@@ -1,4 +1,8 @@
 /** The page with the tasks: one project at a time, its stages side by side and the cards in them. */
+import { NOTE_TASKS_EVENT, noteTasks, openNoteTask, refreshNoteTasks } from "./note-tasks";
+import { openTasks } from "./note-tasks-model";
+import { basename } from "../filesystem/path-utils";
+import { withoutEnding } from "../search/search-view";
 import { $ } from "../app/dom";
 import { registerPage, shownPage } from "../app/pages";
 import { createNewTab } from "../documents/tabs";
@@ -9,7 +13,7 @@ import { el, iconButton, textButton } from "../ui/element";
 import { menuButton, type MenuItem } from "../ui/menu-button";
 import { askForName } from "../ui/name-dialog";
 import { installCardDrag } from "./board-drag";
-import { addStage, addTask, boardMarkdown, moveStage, moveTask, readQuickTask, removeBoard, removeStage, renameBoard, renameStage, setStageCloses, tagsOf, tasksIn, type Board, type Priority, type Stage, type Task, type TaskFilter } from "./board-model";
+import { addStage, addTask, dayOf, boardMarkdown, moveStage, moveTask, readQuickTask, removeBoard, removeStage, renameBoard, renameStage, setStageCloses, tagsOf, tasksIn, type Board, type Priority, type Stage, type Task, type TaskFilter } from "./board-model";
 import { boardById, boardData, changeTasks, createBoard, installTaskArchive, onTasksChanged, tasksReady } from "./board-store";
 import { openTaskArchive } from "./task-archive";
 import { openTask } from "./task-dialog";
@@ -126,6 +130,26 @@ function column(now: Board, stage: Stage, time: number): HTMLElement {
   return section;
 }
 
+/** The tasks with a date in the notes (`- [ ] … @2026-12-24`): read only here, they are changed in their notes, which a card opens. */
+function notesColumn(time: number): HTMLElement | null {
+  const tasks = openTasks(noteTasks(), dayOf(time));
+  if (!tasks.length) return null;
+  const section = el("section", "task-stage task-stage-notes"), head = el("header"), list = el("div", "task-list"), title = langText("Z notatek", "From the notes");
+  section.setAttribute("aria-label", title);
+  head.append(el("h2", "", title), el("small", "", String(tasks.length)));
+  list.append(...tasks.map(task => {
+    const button = el("button", "task-card"), meta = el("span", "task-meta"), due = dueText(task, time);
+    button.type = "button";
+    if (due) meta.append(el("span", due.late ? "is-late" : "", due.text));
+    meta.append(el("span", "", withoutEnding(basename(task.path))));
+    button.append(el("span", "task-title", task.title), meta);
+    button.addEventListener("click", () => void openNoteTask(task));
+    return button;
+  }));
+  section.append(head, list);
+  return section;
+}
+
 // ---- The bar with the projects
 
 async function newBoard(): Promise<void> {
@@ -185,10 +209,17 @@ function draw(): void {
   if (shownPage() !== "tasks" || document.body.classList.contains("task-dragging")) return;
   const page = $("tasksPage"), now = board(), focused = document.activeElement instanceof HTMLElement && page.contains(document.activeElement) ? document.activeElement.dataset.task : undefined;
   page.setAttribute("aria-label", langText("Zadania", "Tasks"));
-  if (!now) { page.replaceChildren(welcome()); return; }
+  if (!now) {
+    // The tasks of the notes do not need a project of the board.
+    const notes = notesColumn(Date.now()), holder = el("div", "task-stages task-stages-notes-only");
+    if (notes) holder.append(notes);
+    page.replaceChildren(welcome(), ...(notes ? [holder] : []));
+    return;
+  }
   const scrolled = new Map([...page.querySelectorAll<HTMLElement>("[data-stage]")].map(list => [list.dataset.stage, list.scrollTop])), left = page.querySelector(".task-stages")?.scrollLeft ?? 0;
   const stages = el("div", "task-stages"), time = Date.now();
-  stages.append(...now.stages.map(stage => column(now, stage, time)));
+  const fromNotes = notesColumn(time);
+  stages.append(...now.stages.map(stage => column(now, stage, time)), ...(fromNotes ? [fromNotes] : []));
   page.replaceChildren(bar(now), stages);
   stages.scrollLeft = left;
   for (const list of page.querySelectorAll<HTMLElement>("[data-stage]")) list.scrollTop = scrolled.get(list.dataset.stage) ?? 0;
@@ -196,9 +227,10 @@ function draw(): void {
 }
 
 export function installTasksPage(): void {
-  registerPage("tasks", { element: "tasksPage", button: "sidebarTasksTab", shown: () => { draw(); $("tasksPage").focus({ preventScroll: true }); } });
+  registerPage("tasks", { element: "tasksPage", button: "sidebarTasksTab", shown: () => { draw(); $("tasksPage").focus({ preventScroll: true }); void refreshNoteTasks(); } });
   installTaskArchive();
   onTasksChanged(draw);
+  document.addEventListener(NOTE_TASKS_EVENT, draw);
   void tasksReady.then(draw);
   $("tasksPage").addEventListener("keydown", moveByKeys);
   installCardDrag($("tasksPage"), (task, stage, before) => changeTasks(data => moveTask(data, task, stage, before, Date.now())));

@@ -7,7 +7,7 @@ export const dayText = (day: string, withYear = false): string => new Date(`${da
 export const daysText = (count: number): string => langText(count === 1 ? "1 dzień" : `${count} dni`, count === 1 ? "1 day" : `${count} days`);
 
 /** The deadline as a person says it, or null. `late` asks for attention. */
-export function dueText(task: Task, now: number): { text: string; late: boolean } | null {
+export function dueText(task: Pick<Task, "due">, now: number): { text: string; late: boolean } | null {
   const left = daysToDue(task, now);
   if (left === null) return null;
   if (left < 0) return { text: langText(`${daysText(-left)} po terminie`, `${daysText(-left)} overdue`), late: true };
