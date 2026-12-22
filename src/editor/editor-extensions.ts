@@ -6,6 +6,7 @@ import { highlightActiveLine, lineNumbers, drawSelection, EditorView, keymap, ty
 import { history, indentWithTab, defaultKeymap, historyKeymap } from "@codemirror/commands";
 import { editorTheme, syntaxTheme } from "./themes";
 import { Prec } from "@codemirror/state";
+import { snippetHooks } from "./snippet-hooks";
 import { acceptCompletion, autocompletion } from "@codemirror/autocomplete";
 import { search, openSearchPanel, searchKeymap } from "@codemirror/search";
 import { createSearchPanel } from "./search-panel";
@@ -103,11 +104,11 @@ export const editorExtensions = [
   languageCompartment.of([]),
   editorThemeCompartment.of(editorTheme()),
   syntaxTheme(),
-  // Give completion acceptance higher priority than the ordinary indentWithTab binding.
+  // Give completion acceptance, then the word of an own snippet, higher priority than the ordinary indentWithTab binding.
   Prec.highest(keymap.of([{
     key: "Tab",
     preventDefault: true,
-    run: (editor: EditorView) => acceptCompletion(editor) || (indentWithTab.run?.(editor) ?? false)
+    run: (editor: EditorView) => acceptCompletion(editor) || snippetHooks.expand(editor) || (indentWithTab.run?.(editor) ?? false)
   }])),
   autocompletion({ override: [completions], activateOnTyping: true }),
   search({ createPanel: createSearchPanel }),

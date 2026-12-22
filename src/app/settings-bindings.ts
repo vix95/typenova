@@ -1,4 +1,5 @@
 /** Settings dialog controls (theme, auto-save, wrapping, line numbers, margin, fonts, welcome) and help dialogs. */
+import { installOwnSnippetSettings } from "../editor/own-snippets-settings";
 import { installIncognito } from "../privacy/incognito";
 import { installIncognitoSettings } from "../privacy/incognito-settings";
 import { installDataPlaces } from "../settings/data-places";
@@ -43,6 +44,7 @@ export function initSettingsBindings(): void {
   installDataPlaces();
   installIncognito();
   installIncognitoSettings();
+  installOwnSnippetSettings();
   bindLook();
   $<HTMLInputElement>("autoSaveToggle").checked = localStorage.getItem("typenova.autoSave") === "true";
   $("autoSaveToggle").addEventListener("change", (e: Event) => { const enabled = (e.target as HTMLInputElement).checked; localStorage.setItem("typenova.autoSave", String(enabled)); if (enabled) { scheduleAutoSave(); $("statusText").textContent = documentState.currentPath ? langText("Automatyczny zapis włączony", "Auto-save enabled") : langText("Zapisz dokument raz, aby aktywować automatyczny zapis", "Save the document once to enable auto-save"); } else { cancelAutoSave(); $("statusText").textContent = langText("Automatyczny zapis wyłączony", "Auto-save disabled"); } });
