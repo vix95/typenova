@@ -34,6 +34,14 @@ export async function openNote(app, name, text) {
   await app.waitFor(`document.querySelector('.cm-content')?.innerText.includes(${JSON.stringify(text)})`, { what: `${name} in the editor` });
 }
 
+/**
+ * What of a folder is in the Recycle Bin (names), and takes it out of there for good: a test leaves nothing in the bin of the person. Windows only.
+ */
+export function takeFromRecycleBin(folder) {
+  const script = `$ErrorActionPreference='Stop'; $bin=(New-Object -ComObject Shell.Application).Namespace(10); foreach($i in @($bin.Items())){ $from=[string]$i.ExtendedProperty('System.Recycle.DeletedFrom'); if($from -and $from.StartsWith($env:TN_FOLDER,[StringComparison]::OrdinalIgnoreCase)){ $i.Name; $p=$i.Path; $info=Join-Path (Split-Path $p) ('$I'+(Split-Path $p -Leaf).Substring(2)); Remove-Item -LiteralPath $p -Recurse -Force; if(Test-Path -LiteralPath $info){ Remove-Item -LiteralPath $info -Force } } }`;
+  return execFileSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8", env: { ...process.env, TN_FOLDER: path.resolve(folder) } }).split(/\r?\n/).filter(Boolean).sort();
+}
+
 export const git = (cwd, ...args) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8" });
 
 /**

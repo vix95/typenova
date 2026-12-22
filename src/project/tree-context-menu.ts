@@ -119,7 +119,7 @@ export function showTreeContextMenu(event: MouseEvent, row: HTMLElement | null, 
     (menu!.querySelector("button:not(:disabled)") as HTMLButtonElement | null)?.focus({ preventScroll: true });
   });
 }
-/** Asks, deletes a file or a folder of an open project and closes its documents; nothing happens when the person says no. */
+/** Asks, moves a file or a folder of an open project to the trash of the system and closes its documents. Where the trash does not take it, deleting it for good is asked about on its own. */
 export async function deleteProjectEntry(path: string, isDirectory: boolean) {
   if (!documentState.projectRoots.length || !path || isOpenProjectRoot(path)) return;
   saveActiveTab();
@@ -130,12 +130,18 @@ export async function deleteProjectEntry(path: string, isDirectory: boolean) {
   const warning = unsaved.length ? `
 
 ${langText(`Zamknięte zostaną też otwarte dokumenty (${unsaved.length}) z niezapisanymi zmianami.`, `This will also close ${unsaved.length} open document(s) with unsaved changes.`)}` : "";
-  if (!await appConfirm(langText(`Czy na pewno usunąć ${itemDescription} „${itemName}”? Tej operacji nie można cofnąć.`, `Delete ${itemDescription} “${itemName}”? This action cannot be undone.`) + warning, { confirmLabel: langText("Usuń", "Delete"), primaryAction: "cancel" })) return;
-  await projectTreeController.remove(path, isDirectory);
+  if (!await appConfirm(langText(`Przenieść do kosza ${itemDescription} „${itemName}”?`, `Move the ${itemDescription} “${itemName}” to the trash?`) + warning, { confirmLabel: langText("Przenieś do kosza", "Move to the trash"), primaryAction: "cancel" })) return;
+  let forGood = false;
+  try { await projectTreeController.remove(path, isDirectory); }
+  catch (error) {
+    if (!await appConfirm(langText(`Nie można przenieść „${itemName}” do kosza: ${String(error)}\n\nUsunąć na stałe? Tego nie można cofnąć.`, `“${itemName}” cannot be moved to the trash: ${String(error)}\n\nDelete it for good? This cannot be undone.`), { confirmLabel: langText("Usuń na stałe", "Delete for good"), primaryAction: "cancel" })) return;
+    await projectTreeController.remove(path, isDirectory, true);
+    forGood = true;
+  }
   removeTabs(new Set(affected.map(tab => tab.id)));
   await updateProjectTree(); markTreeClipboardState();
   if (graphShown()) void buildGraph();
-  showToast(`${langText("Usunięto", "Deleted")}: ${itemName}`);
+  showToast(`${forGood ? langText("Usunięto na stałe", "Deleted for good") : langText("Przeniesiono do kosza", "Moved to the trash")}: ${itemName}`);
 }
 /** Asks for a name and creates a folder inside `directoryPath` (which must be inside an open project folder). */
 /** Asks for a new name and renames the entry; a document takes its config file along. */

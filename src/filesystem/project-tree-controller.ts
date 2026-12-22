@@ -103,13 +103,13 @@ export class ProjectTreeController {
    * from the tree and could not be carried by hand. The document's own operation has already succeeded, so a companion that cannot follow (or whose new name
    * is taken) stays where it is rather than failing the whole operation.
    */
-  private async followCompanions(source: string, destination: string | null, mode: "move" | "copy" | "remove"): Promise<void> {
+  private async followCompanions(source: string, destination: string | null, mode: "move" | "copy" | "remove", discard: (path: string) => Promise<void> = path => this.options.fs.remove(path)): Promise<void> {
     const fs = this.options.fs;
     for (const suffix of COMPANION_SUFFIXES) {
       const from = `${source}${suffix}`;
       try {
         if (!await fs.exists(from)) continue;
-        if (mode === "remove" || destination === null) { await fs.remove(from); continue; }
+        if (mode === "remove" || destination === null) { await discard(from); continue; }
         const to = `${destination}${suffix}`;
         if (await fs.exists(to)) continue;
         if (mode === "copy") { await fs.copyFile(from, to); continue; }
@@ -216,15 +216,17 @@ export class ProjectTreeController {
   }
 
   /** Delete an entry first, then clear transient references only when deletion succeeds. */
-  async remove(path: string, isDirectory: boolean): Promise<void> {
+  /** Moves an entry to the trash of the system or, with `forGood`, deletes it. A document takes its config file along. */
+  async remove(path: string, isDirectory: boolean, forGood = false): Promise<void> {
     const roots = this.roots();
     if (!roots.length) throw new Error(this.options.getProjectRequiredMessage());
     if (isProjectRoot(roots, path)) {
       throw new Error(this.options.getProjectRootMutationMessage());
     }
     if (!rootContaining(roots, path)) throw new Error(this.options.getOutsideProjectMessage());
-    await removeTreeEntry(path, isDirectory, this.options.fs);
-    if (!isDirectory) await this.followCompanions(path, null, "remove");
+    const trash = forGood ? undefined : this.options.fs.trash;
+    if (trash) await trash(path); else await removeTreeEntry(path, isDirectory, this.options.fs);
+    if (!isDirectory) await this.followCompanions(path, null, "remove", trash);
     this.forgetRemovedPath(path, isDirectory);
   }
 
