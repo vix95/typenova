@@ -72,6 +72,7 @@ export const commands: readonly Command[] = [
   { pl: "Historia wersji", en: "Version history", run: () => void showVersionHistory() },
   { pl: "Formatuj dokument (JSON, YAML, XML, tabele)", en: "Format document (JSON, YAML, XML, tables)", shortcut: "Shift+Alt+F", run: () => formatActiveDocument() },
   { pl: "Importuj dokument Word/HTML jako Markdown…", en: "Import Word/HTML document as Markdown…", run: () => void import("../documents/import-document").then(module => module.importDocument()) },
+  { pl: "Linki: sprawdź zepsute linki w projekcie", en: "Links: check the broken links of the project", run: () => void import("../documents/broken-links").then(module => module.openBrokenLinks()) },
   { pl: "Linki: zamień [[Tytuł]] na [[plik#Tytuł]] w projekcie", en: "Links: write [[Title]] as [[file#Title]] across the project", run: () => void import("../documents/link-rename-apply").then(module => module.qualifyProjectLinks()) },
   { pl: "Terminal: pokaż lub ukryj panel", en: "Terminal: show or hide the panel", shortcut: "Ctrl+`", run: () => toggleTerminalPanel() },
   { pl: "Wstaw wykres z pliku danych do notatki…", en: "Insert a chart from a data file into the note…", run: () => { void insertChartFromFile(); } },

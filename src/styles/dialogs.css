@@ -105,3 +105,18 @@ dialog.data-place-dialog { width: min(560px, calc(100vw - 32px)); }
 .set-row > .set-text { flex: none; width: 200px; }
 .set-error { display: block; margin-top: 4px; color: var(--chg); font-size: 12.5px; }
 .daily-template-path { overflow-wrap: anywhere; }
+
+/* "Check the links": the head with Close at its right, the notes as small headings, a row for each link (line, target, what is wrong, buttons at the end). */
+dialog.broken-links-dialog { width: min(980px, calc(100vw - 48px)); }
+dialog.broken-links-dialog > .dialog-content { display: flex; flex-direction: column; gap: 12px; width: auto; max-height: calc(100vh - 96px); }
+.broken-links-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.broken-links-body { min-height: 120px; overflow: auto; padding: 2px 4px 4px; }
+.broken-link-file { margin: 14px 0 4px; color: var(--soft); font-size: 12.5px; font-weight: 500; overflow-wrap: anywhere; }
+.broken-link-file:first-child { margin-top: 0; }
+.broken-link { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 8px; border-radius: 8px; }
+.broken-link:hover { background: var(--hover); }
+.broken-link > code { min-width: 0; padding: 1px 6px; border-radius: 5px; background: var(--code); font: 12.5px var(--tn-font-mono); overflow-wrap: anywhere; }
+.broken-link-line { flex: none; color: var(--soft); font-variant-numeric: tabular-nums; }
+.broken-link-problem { color: var(--soft); white-space: nowrap; }
+.broken-link.is-fixed .broken-link-problem { color: var(--ink); }
+.broken-link-actions { display: flex; flex: none; gap: 6px; margin-left: auto; }
