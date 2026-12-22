@@ -119,3 +119,35 @@ test("a shell that does not tell its commands still gets a history, a hidden ans
     assert.equal(await app.evaluate(`document.querySelectorAll('.terminal-history-row').length`), 0);
   } finally { await app.stop(); }
 });
+
+test("a split is not restored: the program starts with the one terminal used last, and the others wait in the list", { skip, timeout: 240000 }, async () => {
+  const folder = writeFiles(workspace("term-one"), { "note.md": "# T\n" });
+  const names = `[...document.querySelectorAll('#terminalTabs [role="tab"], #terminalTabs .terminal-tab')].map(tab => tab.dataset.id)`;
+  const ACTIVE = `document.querySelector('#terminalTabs [aria-selected="true"]')?.dataset.id`;
+  const panes = `document.querySelectorAll('#terminalBody .xterm').length`;
+  let app = await startApp({ projects: [folder] });
+  try {
+    await app.ready();
+    await openTerminal(app);
+    await readyPrompt(app, "first start");
+    for (const count of [2, 3]) {
+      await app.key("%", "Digit5", 53, 10);
+      await app.waitFor(`${panes} === ${count}`, { what: `${count} terminals side by side` });
+    }
+    const before = await app.evaluate(names), active = await app.evaluate(ACTIVE);
+    // What an earlier version stored is not taken either.
+    await app.evaluate(`localStorage.setItem('typenova.terminal.layout', JSON.stringify({ kind: 'split', dir: 'columns', children: ${JSON.stringify(before)}.map(id => ({ kind: 'pane', id })) }))`);
+    await app.sleep(2500);
+    await app.stop();
+
+    app = await startApp({ reset: false });
+    await app.ready();
+    await openTerminal(app);
+    await readyPrompt(app, "after the restart");
+    assert.equal(await app.evaluate(panes), 1, "one terminal on screen");
+    assert.deepEqual(await app.evaluate(names), before, "none is lost");
+    assert.equal(await app.evaluate(ACTIVE), active, "the one used last");
+    await app.key("%", "Digit5", 53, 10);
+    await app.waitFor(`${panes} === 2`, { what: "splitting still works" });
+  } finally { await app.stop(); }
+});

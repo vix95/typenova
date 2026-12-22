@@ -62,6 +62,26 @@ test("today's note is made and opened, and the calendar opens the days", { skip 
     const after = await app.evaluate(`document.activeElement.dataset.day`);
     assert.notEqual(before, after, "the focus moved");
     if (shots) await app.screenshot(`${shots}/daily-notes.png`);
+
+    // The menu of a day: no deletes nothing, yes deletes the file, closes its tab and takes the dot away.
+    const dayButton = `document.querySelector('.daily-calendar [data-day="${yesterday}"]')`;
+    const rightClick = () => app.evaluate(`(() => { const b = ${dayButton}, r = b.getBoundingClientRect(); b.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 5, clientY: r.top + 5 })); })()`);
+    await rightClick();
+    await app.waitFor(`document.querySelectorAll('.terminal-menu [role="menuitem"]').length === 2`, { what: "the menu of the day" });
+    if (shots) await app.screenshot(`${shots}/daily-menu.png`);
+    await app.evaluate(`document.querySelectorAll('.terminal-menu [role="menuitem"]')[1].click()`);
+    await app.waitFor(`document.getElementById('appPromptDialog').open`, { what: "the question" });
+    await app.click("#appPromptCancel");
+    await app.sleep(500);
+    assert.ok(fs.existsSync(second), "no: the note stays");
+    await app.evaluate(`${dayButton}.focus()`);
+    await app.key("Delete", "Delete", 46);
+    await app.waitFor(`document.getElementById('appPromptDialog').open`, { what: "the question after Delete" });
+    await app.click("#appPromptConfirm");
+    await app.waitFor(`${dayButton} && !${dayButton}.classList.contains('has-note')`, { what: "the dot gone" });
+    assert.equal(fs.existsSync(second), false, "the file is deleted");
+    assert.equal(await app.evaluate(`[...document.querySelectorAll('.editor-tab-label')].some(l => l.textContent === '${d}.${m}.${y}.md')`), false, "its tab is closed");
+    assert.ok(fs.existsSync(file), "the other note stays");
     assert.deepEqual(app.problems.filter(line => !ignorableProblem(line)), [], "nothing in the console");
   } finally { await app.stop({ force: true }); }
 });

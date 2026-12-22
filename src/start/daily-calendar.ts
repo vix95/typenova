@@ -1,8 +1,9 @@
-/** The card "Journal" of the start page: a month of days from Monday, the days with a note marked with a dot, today in the marker; a day opens its note (made when there is none). Arrows move the focus between days, Page Up / Page Down between months. */
+/** The card "Journal" of the start page: a month of days from Monday, the days with a note marked with a dot, today in the marker; a day opens its note (made when there is none). The menu of a day with a note (the right button, the menu key) and Delete remove the note, after a question. Arrows move the focus between days, Page Up / Page Down between months. */
 import { langText } from "../i18n/language";
 import { el, iconButton, textButton } from "../ui/element";
 import { monthWeeks } from "./daily-note-model";
-import { dayTitle, daysWithNotes, openDailyNote, today } from "./daily-notes";
+import { openTerminalMenu } from "../terminal/terminal-menu";
+import { dayTitle, daysWithNotes, deleteDailyNote, openDailyNote, today } from "./daily-notes";
 
 let shownYear = new Date().getFullYear(), shownMonth = new Date().getMonth();
 let noted = new Set<string>();
@@ -33,7 +34,23 @@ function moveFocus(days: number): void {
   requestAnimationFrame(() => document.querySelector<HTMLElement>(`.daily-calendar [data-day="${focusDay}"]`)?.focus());
 }
 
+/** Removes the note of a day and keeps the keyboard on that day. */
+async function removeNote(day: string): Promise<void> {
+  await deleteDailyNote(day);
+  await readNotedDays();
+  redrawPage();
+  document.querySelector<HTMLElement>(`.daily-calendar [data-day="${day}"]`)?.focus();
+}
+
+function dayMenu(day: string, at: { x: number; y: number } | HTMLElement): void {
+  openTerminalMenu([
+    { label: langText("Otwórz notatkę", "Open the note"), icon: "note", run: () => void openDailyNote(day) },
+    { label: langText("Usuń notatkę…", "Delete the note…"), icon: "trash", hint: "Delete", separator: true, run: () => void removeNote(day) },
+  ], at, dayTitle(day));
+}
+
 function onKey(event: KeyboardEvent): void {
+  if (event.key === "Delete" && noted.has(focusDay)) { event.preventDefault(); void removeNote(focusDay); return; }
   const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[event.key];
   if (step) { event.preventDefault(); moveFocus(step); return; }
   if (event.key === "PageUp" || event.key === "PageDown") {
@@ -53,6 +70,16 @@ function dayButton(cell: ReturnType<typeof monthWeeks>[number]): HTMLButtonEleme
   if (isToday) button.setAttribute("aria-current", "date");
   button.setAttribute("aria-label", `${dayTitle(cell.day)}${has ? langText(", jest notatka", ", has a note") : ""}`);
   button.addEventListener("click", () => { focusDay = cell.day; void openDailyNote(cell.day); });
+  if (has) {
+    button.dataset.tooltip = langText("Jest notatka. Prawy przycisk: otwórz albo usuń", "Has a note. Right button: open or delete");
+    button.addEventListener("contextmenu", event => {
+      event.preventDefault();
+      focusDay = cell.day;
+      button.focus();
+      // The menu key gives no place of the pointer.
+      dayMenu(cell.day, event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : button);
+    });
+  }
   return button;
 }
 

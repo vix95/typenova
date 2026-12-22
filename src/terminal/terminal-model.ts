@@ -248,19 +248,6 @@ export function normalizeLayout(layout: Layout | null, ids: readonly string[], a
   return result;
 }
 
-/** A layout read back from storage (anything that is not a valid layout gives null). */
-export function parseLayout(raw: string | null | undefined): Layout | null {
-  const read = (value: unknown, depth: number): Layout | null => {
-    if (typeof value !== "object" || value === null || depth > 4) return null;
-    const node = value as Record<string, unknown>;
-    if (node.kind === "pane") return typeof node.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(node.id) ? paneOf(node.id) : null;
-    if (node.kind !== "split" || (node.dir !== "columns" && node.dir !== "rows") || !Array.isArray(node.children)) return null;
-    const children = node.children.slice(0, MAX_PANES).map(child => read(child, depth + 1)).filter((child): child is Layout => child !== null);
-    return { kind: "split", dir: node.dir, children };
-  };
-  try { return simplify(read(JSON.parse(raw ?? "null"), 0)); } catch { return null; }
-}
-
 /** The sides of a terminal that another one can be dropped on. */
 export type DropSide = "left" | "right" | "top" | "bottom";
 
