@@ -37,6 +37,7 @@ export function initMenuBindings(): void {
   on("newTabButton", () => $("menuNew").click());
   on("menuOpen", () => void openDocument());
   on("menuSaveAs", () => void saveDocumentAs());
+  on("menuSlides", () => void import("../preview/slides").then(module => module.startSlides()));
   on("menuExport", () => dialog("exportDialog").showModal());
   on("menuHistory", () => void showVersionHistory());
   on("menuFocus", toggleFocus);

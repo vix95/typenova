@@ -58,3 +58,19 @@
 mark.reading-hit { border-radius: 2px; background: color-mix(in srgb, var(--mark) 55%, transparent); color: inherit; }
 mark.reading-hit.is-current { background: var(--mark); color: var(--markink); outline: 2px solid var(--ink); }
 .book-animate[aria-pressed="true"] { background: var(--here); color: var(--ink); }
+
+/* The slides: the whole window, one slide in the middle in large type, at the foot its number, the progress in the marker (how far the show is) and the buttons. */
+dialog.slides-dialog { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--page); color: var(--ink); display: flex; flex-direction: column; }
+dialog.slides-dialog::backdrop { background: var(--page); }
+dialog.slides-dialog:focus-visible { outline: none; }
+.slide-stage { display: grid; flex: 1 1 auto; place-items: center; min-height: 0; padding: 48px 8vw 24px; overflow: auto; }
+.slide-content { width: min(1100px, 100%); font-size: clamp(18px, 2.2vw, 30px); line-height: 1.45; }
+.slide-content h1 { font-size: 2.1em; }
+.slide-content h2 { font-size: 1.6em; }
+.slide-content :is(h1, h2):first-child { margin-top: 0; }
+.slide-content img { max-height: 60vh; }
+.slide-foot { display: flex; flex: none; align-items: center; gap: 10px; padding: 14px 24px 18px; color: var(--soft); }
+.slide-count { min-width: 64px; font-variant-numeric: tabular-nums; }
+.slide-progress { position: relative; flex: 1 1 auto; height: 3px; overflow: hidden; border-radius: 2px; background: var(--line); }
+.slide-progress > span { position: absolute; inset: 0 auto 0 0; background: var(--mark); }
+@media (prefers-reduced-motion: no-preference) { .slide-progress > span { transition: width 160ms ease-out; } }
