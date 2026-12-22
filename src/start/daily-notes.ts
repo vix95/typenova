@@ -4,7 +4,12 @@ import { join } from "@tauri-apps/api/path";
 import { $ } from "../app/dom";
 import { documentState } from "../documents/document-state";
 import { openTextInTab } from "../documents/file-actions";
-import { loadTextFile } from "../filesystem/text-io";
+import { editOpenTab } from "../documents/link-rename-apply";
+import { hasUnsavedChanges, tabForPath, textOfTab } from "../documents/open-documents";
+import { saveTabQuietly } from "../documents/save-document";
+import { renderTabs } from "../documents/tabs";
+import { loadTextFile, saveTextFile } from "../filesystem/text-io";
+import { added } from "./quick-note-model";
 import { projectRootFor } from "../project/project-roots";
 import { isFilesystemScopeError } from "../project/project-tree-ops";
 import { langText } from "../i18n/language";
@@ -61,6 +66,34 @@ export async function deleteDailyNote(day: string): Promise<void> {
   } catch (error) { showToast(`${langText("Nie udało się usunąć notatki", "The note could not be deleted")}: ${String(error)}`); }
 }
 
+/** Makes the note of a day, from the template or with a heading alone, and gives its text. */
+async function makeNote(folder: string, path: string, day: string): Promise<string> {
+  await mkdir(folder, { recursive: true });
+  const text = noteText(await templateText(), day, dayTitle(day));
+  await writeTextFile(path, text);
+  await updateProjectTree().catch(() => undefined);
+  document.dispatchEvent(new CustomEvent("typenova:daily-notes-changed"));
+  return text;
+}
+
+/** Adds an item at the end of today's note, which is made when it is not there; an open note is changed in its editor and saved, unless it had unsaved changes before. Says why it could not, or null. */
+export async function appendToToday(item: string): Promise<string | null> {
+  const folder = await folderPath(), day = today();
+  if (!folder) return langText("Najpierw dodaj w programie folder projektu.", "Add a project folder in the program first.");
+  const path = await join(folder, fileNameFor(dailyPattern(), day)), tab = tabForPath(path);
+  if (tab) {
+    const doc = textOfTab(tab), clean = !hasUnsavedChanges(tab);
+    if (!editOpenTab(tab, doc, [{ from: doc.length, to: doc.length, insert: added(doc.toString(), item) }])) return langText("Notatka właśnie się zmienia. Spróbuj jeszcze raz.", "The note is just changing. Try again.");
+    if (clean) await saveTabQuietly(tab); else renderTabs();
+    return null;
+  }
+  if (!await exists(path)) await makeNote(folder, path, day);
+  const loaded = await loadTextFile(path);
+  await saveTextFile(path, loaded.text + added(loaded.text, item), loaded);
+  document.dispatchEvent(new CustomEvent("typenova:file-saved", { detail: { path } }));
+  return null;
+}
+
 /** Opens the note of a day (today by default), making it first when there is none. */
 export async function openDailyNote(day = today()): Promise<void> {
   const folder = await folderPath();
@@ -68,12 +101,7 @@ export async function openDailyNote(day = today()): Promise<void> {
   try {
     const path = await join(folder, fileNameFor(dailyPattern(), day));
     if (await exists(path)) { const loaded = await loadTextFile(path); openTextInTab(path, loaded.text, loaded); return; }
-    await mkdir(folder, { recursive: true });
-    const text = noteText(await templateText(), day, dayTitle(day));
-    await writeTextFile(path, text);
-    await updateProjectTree().catch(() => undefined);
-    openTextInTab(path, text);
-    document.dispatchEvent(new CustomEvent("typenova:daily-notes-changed"));
+    openTextInTab(path, await makeNote(folder, path, day));
   } catch (error) {
     showToast(isFilesystemScopeError(error) ? langText("Brak dostępu do folderu projektu. Otwórz go ponownie.", "No access to the project folder. Open it again.") : `${langText("Nie udało się otworzyć notatki dziennej", "The daily note could not be opened")}: ${String(error)}`);
   }

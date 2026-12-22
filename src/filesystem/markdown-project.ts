@@ -9,6 +9,8 @@ export interface ProjectMarkdownFile {
   text: string;
 }
 export interface MarkdownProjectScanOptions {
+  /** Other files than the notes, by their extensions. */
+  extensions?: ReadonlySet<string>;
   isCancelled?: () => boolean;
   onProgress?: (visitedFiles: number) => void;
   onError?: (issue: ScanIssue) => void;
@@ -31,7 +33,7 @@ export async function scanMarkdownProject(
   options.onProgress?.(0);
   let scan: ReturnType<typeof unpackScan>;
   try {
-    scan = unpackScan(await invoke<ArrayBuffer>("markdown_scan", { root: rootPath, extensions: [...MARKDOWN_EXTENSIONS], skipped: [...SKIPPED_DIRECTORY_NAMES] }));
+    scan = unpackScan(await invoke<ArrayBuffer>("markdown_scan", { root: rootPath, extensions: [...(options.extensions ?? MARKDOWN_EXTENSIONS)], skipped: [...SKIPPED_DIRECTORY_NAMES] }));
   } catch (error) {
     options.onError?.({ path: rootPath, operation: "read-directory", message: error instanceof Error ? error.message : String(error) });
     return [];

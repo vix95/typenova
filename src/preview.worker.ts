@@ -6,6 +6,7 @@ import { wikiLinks } from "./preview/wiki-link-plugin";
 import { imageEmbeds } from "./preview/image-embeds-plugin";
 import { callouts } from "./preview/callouts";
 import { frontMatterBox } from "./preview/front-matter";
+import { footnoteOrder, footnotes } from "./preview/footnotes";
 import katex from "katex";
 import hljs from "highlight.js/lib/common";
 
@@ -66,6 +67,7 @@ const md: MarkdownIt = new MarkdownIt({
   .use(imageEmbeds)
   .use(callouts)
   .use(frontMatterBox)
+  .use(footnotes)
   .use(wikiLinks)
   .use(texmath, { engine: katex, delimiters: "dollars", katexOptions: { throwOnError: false, strict: "ignore", trust: false } });
 
@@ -297,6 +299,8 @@ function parseDocument(text: string, mode: "markdown" | "plain" | "notebook" = "
   cachedTokens = md.parse(text, cachedEnv);
   const refDefinitions = text.match(/^[ \t]{0,3}\[[^\]]+\]:.*$/gm) || [];
   const refsHash = refDefinitions.length ? hashText(refDefinitions.join("\n")) : "no-refs";
+  // The numbers of the footnotes depend on the whole text, not on the block they are in.
+  const notesOrder = footnoteOrder(cachedEnv), notesHash = notesOrder ? hashText(notesOrder) : "";
   const headingLines = text.match(/^[ \t]{0,3}#{1,6}[ \t]+.*$|^[^\n]+\n[ \t]{0,3}(?:=+|-+)[ \t]*$/gm) || [];
   const headingsHash = headingLines.length ? hashText(headingLines.join("\n")) : "no-headings";
   const offsets = lineOffsets(text);
@@ -314,11 +318,14 @@ function parseDocument(text: string, mode: "markdown" | "plain" | "notebook" = "
     }
     const map = token.map as [number, number] | null;
     const start0 = map?.[0] ?? (provisional.length ? provisional[provisional.length - 1].endLine : 0);
-    const end0 = map?.[1] ?? start0 + 1;
+    // The notes stand after the text: their block covers what is left of it.
+    const end0 = map?.[1] ?? (token.type === "footnote_block_open" ? Math.max(start0 + 1, offsets.length) : start0 + 1);
     const startOffset = offsets[Math.min(start0, offsets.length - 1)] ?? text.length;
     const endOffset = end0 >= offsets.length ? text.length : (offsets[Math.max(start0, end0)] ?? text.length);
     const hash = hashRange(text, startOffset, Math.max(startOffset, endOffset));
-    const headingContext = token.type === "heading_open" ? `:${headingsHash}` : "";
+    const isNotes = token.type === "footnote_block_open";
+    const notesContext = notesHash && (isNotes || text.slice(startOffset, endOffset).includes("[^")) ? `:${notesHash}` : "";
+    const headingContext = (token.type === "heading_open" ? `:${headingsHash}` : "") + notesContext;
     const occurrenceKey = `${fastMode ? "fast" : "full"}:${refsHash}${headingContext}:${token.type}:${hash}`;
     const occurrence = occurrences.get(occurrenceKey) || 0;
     occurrences.set(occurrenceKey, occurrence + 1);

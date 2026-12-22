@@ -7,26 +7,27 @@ import { normalizedFsPath, pathIsInside, parentPath } from "../filesystem/projec
 import { basename, isEditableTextFile, isMarkdownPath, isViewerFile } from "../filesystem/path-utils";
 import { moveActiveTabBeside } from "../documents/groups";
 import { openViewerFile } from "../preview/open-media";
-import { exists, mkdir, writeTextFile } from "@tauri-apps/plugin-fs";
+import { exists, mkdir } from "@tauri-apps/plugin-fs";
 import { BinaryFileError, loadTextFile } from "../filesystem/text-io";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { copyTextToClipboard } from "../preview/code-blocks";
 import { runFolderTask } from "../ai/chat-panel";
-import { askForName, selectBaseName } from "../ui/name-dialog";
+import { askForName } from "../ui/name-dialog";
 import { fileNameProblem } from "../editor/image-paste-dialog";
 import { join } from "@tauri-apps/api/path";
-import { $ } from "../app/dom";
 import { graphShown } from "../app/sidebar";
 import { documentState } from "../documents/document-state";
 import { openTextInTab } from "../documents/file-actions";
 import { isDataFile, openInDataViewer, openLargeDataFile } from "../data/data-open";
 import { removeTabs, saveActiveTab } from "../documents/tabs";
 import { buildGraph } from "../graph-ui/indexing";
+import { view } from "../editor/editor-view";
 import { langText } from "../i18n/language";
 import { isFilesystemScopeError, markTreeClipboardState, performTreeMoveOrCopy, performTreeRename, projectTreeController, projectTreeState, setTreeClipboard } from "./project-tree-ops";
 import { addProjectFolder, openProject, removeProjectFolder, updateProjectTree } from "./project-tree-view";
 import { canMoveRoot, moveRoot, type RootMove } from "./root-order";
 import { promptForRootAlias, rootAlias, setRootAlias } from "./root-alias";
+import { promptAndCreateProjectFile } from "./new-file-dialog";
 import { isOpenProjectRoot, projectRootFor } from "./project-roots";
 import { refreshProjectTree } from "./project-tree-sync";
 import { appAlert, appConfirm } from "../ui/dialogs";
@@ -188,84 +189,6 @@ async function promptAndCreateProjectFolder(directoryPath: string): Promise<void
   await refreshProjectTree();
   showToast(`${langText("Utworzono folder", "Created folder")}: ${name}`);
 }
-async function promptAndCreateProjectFile(directoryPath: string): Promise<string | null> {
-  if (!directoryPath || !projectRootFor(directoryPath)) {
-    showToast(langText("Folder docelowy musi znajdować się w otwartym projekcie.", "The destination folder must be inside the open project."));
-    return null;
-  }
-  const dialog = $("newProjectFileDialog") as HTMLDialogElement;
-  const form = $("newProjectFileForm") as HTMLFormElement;
-  const input = $("newProjectFileName") as HTMLInputElement;
-  const location = $("newProjectFileLocation") as HTMLElement;
-  const errorMessage = $("newProjectFileError") as HTMLElement;
-  const cancel = $("newProjectFileCancel") as HTMLButtonElement;
-  const createButton = $("newProjectFileCreate") as HTMLButtonElement;
-  input.value = "Untitled.md";
-  input.removeAttribute("aria-invalid");
-  errorMessage.hidden = true;
-  errorMessage.textContent = "";
-  location.textContent = `${langText("Folder docelowy:", "Destination folder:")} ${directoryPath}`;
-  createButton.disabled = false;
-  let createdPath: string | null = null;
-
-  return await new Promise<string | null>(resolve => {
-    let busy = false;
-    const showValidation = (message: string) => {
-      errorMessage.textContent = message;
-      errorMessage.hidden = false;
-      input.setAttribute("aria-invalid", "true");
-      input.focus(); selectBaseName(input);
-    };
-    const cleanup = () => {
-      form.removeEventListener("submit", onSubmit);
-      cancel.removeEventListener("click", onCancel);
-      dialog.removeEventListener("close", onClose);
-    };
-    const onClose = () => { cleanup(); resolve(createdPath); };
-    const onCancel = () => dialog.close("cancel");
-    const onSubmit = async (event: SubmitEvent) => {
-      event.preventDefault();
-      if (busy) return;
-      const name = input.value.trim();
-      const invalidWindowsName = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i.test(name);
-      if (!name || name === "." || name === ".." || name.length > 255 || /[<>:"\/\\|?*\u0000-\u001f]/.test(name) || /[ .]$/.test(name) || invalidWindowsName) {
-        showValidation(langText("Podaj prawidłową nazwę pliku. Nie używaj separatorów ścieżki ani znaków <> : \" / \\ | ? *. ", "Enter a valid filename. Do not use path separators or the characters <> : \" / \\ | ? *. "));
-        return;
-      }
-      if (!isEditableTextFile(name)) {
-        showValidation(langText("Podaj rozszerzenie pliku tekstowego obsługiwane przez TypeNova (np. .md, .txt, .ts).", "Use a text-file extension supported by TypeNova (for example .md, .txt, .ts)."));
-        return;
-      }
-      busy = true; createButton.disabled = true; input.removeAttribute("aria-invalid"); errorMessage.hidden = true;
-      try {
-        if (!projectRootFor(directoryPath)) throw new Error(langText("Folder docelowy znajduje się poza projektem.", "The destination folder is outside the project."));
-        if (!await exists(directoryPath)) throw new Error(langText("Folder docelowy już nie istnieje.", "The destination folder no longer exists."));
-        const candidate = await join(directoryPath, name);
-        if (!projectRootFor(candidate)) throw new Error(langText("Ścieżka pliku wychodzi poza projekt.", "The file path escapes the project folder."));
-        if (await exists(candidate)) {
-          showValidation(langText("Plik o tej nazwie już istnieje. Wybierz inną nazwę.", "A file with that name already exists. Choose another name."));
-          return;
-        }
-        await writeTextFile(candidate, "");
-        createdPath = candidate;
-        dialog.close("created");
-      } catch (cause) {
-        const message = isFilesystemScopeError(cause)
-          ? langText("Brak dostępu do folderu projektu. Otwórz folder projektu ponownie, aby przywrócić uprawnienia.", "Project folder access is unavailable. Reopen the project folder to restore permissions.")
-          : `${langText("Nie udało się utworzyć pliku", "Could not create file")}: ${String(cause)}`;
-        showValidation(message);
-      } finally {
-        busy = false;
-        if (dialog.open) createButton.disabled = false;
-      }
-    };
-    form.addEventListener("submit", onSubmit);
-    cancel.addEventListener("click", onCancel);
-    dialog.addEventListener("close", onClose);
-    dialog.showModal();
-    requestAnimationFrame(() => { input.focus(); selectBaseName(input); });
-  });
-}
 /** Counts the requests to open a file, so that of several files clicked quickly the last one is shown, however long each takes to read. */
 let openRequests = 0;
 
@@ -340,12 +263,14 @@ export async function handleTreeContextAction(action: string) {
     else if (action === "ai-summary" && isDirectory) runFolderTask("summary", path);
     else if (action === "ai-contradictions" && isDirectory) runFolderTask("contradictions", path);
     else if (action === "new-file") {
-      const createdPath = await promptAndCreateProjectFile(destinationFolder);
-      if (!createdPath) return;
+      const created = await promptAndCreateProjectFile(destinationFolder);
+      if (!created) return;
+      const createdPath = created.path;
       projectTreeState.expandedFolders.add(destinationFolder);
       try { await updateProjectTree(); }
       catch (error) { showToast(`${langText("Plik utworzono, ale nie udało się odświeżyć drzewa", "File created, but the project tree could not refresh")}: ${String(error)}`); }
-      openTextInTab(createdPath, "");
+      openTextInTab(createdPath, created.text);
+      if (created.text) view.dispatch({ selection: { anchor: created.caret }, scrollIntoView: true });
       if (graphShown()) void buildGraph();
       showToast(`${langText("Utworzono plik", "Created file")}: ${basename(createdPath)}`);
     }

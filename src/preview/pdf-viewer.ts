@@ -9,7 +9,7 @@ type PdfModule = typeof import("pdfjs-dist");
 type PdfDocument = Awaited<ReturnType<PdfModule["getDocument"]>["promise"]>;
 
 let pdfModule: Promise<PdfModule> | null = null;
-function loadPdfJs(): Promise<PdfModule> {
+export function loadPdfJs(): Promise<PdfModule> {
   if (!pdfModule) {
     pdfModule = Promise.all([import("pdfjs-dist"), import("pdfjs-dist/build/pdf.worker.min.mjs?url")]).then(([pdfjs, worker]) => {
       pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
@@ -24,7 +24,8 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text 
 };
 const button = (label: string, icon: string, onClick: () => void) => { const node = el("button", "pdf-tool"); node.innerHTML = icon; node.type = "button"; node.title = label; node.setAttribute("aria-label", label); node.addEventListener("click", onClick); return node; };
 
-export async function openPdfFile(path: string): Promise<void> {
+/** Shows a PDF, at a page when it is named. */
+export async function openPdfFile(path: string, startPage = 1): Promise<void> {
   const name = basename(path);
   let pdf: PdfDocument | null = null;
   try {
@@ -55,6 +56,7 @@ export async function openPdfFile(path: string): Promise<void> {
 
   let observer: IntersectionObserver | null = null;
   const pageHolders: HTMLElement[] = [];
+  let wanted = Math.min(Math.max(1, startPage), document_.numPages);
 
   /** Creates an empty box per page (so scrolling and the counter work at once) and draws a page when it comes near the view. */
   function build(): void {
@@ -74,7 +76,9 @@ export async function openPdfFile(path: string): Promise<void> {
         holder.style.width = `${Math.round(natural.width * zoom)}px`; holder.style.height = `${Math.round(natural.height * zoom)}px`;
         pageHolders.push(holder); pages.append(holder); observer.observe(holder);
       }
-      counter.textContent = `${langText("Strona", "Page")} 1 ${langText("z", "of")} ${document_.numPages}`;
+      if (wanted > 1) pageHolders[wanted - 1].scrollIntoView({ block: "start" });
+      counter.textContent = `${langText("Strona", "Page")} ${wanted} ${langText("z", "of")} ${document_.numPages}`;
+      wanted = 1;
     })();
   }
 

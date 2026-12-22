@@ -1,6 +1,8 @@
 /** The side panel with its three views (the files, the document in use, the changes) and the map of links, one of the pages that take the place of the document (`pages.ts`). The lists of all bookmarks and of all highlights are opened from the view of the document and belong to it. */
 import { installSideFold } from "./side-fold";
 import { installBrokenLinks } from "../documents/broken-links";
+import { installTags } from "../search/tags-dialog";
+import { installReplace } from "../search/replace-dialog";
 import { $ } from "./dom";
 import { documentState } from "../documents/document-state";
 import { view } from "../editor/editor-view";
@@ -135,6 +137,8 @@ export function initSidebarBindings(): void {
   installDocumentMarksList();
   installPopMenu($("viewMore"), $("viewMoreMenu"), showCommandsOfView);
   installBrokenLinks();
+  installReplace();
+  installTags();
   labels();
   document.addEventListener("typenova:language-changed", labels);
   $("views").addEventListener("keydown", moveFocus);

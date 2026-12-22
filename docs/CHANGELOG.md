@@ -8,11 +8,20 @@ All notable changes to TypeNova are recorded here, newest first. Every entry cor
 
 - The address of a link is shown when the pointer is over it, in the preview, the reading and the Write mode.
 - The front matter of a note (YAML) is shown as a list of its properties.
+- Tags and properties: the tags of the notes (`tags` of the front matter and `#words` in the text) and the other properties are listed with their counts and narrow the notes down; a tag can be renamed in the whole project, with one Undo.
+- Find and replace in the project (`Ctrl+Alt+H`): every place is shown before anything changes, files can be left out, whole words and regular expressions are supported, and one Undo takes all of it back.
+- Templates of new notes, from a folder of the project, chosen in the window of a new file; a folder can have its own that is used by itself.
+- The search of the notes reads the text of PDF files too and opens them at the page.
+- Tasks of notes can have an hour (`@2026-12-24 9:30`) and come back (`+1w`, `+3d`, `+1m`, `+1y`); the system tells when they are due while another program is in front.
+- Export to DOCX with headings, lists, tables, footnotes, formulas that can be edited, pictures, diagrams and charts.
+- The quick note: a shortcut that works in every program (`Ctrl+Alt+Space`, it can be changed) opens a small window; the words go into the note of today or to the sticky notes. The program can stay beside the clock when its window is closed.
+- Footnotes (`[^1]`), numbered through the whole note, with the note as the tooltip of its number.
 
 ### Fixed
 
 - After a crash the unsaved text of every open document is offered back, not only of the one in use. What is declined stays in the version history.
 - The version history keeps 20 versions of each document instead of 20 altogether, shows those of the document in use, and follows a renamed file. A version comes back into its open document as an edit that can be undone.
+- A tooltip goes when what it belongs to is gone.
 - When a file is moved or renamed, the links in closed notes follow it too, with one Undo for all.
 - HTML export and print: diagrams, charts, formulas, callouts and the colours of code look as in the preview. A print has all the pages, white margins, and no messages of the program on it.
 

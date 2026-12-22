@@ -1,12 +1,14 @@
 /** The decorations of the Writer mode, built from the Markdown syntax tree for the part of the document that is on screen: elements are styled, and their syntax (`**`, `#`, `[](…)`, fences…) is hidden unless the caret or the selection touches the element. Everything hidden is inside one line, so a view plugin may provide it. */
 import { syntaxTree } from "@codemirror/language";
-import type { EditorState, Range } from "@codemirror/state";
+import type { EditorState, Range, Text } from "@codemirror/state";
 import { Decoration, type DecorationSet, type WidgetType } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { documentState } from "../documents/document-state";
 import { frontMatterLines } from "../graph/section-model";
+import { footnoteDefinitions, type FootnotePlace } from "../preview/footnotes";
 import { parseImageAlt } from "../preview/image-size";
-import { dayText, dueText } from "../tasks/task-texts";
+import { dueOf } from "../tasks/note-tasks-model";
+import { dayText, dueText, repeatText } from "../tasks/task-texts";
 import { BulletWidget, CheckboxWidget, CodeToolbarWidget, DueWidget, ImageWidget, MathWidget, RuleWidget } from "./writer-widgets";
 import { inlineMath, isTaskDone, languageLabel, shownAddress, shownLinkName, touches, type Span } from "./writer-model";
 import { imageSource } from "./writer-paths";
@@ -81,7 +83,28 @@ function linkMark(state: EditorState, node: SyntaxNode): Decoration {
   return Decoration.mark({ class: "cm-writer-link", attributes: { "data-tooltip": address } });
 }
 
+/** The notes of a text by their names, read once for each state of it. */
+const notesOf = new WeakMap<Text, Map<string, FootnotePlace>>();
+export function footnotesIn(doc: Text): Map<string, FootnotePlace> {
+  let notes = notesOf.get(doc);
+  if (!notes) notesOf.set(doc, notes = footnoteDefinitions(doc.iterLines()));
+  return notes;
+}
+
+/** `[^1]` is a small raised name with its note as the tooltip; at the beginning of the note itself it stays as it is written. */
+function footnote(context: Context, node: SyntaxNode, name: string): void {
+  const { doc } = context.state, line = doc.lineAt(node.from);
+  if (doc.sliceString(node.to, node.to + 1) === ":" && !doc.sliceString(line.from, node.from).trim()) { context.shown.push(mark("cm-writer-footnote-own").range(node.from, node.to)); return; }
+  const note = footnotesIn(doc).get(name);
+  if (!note || touches(context.selection, node.from, node.to)) return;
+  context.shown.push(Decoration.mark({ class: "cm-writer-footnote", attributes: note.text ? { "data-tooltip": note.text } : {} }).range(node.from + 2, node.to - 1));
+  hide(context, node.from, node.from + 2);
+  hide(context, node.to - 1, node.to);
+}
+
 function link(context: Context, node: SyntaxNode): void {
+  const written = context.state.sliceDoc(node.from, Math.min(node.to, node.from + 100)), name = /^\[\^([^\]\s]+)\]$/.exec(written)?.[1];
+  if (name) { footnote(context, node, name); return; }
   const marks = node.getChildren("LinkMark");
   if (marks.length < 2) return;
   if (!node.getChild("URL")) { wikiLink(context, node); return; }
@@ -129,12 +152,13 @@ function taskMarker(context: Context, node: SyntaxNode): void {
 /** The day of a task (`@2026-12-24` after the box) is a label while the caret is not in its line, and a marked word while it is. */
 function taskDue(context: Context, from: number, done: boolean): void {
   const line = context.state.doc.lineAt(from), rest = context.state.sliceDoc(from, line.to);
-  const found = /(^|\s)@(\d{4}-\d{2}-\d{2})(?=$|[\s.,;:!?)])/.exec(rest);
+  const found = dueOf(rest);
   if (!found) return;
-  const start = from + found.index + found[1].length, end = start + 1 + found[2].length;
+  const start = from + found.from, end = from + found.to;
   if (lineTouched(context, line.from, line.to)) { context.shown.push(mark("cm-writer-due-source").range(start, end)); return; }
-  const due = dueText({ due: found[2] }, Date.now()), day = dayText(found[2]);
-  replaceWith(context, start, end, new DueWidget(due && !done && due.text !== day ? `${day} · ${due.text}` : day, !done && !!due?.late));
+  const due = dueText({ due: found.day }, Date.now()), day = dayText(found.day);
+  const parts = [`${day}${found.time ? `, ${found.time}` : ""}`, due && !done && due.text !== day ? due.text : "", found.repeat ? repeatText(found.repeat) : ""];
+  replaceWith(context, start, end, new DueWidget(parts.filter(Boolean).join(" · "), !done && !!due?.late));
 }
 
 function fencedCode(context: Context, node: SyntaxNode, from: number, to: number): void {

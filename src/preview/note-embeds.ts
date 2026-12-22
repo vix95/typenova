@@ -37,6 +37,9 @@ async function textOf(path: string): Promise<string> {
   return tab ? textOfTab(tab).toString() : (await loadTextFile(path)).text;
 }
 
+/** Keeps the places of the footnotes of one embed apart from those of the note around it. */
+let embeds = 0;
+
 function missing(holder: HTMLElement, text: string): void {
   holder.classList.add("is-missing");
   const note = document.createElement("span"); note.className = "note-embed-missing"; note.textContent = text;
@@ -64,7 +67,7 @@ async function fill(holder: HTMLElement, inner: string, sourcePath: string, chai
   body.className = "note-embed-body markdown-body";
   body.dataset.sourcePath = path;
   renderer ??= createMarkdownRenderer();
-  body.innerHTML = renderer.render(part.markdown);
+  body.innerHTML = renderer.render(part.markdown, { docId: `embed${++embeds}` });
   holder.replaceChildren(head, body);
   decorateCodeBlocks(body);
   resolveLocalImages(body, path);

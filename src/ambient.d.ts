@@ -25,3 +25,8 @@ declare module "mammoth/mammoth.browser.min.js" {
 
 /** Vite: the modules a pattern names, each loaded when asked for. */
 interface ImportMeta { glob(pattern: string, options: { query: "?inline"; import: "default" }): Record<string, () => Promise<string>> }
+
+declare module "markdown-it-footnote" {
+  const plugin: (md: import("markdown-it").default) => void;
+  export default plugin;
+}

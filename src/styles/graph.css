@@ -181,6 +181,9 @@ to { opacity: 1; }
 .new-project-file-content { width: min(460px, calc(100vw - 32px)); gap: 12px; }
 .new-project-file-location { margin: 0; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .new-project-file-content label { margin: 4px 0 -5px; font-size: 12px; font-weight: 600; }
+.new-project-file-templates { display: grid; gap: 12px; }
+.new-project-file-templates[hidden] { display: none; }
+.new-project-file-content .new-project-file-always { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 400; cursor: pointer; }
 .new-project-file-error { margin: 0; padding: 9px 11px; border: 1px solid var(--ui-border); border-radius: 7px; background: var(--ui-panel2); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .brain-filter-panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid var(--ui-border); background: var(--ui-panel); color: var(--ui-text); }
 .brain-filter-panel-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 13px 12px 10px; border-bottom: 1px solid var(--ui-border); }

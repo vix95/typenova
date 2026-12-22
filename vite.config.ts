@@ -27,6 +27,8 @@ export default defineConfig({
   envPrefix: ["VITE_", "TAURI_ENV_*"],
   build: {
     target: "es2022",
+    // The window of the program, and the small one of the quick note.
+    rollupOptions: { input: { main: "index.html", quick: "quick.html" } },
     minify: "esbuild",
     sourcemap: false
   },

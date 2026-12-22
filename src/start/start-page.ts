@@ -27,7 +27,9 @@ import { el, skeleton, textButton } from "../ui/element";
 import { ICONS } from "../ui/icons";
 import { showToast } from "../ui/toast";
 import { dailyPart, readNotedDays } from "./daily-calendar";
+import { installQuickNote } from "./quick-note";
 import { installDailyNotes } from "./daily-notes";
+import { installNoteTemplates } from "../project/note-templates";
 import { mottoPart, mottosReady, nextMotto } from "./mottos";
 import { recentCommits, type ProjectCommits } from "./recent-commits";
 import { onStickyChanged, openStickyNotes, stickyCount, stickyReady, stickyStack } from "./sticky-notes";
@@ -109,7 +111,7 @@ function commitsPart(): HTMLElement | null {
 
 /** A task of a note, with the name of its note and a sign that tells it from the tasks of the board. */
 function noteTaskRow(task: NoteTask, now: number): HTMLButtonElement {
-  const due = dueText(task, now), button = row(task.title, withoutEnding(basename(task.path)), due?.text ?? "", () => void openNoteTask(task), due?.late);
+  const due = dueText(task, now), button = row(task.title, withoutEnding(basename(task.path)), `${due?.text ?? ""}${task.time ? ` ${task.time}` : ""}`, () => void openNoteTask(task), due?.late);
   const sign = el("span", "start-priority start-note-task");
   sign.innerHTML = ICONS.note;
   button.prepend(sign);
@@ -214,6 +216,8 @@ export function initStartPage(): void {
   installTasksPage();
   installServersPage();
   installDailyNotes();
+  installQuickNote();
+  installNoteTemplates();
   build();
   document.addEventListener(INCOGNITO_EVENT, () => void refresh());
   registerPage("start", { element: "startPage", button: "sidebarStartTab", shown: () => { nextMotto(); void refresh(); field.focus({ preventScroll: true }); } });

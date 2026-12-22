@@ -7,7 +7,7 @@ const words = (text: string): Set<string> => new Set(text.split(/\s+/).filter(Bo
 export const MARKDOWN_EXTENSIONS = words("md markdown mdown mkd mdx rmd qmd mdc");
 
 /** Text formats that open in the editor (the extensions CodeMirror can highlight plus the formats TypeNova adds). */
-const TEXT_EXTENSIONS = words(
+export const TEXT_EXTENSIONS = words(
   "4th adoc ahk apl asc asciidoc asm asn asn1 ass astro atom b babelrc base bash bat bf bib bicep browserslistrc build bzl c c++ canvas cc cer cfg cjs cl " +
   "clj cljc cljs cljx cls cmake cmd cob coffee conf cpp cpy cql cr creole crt cs csproj css csv cts cu cue cuh cxx cyp cypher d dart desktop diff " +
   "dockerignore dot drawio dtd dyalog dyl dylan e ecl editorconfig edn ejs el elm eml env erb erl eslintrc ex excalidraw exs f f77 f90 f95 factor feature " +
