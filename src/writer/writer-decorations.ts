@@ -5,7 +5,8 @@ import { Decoration, type DecorationSet, type WidgetType } from "@codemirror/vie
 import type { SyntaxNode } from "@lezer/common";
 import { documentState } from "../documents/document-state";
 import { parseImageAlt } from "../preview/image-size";
-import { BulletWidget, CheckboxWidget, CodeToolbarWidget, ImageWidget, MathWidget, RuleWidget } from "./writer-widgets";
+import { dayText, dueText } from "../tasks/task-texts";
+import { BulletWidget, CheckboxWidget, CodeToolbarWidget, DueWidget, ImageWidget, MathWidget, RuleWidget } from "./writer-widgets";
 import { inlineMath, isTaskDone, languageLabel, shownLinkName, touches, type Span } from "./writer-model";
 import { imageSource } from "./writer-paths";
 
@@ -114,6 +115,18 @@ function taskMarker(context: Context, node: SyntaxNode): void {
   const done = isTaskDone(text);
   if (done) lineClass(context, context.state.doc.lineAt(node.from).from, "cm-writer-task-done");
   if (!touches(context.selection, node.from, node.to)) replaceWith(context, node.from, node.to, new CheckboxWidget(done));
+  taskDue(context, node.to, done);
+}
+
+/** The day of a task (`@2026-12-24` after the box) is a label while the caret is not in its line, and a marked word while it is. */
+function taskDue(context: Context, from: number, done: boolean): void {
+  const line = context.state.doc.lineAt(from), rest = context.state.sliceDoc(from, line.to);
+  const found = /(^|\s)@(\d{4}-\d{2}-\d{2})(?=$|[\s.,;:!?)])/.exec(rest);
+  if (!found) return;
+  const start = from + found.index + found[1].length, end = start + 1 + found[2].length;
+  if (lineTouched(context, line.from, line.to)) { context.shown.push(mark("cm-writer-due-source").range(start, end)); return; }
+  const due = dueText({ due: found[2] }, Date.now()), day = dayText(found[2]);
+  replaceWith(context, start, end, new DueWidget(due && !done && due.text !== day ? `${day} · ${due.text}` : day, !done && !!due?.late));
 }
 
 function fencedCode(context: Context, node: SyntaxNode, from: number, to: number): void {

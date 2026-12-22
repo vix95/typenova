@@ -113,3 +113,7 @@
 .daily-day[aria-current="date"].has-note::after { background: var(--markink); }
 .daily-day:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: 1px; }
 .daily-today { margin-top: 2px; }
+
+/* A task of a note on the start page: a sign of a note where the tasks of the board have their priority. */
+.start-note-task { display: inline-flex; align-items: center; color: var(--soft); }
+.start-note-task .ui-icon { width: 14px; height: 14px; }

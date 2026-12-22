@@ -50,3 +50,6 @@ div.task-add textarea { min-height: 62px; padding: 9px 12px; line-height: 1.4; r
 .task-archive-row p { max-height: 4.5em; overflow: hidden; color: var(--soft); white-space: pre-wrap; }
 .task-archive-row > button { flex: none; min-height: 28px; }
 :root[data-contrast="high"] .task-stage { border: 1px solid var(--line); }
+
+/* Without a project of the board, the tasks of the notes stand under the welcome, one column wide. */
+.task-stages-notes-only { flex: 0 1 auto; grid-auto-columns: minmax(240px, 360px); justify-content: center; max-height: 50vh; margin: 24px 0 32px; }
