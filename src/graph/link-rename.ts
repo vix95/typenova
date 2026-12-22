@@ -199,6 +199,17 @@ export function resolveLinkTarget(sources: readonly SourceText[], sourcePath: st
   return found ? { path: found.path, line: found.line, title: found.title } : null;
 }
 
+/** `resolveLinkTarget` for many links of the same texts: the headings are indexed once. */
+export function linkResolver(sources: readonly SourceText[]): (sourcePath: string, inner: string) => LinkTarget | null {
+  const index = new Index();
+  for (const source of sources) for (const heading of headingsOf(source, splitLines(source.text).lines)) index.add(heading);
+  return (sourcePath, inner) => {
+    const match = new RegExp(WIKI_LINK_PATTERN.source).exec(`[[${inner}]]`);
+    const found = match ? index.resolve(match as RegExpExecArray, sourcePath, { path: "", name: "", line: 0, title: "" }).section : null;
+    return found ? { path: found.path, line: found.line, title: found.title } : null;
+  };
+}
+
 /** What the links of a text name, lowercased (a title, an anchor, a file name): enough to tell which files may hold a link to a given title without reading them again. Links in code are not links. */
 export function linkKeysOf(text: string): string[] {
   const keys = new Set<string>();
