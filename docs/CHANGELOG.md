@@ -2,6 +2,16 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.217] - 2026-12-22
+
+### Added
+
+- Buttons in the status bar beside the microphone: the slides (for a Markdown document) and the incognito mode. The one of the incognito mode is always there; with nothing chosen yet it opens the settings where it is chosen.
+
+### Fixed
+
+- The shortcut in a tooltip can be read.
+
 ## [0.5.216] - 2026-12-22
 
 ### Changed

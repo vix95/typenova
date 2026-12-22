@@ -42,7 +42,7 @@ Everything runs locally. There's no account, no sync service and no telemetry. T
 
 ![The status bar with 312 of 500 words, and the details of the day above it](docs/screenshots/typenova-writing-goal.png)
 
-**Slides from a note.** `F5` shows the open note as slides over the whole window: a line `---` divides them (or every heading starts one), code, formulas, diagrams and pictures look as in the preview, and the arrows go between them.
+**Slides from a note.** `F5`, or the button in the status bar, shows the open note as slides over the whole window: a line `---` divides them (or every heading starts one), code, formulas, diagrams and pictures look as in the preview, and the arrows go between them.
 
 ![A slide with a heading and three points, its number and the progress at the foot](docs/screenshots/typenova-slides.png)
 
@@ -141,7 +141,7 @@ The chat (`Ctrl+Shift+M`) works on the document you have open and on your select
 
 ![Settings › Data and configuration: where each part is kept, and the export of the whole configuration](docs/screenshots/typenova-settings-data.png)
 
-**The incognito mode.** Choose projects and files in Settings › Privacy; while the mode is on (one click in the title bar), they are not shown anywhere: the file tree, the tabs, the recent files, the start page, the search and the map. Nothing is closed, and everything is back when the mode is off.
+**The incognito mode.** Choose projects and files in Settings › Privacy; while the mode is on (one click in the status bar), they are not shown anywhere: the file tree, the tabs, the recent files, the start page, the search and the map. Nothing is closed, and everything is back when the mode is off.
 
 ![Settings › Privacy: the incognito mode and the hidden projects and files](docs/screenshots/typenova-incognito.png)
 

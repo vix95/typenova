@@ -1,6 +1,7 @@
-/** The controls of the incognito mode: Settings › Privacy (on and off, the hidden projects and files), the button of the title bar, and the map drawn again. */
+/** The controls of the incognito mode: Settings › Privacy (on and off, the hidden projects and files), the button of the status bar, and the map drawn again. */
 import { chooseFolder, chooseOpenFile } from "../ui/file-dialogs";
 import { $ } from "../app/dom";
+import { openSettings } from "../app/settings-nav";
 import { onPageChanged, shownPage } from "../app/pages";
 import { buildGraph } from "../graph-ui/indexing";
 import { langText } from "../i18n/language";
@@ -22,8 +23,7 @@ function drawButton(): void {
   const button = $("incognitoToggle"), on = incognitoOn();
   button.setAttribute("aria-pressed", String(on));
   button.setAttribute("aria-label", incognitoLabel());
-  button.dataset.tooltip = `${incognitoLabel()} · ${langText("kliknij, aby przełączyć", "click to switch")}`;
-  button.hidden = !on && !hiddenPaths().length;
+  button.dataset.tooltip = `${incognitoLabel()} · ${hiddenPaths().length ? langText("kliknij, aby przełączyć", "click to switch") : langText("kliknij, aby wybrać, co ukrywać", "click to choose what to hide")}`;
   $<HTMLInputElement>("incognitoEnabled").checked = on;
 }
 
@@ -34,7 +34,11 @@ async function add(directory: boolean): Promise<void> {
 
 export function installIncognitoSettings(): void {
   $("incognitoEnabled").addEventListener("change", event => setIncognito((event.target as HTMLInputElement).checked));
-  $("incognitoToggle").addEventListener("click", () => setIncognito(!incognitoOn()));
+  $("incognitoToggle").addEventListener("click", () => {
+    // With nothing to hide the mode would do nothing: first the person chooses what.
+    if (!incognitoOn() && !hiddenPaths().length) { openSettings("privacy"); $("incognitoAddFolder").focus(); return; }
+    setIncognito(!incognitoOn());
+  });
   $("incognitoAddFolder").addEventListener("click", () => void add(true));
   $("incognitoAddFile").addEventListener("click", () => void add(false));
   // The map is drawn again when it is shown, or the next time it is.

@@ -1,10 +1,12 @@
 /** The menu under the name of the program, the windows it opens, and the parts of the status bar that have no module of their own. */
 import { $ } from "./dom";
 import { openSettings } from "./settings-nav";
+import { documentState } from "../documents/document-state";
 import { openDocument } from "../documents/file-actions";
 import { showVersionHistory } from "../documents/recovery";
 import { saveDocumentAs } from "../documents/save-document";
 import { createNewTab } from "../documents/tabs";
+import { isMarkdownPath } from "../filesystem/path-utils";
 import { langText } from "../i18n/language";
 import { toggleFocus } from "../layout/focus-mode";
 import { exportHtml, printDocument } from "../preview/export-print";
@@ -31,6 +33,22 @@ function labels(): void {
   $("newTabButton").setAttribute("aria-label", tab);
 }
 
+/** The button of the status bar that shows the document as slides: there only while a Markdown document is open. */
+function bindSlidesButton(): void {
+  const button = $("slidesStart");
+  const draw = (): void => {
+    const label = langText("Pokaż jako slajdy (F5)", "Show as slides (F5)");
+    button.hidden = document.body.classList.contains("no-document") || !isMarkdownPath(documentState.currentPath ?? documentState.untitledLabel);
+    button.setAttribute("aria-label", label);
+    button.dataset.tooltip = label;
+  };
+  // The caret stays in the text: the show begins with its slide.
+  button.addEventListener("mousedown", event => event.preventDefault());
+  button.addEventListener("click", () => $("menuSlides").click());
+  for (const event of ["typenova:document-shown", "typenova:tabs-rendered", "typenova:language-changed"]) document.addEventListener(event, draw);
+  draw();
+}
+
 export function initMenuBindings(): void {
   installPopMenu($("appMenuButton"), $("appMenu"));
   on("menuNew", () => createNewTab("# " + langText("Nowy dokument", "New document") + "\n\n", langText("Nowy dokument.md", "Untitled.md")));
@@ -38,6 +56,7 @@ export function initMenuBindings(): void {
   on("menuOpen", () => void openDocument());
   on("menuSaveAs", () => void saveDocumentAs());
   on("menuSlides", () => void import("../preview/slides").then(module => module.startSlides()));
+  bindSlidesButton();
   on("menuExport", () => dialog("exportDialog").showModal());
   on("menuHistory", () => void showVersionHistory());
   on("menuFocus", toggleFocus);

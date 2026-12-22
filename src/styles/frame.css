@@ -229,6 +229,10 @@ body.focus-mode .workbench-main { padding: 0; }
 .goal-pop-goal { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--soft); }
 .goal-input { width: 96px; text-align: right; }
 
+/* The incognito mode, while it is on: the wash of the marker, like the open microphone. */
+.incognito-toggle[aria-pressed="true"] { background: var(--here); color: var(--hereink); }
+:root[data-contrast="high"] .incognito-toggle[aria-pressed="true"] { outline: 1px solid var(--ink); }
+
 /* The dictation: the microphone; while it is open the button has the wash of the marker (you are speaking here) and says what happens, and its icon beats when speech is heard. */
 .dictation-toggle[aria-pressed="true"] { background: var(--here); color: var(--hereink); }
 :root[data-contrast="high"] .dictation-toggle[aria-pressed="true"] { outline: 1px solid var(--ink); }
