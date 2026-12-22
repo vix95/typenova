@@ -31,7 +31,8 @@ function moveFocus(days: number): void {
   focusDay = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   if (date.getFullYear() !== shownYear || date.getMonth() !== shownMonth) { shownYear = date.getFullYear(); shownMonth = date.getMonth(); }
   redrawPage();
-  requestAnimationFrame(() => document.querySelector<HTMLElement>(`.daily-calendar [data-day="${focusDay}"]`)?.focus());
+  // At once, not in the next frame: a covered window draws none, and the next key would still count from the old day.
+  document.querySelector<HTMLElement>(`.daily-calendar [data-day="${focusDay}"]`)?.focus();
 }
 
 /** Removes the note of a day and keeps the keyboard on that day. */

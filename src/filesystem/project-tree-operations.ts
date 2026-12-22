@@ -12,6 +12,8 @@ export interface ProjectTreeFileSystem {
   mkdir(path: string): Promise<void>;
   copyFile(source: string, destination: string): Promise<void>;
   remove(path: string, options?: { recursive?: boolean }): Promise<void>;
+  /** Moves a file or a folder to the trash of the system; fails, and leaves it where it is, where there is none. */
+  trash?(path: string): Promise<void>;
 }
 
 /** Normalize separators while preserving POSIX case and Windows path identity. */

@@ -577,3 +577,24 @@ test("a file name is selected without its extension, of any usual length", async
   for (const [name, expected] of [["a.c", "a"], ["note.md", "note"], ["page.xhtml", "page"], ["data.json", "data"], ["notes.markdown", "notes"], ["app.properties", "app"], ["archive.tar.gz", "archive"], ["types.d.ts", "types"], ["song.mp3", "song"], ["x.7z", "x"], ["notes.md.config.json", "notes.md.config"]]) assert.equal(base(name), expected, name);
   for (const name of ["LICENSE", ".gitignore", "notes 2024.11", "Report v1.2 final", "v1.0.5"]) assert.equal(base(name), name, name);
 });
+
+test("deleting moves to the trash with the config file, never falls back by itself, and deletes for good only when told", async () => {
+  const { createProjectTreeController } = await import("../.test-build/filesystem/project-tree-controller.js");
+  const { createProjectTreeState } = await import("../.test-build/filesystem/project-tree-state.js");
+  const calls = [];
+  let refuse = false;
+  const text = () => "";
+  const controller = createProjectTreeController({
+    state: createProjectTreeState(), getProjectRoot: () => "/p", getProjectRoots: () => ["/p"], getCopyLabel: text, getAlreadyExistsMessage: text, getProjectRequiredMessage: text, getOutsideProjectMessage: () => "outside", getProjectRootMutationMessage: () => "root", getDescendantMoveMessage: text,
+    fs: { exists: async path => !path.endsWith(".bookmarks.json"), remove: async path => { calls.push(`remove ${path}`); }, trash: async path => { if (refuse) throw new Error("no trash"); calls.push(`trash ${path}`); } },
+  });
+  await controller.remove("/p/a.md", false);
+  assert.deepEqual(calls, ["trash /p/a.md", "trash /p/a.md.config.json"]);
+  calls.length = 0; refuse = true;
+  await assert.rejects(controller.remove("/p/a.md", false), /no trash/);
+  assert.deepEqual(calls, [], "nothing is deleted when the trash refuses");
+  await controller.remove("/p/a.md", false, true);
+  assert.deepEqual(calls, ["remove /p/a.md", "remove /p/a.md.config.json"]);
+  await assert.rejects(controller.remove("/p", true), /root/);
+  await assert.rejects(controller.remove("/other/a.md", false, true), /outside/);
+});

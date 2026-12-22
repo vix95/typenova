@@ -105,7 +105,7 @@ The chat (`Ctrl+Shift+M`) works on the document you have open and on your select
 
 ![The start page: the notes used most, the tasks to take up, the last versions and the sticky notes](docs/screenshots/typenova-start.png)
 
-**A journal, and tasks in your notes.** `Ctrl+Alt+D` opens today's note (made from your template, in a folder of the first project). The start page shows the month with a dot under every day that has a note; a click opens the day, and the right button deletes its note. A task anywhere in a note with a date, `- [ ] Send the report @2026-12-24`, joins the tasks to take up and the column **From the notes** of the tasks page, and the program reminds you when one is due.
+**A journal, and tasks in your notes.** `Ctrl+Alt+D` opens today's note (made from your template, in a folder of the first project). The start page shows the month with a dot under every day that has a note; a click opens the day, and the right button moves its note to the trash of the system. A task anywhere in a note with a date, `- [ ] Send the report @2026-12-24`, joins the tasks to take up and the column **From the notes** of the tasks page, and the program reminds you when one is due.
 
 ![The start page with the journal of the month and three dated tasks from a note](docs/screenshots/typenova-journal.png)
 

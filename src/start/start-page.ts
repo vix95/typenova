@@ -147,7 +147,10 @@ function draw(): void {
   const left = el("div", "start-column"), right = el("div", "start-column"), commits = commitsPart();
   left.append(notesPart(), ...(commits ? [commits] : []));
   right.append(tasksPart(), dailyPart(draw), stickyPart());
+  // The page is drawn again when something comes from the disk: the keyboard stays on its day of the calendar.
+  const day = document.activeElement instanceof HTMLElement && $("startParts").contains(document.activeElement) ? document.activeElement.dataset.day : undefined;
   $("startParts").replaceChildren(left, right);
+  if (day) $("startParts").querySelector<HTMLElement>(`[data-day="${day}"]`)?.focus({ preventScroll: true });
   $("startMotto").replaceChildren(loaded.own ? mottoPart(draw) : skeleton(1, [46], "is-motto"));
 }
 

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { exeExists, startApp, workspace, writeFiles } from "./harness.mjs";
-import { ignorableProblem } from "./helpers.mjs";
+import { ignorableProblem, takeFromRecycleBin } from "./helpers.mjs";
 
 const skip = !exeExists() && "the end-to-end build is missing (npm run e2e:build)";
 const shots = process.env.E2E_SHOTS;
@@ -15,6 +15,8 @@ test("today's note is made and opened, and the calendar opens the days", { skip 
   const folder = writeFiles(workspace("daily-notes"), { "README.md": "# Readme\n", "template.md": "# {title}\n\n## Plan ({date})\n\n" });
   const today = key(new Date()), yesterdayDate = new Date(); yesterdayDate.setDate(yesterdayDate.getDate() - 1);
   const yesterday = key(yesterdayDate);
+  const noTrash = path.join(workspace("daily-no-trash"), "sign");
+  process.env.TYPENOVA_E2E_NO_TRASH = noTrash;
   const app = await startApp({ projects: [folder] });
   try {
     await app.ready();
@@ -77,11 +79,25 @@ test("today's note is made and opened, and the calendar opens the days", { skip 
     await app.evaluate(`${dayButton}.focus()`);
     await app.key("Delete", "Delete", 46);
     await app.waitFor(`document.getElementById('appPromptDialog').open`, { what: "the question after Delete" });
+    assert.match(await app.text("#appPromptMessage"), /kosza|trash/);
+    if (shots) await app.screenshot(`${shots}/daily-trash.png`);
+    // Where the trash does not take the file (a network folder has none), deleting for good is a question of its own.
+    fs.writeFileSync(noTrash, "");
+    await app.click("#appPromptConfirm");
+    await app.waitFor(`document.getElementById('appPromptDialog').open && /no trash here/.test(document.getElementById('appPromptMessage').textContent)`, { what: "the second question" });
+    await app.click("#appPromptCancel");
+    await app.sleep(400);
+    assert.ok(fs.existsSync(second), "no: the note stays");
+    fs.rmSync(noTrash);
+    await app.evaluate(`${dayButton}.focus()`);
+    await app.key("Delete", "Delete", 46);
+    await app.waitFor(`document.getElementById('appPromptDialog').open`, { what: "the question once more" });
     await app.click("#appPromptConfirm");
     await app.waitFor(`${dayButton} && !${dayButton}.classList.contains('has-note')`, { what: "the dot gone" });
-    assert.equal(fs.existsSync(second), false, "the file is deleted");
+    assert.equal(fs.existsSync(second), false, "the file is gone from the folder");
+    if (process.platform === "win32") assert.deepEqual(takeFromRecycleBin(folder).map(name => name.replace(/\.md$/, "")), [`${d}.${m}.${y}`], "and is in the Recycle Bin");
     assert.equal(await app.evaluate(`[...document.querySelectorAll('.editor-tab-label')].some(l => l.textContent === '${d}.${m}.${y}.md')`), false, "its tab is closed");
     assert.ok(fs.existsSync(file), "the other note stays");
     assert.deepEqual(app.problems.filter(line => !ignorableProblem(line)), [], "nothing in the console");
-  } finally { await app.stop({ force: true }); }
+  } finally { await app.stop({ force: true }); delete process.env.TYPENOVA_E2E_NO_TRASH; }
 });

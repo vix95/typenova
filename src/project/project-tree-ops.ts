@@ -1,4 +1,5 @@
 /** Glue between the project tree controller and the UI: clipboard state, move/copy and open-tab path remapping. */
+import { invoke } from "@tauri-apps/api/core";
 import { noteInternalCopy } from "./system-clipboard";
 import { createProjectTreeState } from "../filesystem/project-tree-state";
 import { join } from "@tauri-apps/api/path";
@@ -18,7 +19,7 @@ import { showToast } from "../ui/toast";
 
 export function isFilesystemScopeError(error: unknown) { return /forbidden path|not allowed|scope/i.test(String(error)); }
 export const projectTreeState = createProjectTreeState();
-const projectTreeFileSystem = { join, exists, readDir, mkdir, copyFile, remove, rename };
+const projectTreeFileSystem = { join, exists, readDir, mkdir, copyFile, remove, rename, trash: (path: string): Promise<void> => invoke("move_to_trash", { path }) };
 export const projectTreeController = createProjectTreeController({
   state: projectTreeState,
   fs: projectTreeFileSystem,

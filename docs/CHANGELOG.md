@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.216] - 2026-12-22
+
+### Changed
+
+- Deleted notes, files and folders go to the trash of the system (the Recycle Bin), from the tree and from the calendar. Where there is no trash, for example in a network folder, the program asks separately before it deletes for good.
+
 ## [0.5.215] - 2026-12-22
 
 ### Added
