@@ -11,6 +11,8 @@ const WRITING = ["input", "delete", "undo", "redo"];
 
 let days: WritingDays = {};
 let saveTimer = 0;
+/** Something was written since the days were saved: only then are they written again (another window may have written its own). */
+let unsaved = false;
 
 const goal = (): number => readGoal(localStorage.getItem(GOAL_KEY));
 const today = (): string => dayOf(Date.now());
@@ -21,9 +23,16 @@ function loadDays(): void {
   try { days = readDays(JSON.parse(localStorage.getItem(DAYS_KEY) ?? "{}")); } catch { days = {}; }
 }
 
+function saveNow(): void {
+  if (!unsaved) return;
+  unsaved = false;
+  localStorage.setItem(DAYS_KEY, JSON.stringify(days));
+}
+
 function saveSoon(): void {
+  unsaved = true;
   window.clearTimeout(saveTimer);
-  saveTimer = window.setTimeout(() => localStorage.setItem(DAYS_KEY, JSON.stringify(days)), 1000);
+  saveTimer = window.setTimeout(saveNow, 1000);
 }
 
 /** The words of the lines a change touched, before and after it. */
@@ -110,6 +119,6 @@ export function installWritingGoal(): void {
   document.addEventListener("typenova:language-changed", draw);
   // A new day begins at midnight even when nothing is written.
   window.setInterval(draw, 60_000);
-  window.addEventListener("beforeunload", () => localStorage.setItem(DAYS_KEY, JSON.stringify(days)));
+  window.addEventListener("beforeunload", saveNow);
   setGoal(localStorage.getItem(GOAL_KEY) ?? "");
 }

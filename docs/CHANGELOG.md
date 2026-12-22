@@ -2,6 +2,22 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.213] - 2026-12-22
+
+### Added
+
+- **Daily notes**: `Ctrl+Alt+D`, the TypeNova menu or the search opens today's note in a folder of the first project (folder, pattern of names and template in Settings › Files and saving); the start page shows the month with the days that have a note.
+- **Tasks with a date in notes**: `- [ ] … @2026-12-24` joins the tasks of the start page and the column "From the notes" of the tasks page, with a reminder once a day; the Write mode shows the day as a label.
+- **Check the links** (menu of the Files view, search): every link of the project that leads nowhere, with Show and a fix for near names.
+- **Slides**: `F5` shows the note as slides over the whole window.
+- **Daily goal of words** in Settings › Writing, with its progress in the status bar.
+- **Comparing two files** side by side, from the menu of the tree or the search.
+- **Own snippets** in Settings › Writing, put in with their word and Tab, the `/` menu or the dialog of snippets.
+
+### Fixed
+
+- A link to `file.md#section` goes to that heading.
+
 ## [0.5.212] - 2026-12-21
 
 ### Fixed

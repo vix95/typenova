@@ -30,6 +30,26 @@ Everything runs locally. There's no account, no sync service and no telemetry. T
 
 ![A code block whose long command wraps in the preview](docs/screenshots/typenova-wrap-code.png)
 
+**Your own snippets.** Settings › Writing keeps the pieces of text you write again and again, each with a name and a short word: type `;meet` and press Tab, pick it in the `/` menu, or in the dialog of snippets. `{date}` puts in today's date and `{cursor}` the place of the caret.
+
+![Settings › Writing: the daily goal of words and three snippets of your own](docs/screenshots/typenova-snippets.png)
+
+**A daily goal of words.** Set it in Settings › Writing and the status bar counts the words you write today in every document, with a thin bar for the progress. A click shows the time spent writing and how many days in a row you reached the goal.
+
+![The status bar with 312 of 500 words, and the details of the day above it](docs/screenshots/typenova-writing-goal.png)
+
+**Slides from a note.** `F5` shows the open note as slides over the whole window: a line `---` divides them (or every heading starts one), code, formulas, diagrams and pictures look as in the preview, and the arrows go between them.
+
+![A slide with a heading and three points, its number and the progress at the foot](docs/screenshots/typenova-slides.png)
+
+**Links that keep working.** A link to another file opens it in a tab, and `file.md#section` goes straight to that heading. **Check the links…** in the menu of the Files view lists every link of the project that leads nowhere (a missing file, section, picture or `[[link]]`); **Show** opens the place, and a near name is put right with one click.
+
+![The broken links of a note: a misspelt file name with a fix, a missing section and a missing picture](docs/screenshots/typenova-broken-links.png)
+
+**Two files side by side.** Right-click a file, choose **Choose for comparing**, then **Compare with …** on another one (or compare the open document with any file from the search): the two stand side by side, the changes are marked and **Next** goes from one to the next.
+
+![Two versions of a note side by side, with a changed line marked](docs/screenshots/typenova-compare.png)
+
 **Images, notes and callouts inside a note.** Give an image a size in its description (`![icon|32](icon.png)`, or `\|` inside a table), embed a picture by its name (`![[picture.png|40]]`), show another note or one of its sections in place (`![[Note#Heading]]`), and turn a quote into a coloured box with `> [!tip] Title`.
 
 **Read it like a book.** The mode **Read** shows a note as the finished text alone, without the editor, as one page to scroll or as a book of two numbered pages turned with the arrows, the wheel or a click (with a turning leaf, if you want one). It stays quick on notes of several megabytes, and `Ctrl+F` searches the whole text and turns to the page of each match.
@@ -80,6 +100,10 @@ The chat (`Ctrl+Shift+M`) works on the document you have open and on your select
 **A start page that knows what you use.** The notes you open most, the five tasks to take up now, where every project stopped (its last three versions), sticky notes and a motto of your own. It's one click away, and it's what you see when no document is open.
 
 ![The start page: the notes used most, the tasks to take up, the last versions and the sticky notes](docs/screenshots/typenova-start.png)
+
+**A journal, and tasks in your notes.** `Ctrl+Alt+D` opens today's note (made from your template, in a folder of the first project). The start page shows the month with a dot under every day that has a note; a click opens the day. A task anywhere in a note with a date, `- [ ] Send the report @2026-12-24`, joins the tasks to take up and the column **From the notes** of the tasks page, and the program reminds you when one is due.
+
+![The start page with the journal of the month and three dated tasks from a note](docs/screenshots/typenova-journal.png)
 
 **Search by meaning.** `Ctrl+Shift+F` looks through the notes of every open project, in your own words: "why did the site stop working" finds the note about the expired certificate. A click shows the passage with the text around it, a double click takes you there. The language model ([multilingual-e5-base](https://huggingface.co/intfloat/multilingual-e5-base), MIT) comes with the program and runs on your computer, also without the internet.
 
