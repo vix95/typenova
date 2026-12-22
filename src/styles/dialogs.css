@@ -120,3 +120,20 @@ dialog.broken-links-dialog > .dialog-content { display: flex; flex-direction: co
 .broken-link-problem { color: var(--soft); white-space: nowrap; }
 .broken-link.is-fixed .broken-link-problem { color: var(--ink); }
 .broken-link-actions { display: flex; flex: none; gap: 6px; margin-left: auto; }
+
+/* Comparing two files: as large as the Git window, the head with the buttons at its right, two columns of numbered lines; deleted and added in the colours of changes, the change gone to framed. */
+dialog.compare-dialog { width: calc(100vw - 32px); height: calc(100dvh - 32px); max-width: none; max-height: none; }
+dialog.compare-dialog > .dialog-content { display: flex; flex-direction: column; gap: 12px; width: auto; height: 100%; }
+.compare-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.compare-head .dialog-title { min-width: 0; font-size: 18px; overflow-wrap: anywhere; }
+.compare-actions { display: flex; flex: none; gap: 6px; }
+.compare-grid { display: grid; flex: 1 1 auto; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-content: start; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 8px; font: 12.5px/1.55 var(--tn-font-mono); }
+.compare-grid:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: 2px; }
+.compare-name { position: sticky; top: 0; z-index: 1; grid-column: span 2; padding: 7px 12px; border-bottom: 1px solid var(--line); background: var(--code); color: var(--soft); font-family: var(--tn-font-ui); }
+.compare-number { padding: 0 8px 0 12px; color: var(--soft); text-align: right; user-select: none; }
+.compare-text { padding: 0 12px 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.55em; }
+.compare-text.add { background: color-mix(in srgb, var(--ui-added) 16%, transparent); }
+.compare-text.del { background: color-mix(in srgb, var(--ui-deleted) 16%, transparent); }
+.compare-text.gap { background: repeating-linear-gradient(135deg, transparent 0 5px, color-mix(in srgb, var(--soft) 10%, transparent) 5px 10px); }
+.compare-text.is-current { box-shadow: inset 3px 0 0 var(--mark); }
+.compare-grid .is-right { border-left: 1px solid var(--line); }
