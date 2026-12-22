@@ -27,6 +27,8 @@ import { showBranchChooser, showGitPanel } from "../git-ui/git-panel";
 import { openGitHistory } from "../git-ui/git-history";
 import { openNoteSearch } from "../search/search-dialog";
 import { openMottos } from "../start/mottos";
+import { openDailyNote } from "../start/daily-notes";
+import { dayKey } from "../start/daily-note-model";
 import { openStickyNotes } from "../start/sticky-notes";
 import { openTaskArchive } from "../tasks/task-archive";
 import { showPage } from "./pages";
@@ -92,6 +94,8 @@ export const commands: readonly Command[] = [
   { pl: "Karteczki: nowa karteczka", en: "Sticky notes: new note", run: () => openStickyNotes(true) },
   { pl: "Karteczki: pokaż wszystkie", en: "Sticky notes: show all", run: () => openStickyNotes() },
   { pl: "Start: moje motta", en: "Start: my mottos", run: () => openMottos(() => undefined) },
+  { pl: "Dziennik: notatka na dziś", en: "Journal: today's note", shortcut: "Ctrl+Alt+D", run: () => void openDailyNote() },
+  { pl: "Dziennik: notatka na wczoraj", en: "Journal: yesterday's note", run: () => { const day = new Date(); day.setDate(day.getDate() - 1); void openDailyNote(dayKey(day)); } },
   { pl: "Zakładki: nazwa i notatka", en: "Bookmarks: name and note", run: () => editBookmarkAtCaret() },
   { pl: "Zakładki: następna zakładka", en: "Bookmarks: next bookmark", shortcut: "F2", run: () => goToNeighbourBookmark(1) },
   { pl: "Zakładki: poprzednia zakładka", en: "Bookmarks: previous bookmark", shortcut: "Shift+F2", run: () => goToNeighbourBookmark(-1) },
