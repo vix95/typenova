@@ -48,6 +48,8 @@ export function initGlobalBindings(): void {
     if (event.key === "Escape" && document.body.classList.contains("focus-mode") && !document.querySelector("dialog[open]")) { event.preventDefault(); setFocusMode(false); return; }
     if (event.key === "F11") { event.preventDefault(); if (event.shiftKey) readFullscreen(); else toggleFocus(); return; }
     if (event.key === "F1" && !((event.target as HTMLElement)?.closest("input, textarea"))) { event.preventDefault(); $("menuHelp").click(); return; }
+    // F5 refreshes the tree while the keyboard is in it (above); anywhere else it shows the document as slides.
+    if (event.key === "F5" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && !editingTarget) { event.preventDefault(); void import("../preview/slides").then(module => module.startSlides()); return; }
     const mod = event.ctrlKey || event.metaKey;
     if (!mod) return;
     const key = event.key.toLowerCase();

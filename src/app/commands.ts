@@ -134,6 +134,7 @@ export const commands: readonly Command[] = [
   { pl: "Widok: Podział (źródło i podgląd)", en: "View: Split (the source and the preview)", run: () => setViewMode("split") },
   { pl: "Incognito: włącz lub wyłącz", en: "Incognito: turn on or off", run: () => setIncognito(!incognitoOn()) },
   { pl: "Widok: Podgląd (sama gotowa treść)", en: "View: Read (the finished text alone)", run: () => setViewMode("read") },
+  { pl: "Widok: pokaż jako slajdy", en: "View: show as slides", shortcut: "F5", run: () => void import("../preview/slides").then(module => module.startSlides()) },
   { pl: "Widok: czytanie na pełnym ekranie", en: "View: read in full screen", shortcut: "Shift+F11", run: readFullscreen },
   { pl: "Widok: odśwież podgląd", en: "View: refresh the preview", run: refreshPreview },
   { pl: "Panel: pokaż lub ukryj", en: "Side panel: show or hide", shortcut: "Ctrl+Shift+B", run: toggleSidebar },
