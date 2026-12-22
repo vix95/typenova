@@ -253,6 +253,25 @@ test("own snippets and the daily goal of writing", { skip, ...TIMEOUT }, async (
   } finally { await again.stop(); }
 });
 
+// Needs the model of speech and a recording: TYPENOVA_WHISPER names a folder with its files and en.wav (see dictation.e2e.mjs).
+test("dictation into a note", { skip: skip || (!process.env.TYPENOVA_WHISPER && "the model of speech is not here"), ...TIMEOUT }, async () => {
+  const vault = demoVault("shots-dictation"), model = path.join(appData(), "dictation-model");
+  fs.writeFileSync(path.join(vault, "10-Meeting.md"), "# Meeting\n\n## What we agreed\n\n");
+  process.env.TYPENOVA_E2E_AUDIO = path.join(process.env.TYPENOVA_WHISPER, "en.wav");
+  const app = await startApp({ projects: [vault], viewMode: "write" });
+  try {
+    await prepare(app);
+    fs.mkdirSync(model, { recursive: true });
+    for (const name of ["tokenizer.json", "encoder_model_int8.onnx", "decoder_model_merged_int8.onnx"]) fs.copyFileSync(path.join(process.env.TYPENOVA_WHISPER, name), path.join(model, name));
+    await openFile(app, "10-Meeting");
+    await app.click("#modeWrite");
+    await app.evaluate(`(() => { const v = document.querySelector('.cm-content').cmTile.view; v.dispatch({ selection: { anchor: v.state.doc.length } }); v.focus(); })()`);
+    await app.key("m", "KeyM", 77, 3);
+    await app.waitFor(`document.querySelector('.cm-content').innerText.includes('Friday')`, { what: "the first sentence", timeout: 60000 });
+    await shot(app, "dictation");
+  } finally { await app.stop({ force: true }); fs.rmSync(model, { recursive: true, force: true }); delete process.env.TYPENOVA_E2E_AUDIO; }
+});
+
 // ---- The pictures that were there before
 
 const palette = async (app, words) => {

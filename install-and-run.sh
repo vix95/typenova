@@ -68,7 +68,8 @@ has_system_deps() {
     command -v cc >/dev/null 2>&1 \
         && command -v pkg-config >/dev/null 2>&1 \
         && pkg-config --exists webkit2gtk-4.1 \
-        && pkg-config --exists librsvg-2.0
+        && pkg-config --exists librsvg-2.0 \
+        && pkg-config --exists alsa
 }
 
 # Install the Tauri 2 system packages with the distribution's package manager.
@@ -78,14 +79,14 @@ install_system_deps() {
     local -a cmd
     if command -v apt-get >/dev/null 2>&1; then
         cmd=(apt-get install libwebkit2gtk-4.1-dev build-essential curl wget file
-             libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev pkg-config)
+             libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev pkg-config)
         sudo apt-get update || stop_with_message 'apt-get update failed.'
     elif command -v dnf >/dev/null 2>&1; then
         cmd=(dnf install webkit2gtk4.1-devel openssl-devel curl wget file
-             libappindicator-gtk3-devel librsvg2-devel libxdo-devel gcc gcc-c++ make pkgconf-pkg-config)
+             libappindicator-gtk3-devel librsvg2-devel libxdo-devel alsa-lib-devel gcc gcc-c++ make pkgconf-pkg-config)
     elif command -v pacman >/dev/null 2>&1; then
         cmd=(pacman -S --needed webkit2gtk-4.1 base-devel curl wget file openssl
-             appmenu-gtk-module libappindicator-gtk3 librsvg xdotool)
+             appmenu-gtk-module libappindicator-gtk3 librsvg xdotool alsa-lib)
     else
         stop_with_message 'Unsupported package manager. Install the Tauri Linux prerequisites manually (https://tauri.app/start/prerequisites/#linux) and rerun this script.'
     fi

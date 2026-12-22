@@ -251,7 +251,7 @@
 .code-kit-project-files > h4 { margin: 6px 0 0; color: var(--soft); font-size: 12.5px; font-weight: 600; }
 .code-kit-confirm, .code-kit-progress { width: min(520px, calc(100vw - 32px)); }
 .code-kit-move-list { max-height: 220px; margin: 0; padding: 6px 10px 6px 26px; overflow: auto; border-radius: 6px; background: var(--code); font: 12.5px/1.6 var(--tn-font-mono); }
-.code-kit-progress-bar { width: 100%; }
+.code-kit-progress-bar { width: 100%; accent-color: var(--ui-accent); }
 .code-kit-progress-file { min-height: 1.5em; margin: 0; overflow: hidden; color: var(--soft); font: 12.5px/1.5 var(--tn-font-mono); text-overflow: ellipsis; white-space: nowrap; }
 .code-kit-more { display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 6px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
 .code-kit-more:has(input:checked) { border-color: var(--ink); }

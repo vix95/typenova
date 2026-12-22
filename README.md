@@ -34,6 +34,10 @@ Everything runs locally. There's no account, no sync service and no telemetry. T
 
 ![Settings › Writing: the daily goal of words and three snippets of your own](docs/screenshots/typenova-snippets.png)
 
+**Dictation.** Press the microphone in the status bar (or `Ctrl+Alt+M`) and speak, in Polish or in English: after each pause your words come to the caret, with their capitals and commas. The first time the program asks to download a model of speech ([Whisper small](https://huggingface.co/onnx-community/whisper-small), about 250 MB); from then on it works without the internet, and the sound never leaves your computer.
+
+![A sentence that was just dictated into a note, with the microphone on in the status bar](docs/screenshots/typenova-dictation.png)
+
 **A daily goal of words.** Set it in Settings › Writing and the status bar counts the words you write today in every document, with a thin bar for the progress. A click shows the time spent writing and how many days in a row you reached the goal.
 
 ![The status bar with 312 of 500 words, and the details of the day above it](docs/screenshots/typenova-writing-goal.png)
@@ -179,7 +183,7 @@ Tauri needs WebKitGTK 4.1 and a few system libraries. On Ubuntu or Debian:
 
 ```bash
 sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
-  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev
 ```
 
 Package names for Fedora, Arch and other distributions are in the [Tauri prerequisites](https://tauri.app/start/prerequisites/#linux). Install Rust with [rustup](https://rustup.rs); distribution-packaged Rust is often too old.

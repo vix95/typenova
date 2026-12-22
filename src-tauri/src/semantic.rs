@@ -40,7 +40,7 @@ struct Engine { session: Mutex<Session>, tokenizer: Tokenizer }
 fn text_of(error: impl std::fmt::Display) -> String { error.to_string() }
 
 /// The runtime of the model: there may be only one in a program. It has no telemetry here, because the program tells nobody anything.
-fn runtime() -> Result<&'static ort::environment::Environment, String> {
+pub(crate) fn runtime() -> Result<&'static ort::environment::Environment, String> {
   static RUNTIME: OnceLock<Result<ort::environment::Environment, String>> = OnceLock::new();
   RUNTIME.get_or_init(|| ort::init().with_telemetry(false).build().map_err(text_of)).as_ref().map_err(Clone::clone)
 }
