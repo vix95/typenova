@@ -1,6 +1,6 @@
 /** HTML export and printing of the rendered document. */
 import { previewRequest } from "./preview-request";
-import { exists, readFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import { exists, readFile, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { normalizeLocalImagePath, basename } from "../filesystem/path-utils";
 import { $ } from "../app/dom";
 import { printArea } from "../app/workspace-dom";
@@ -73,6 +73,21 @@ export async function exportHtml(): Promise<void> {
     if (!destination) { status.textContent = ""; return; }
     await writeTextFile(destination, html);
     showToast(`${missing ? langText("Eksport HTML zakończony, ale nie udało się osadzić części obrazów", "HTML export completed, but some images could not be embedded") : langText("Eksport HTML zakończony. Wszystko jest w jednym pliku", "HTML export completed. Everything is in one file")}: ${destination}`);
+    status.textContent = `${langText("Eksport", "Export")}: ${destination}`;
+  } catch (error) { status.textContent = ""; await appAlert(`${langText("Nie udało się wyeksportować dokumentu", "Could not export document")}:\n${String(error)}`); }
+}
+
+/** The document for a word processor. */
+export async function exportDocx(): Promise<void> {
+  const status = $("statusText");
+  try {
+    status.textContent = langText("Przygotowywanie eksportu…", "Preparing export…");
+    const { docxOf } = await import("./export-docx");
+    const bytes = await onPaper(await renderFullDocument(), async page => { await inlineLocalImages(page); return docxOf(page, titleOfDocument()); });
+    const destination = await chooseSavePath({ defaultPath: `${titleOfDocument()}.docx`, filters: [{ name: "DOCX", extensions: ["docx"] }] });
+    if (!destination) { status.textContent = ""; return; }
+    await writeFile(destination, bytes);
+    showToast(`${langText("Eksport DOCX zakończony", "DOCX export completed")}: ${destination}`);
     status.textContent = `${langText("Eksport", "Export")}: ${destination}`;
   } catch (error) { status.textContent = ""; await appAlert(`${langText("Nie udało się wyeksportować dokumentu", "Could not export document")}:\n${String(error)}`); }
 }

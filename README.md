@@ -50,6 +50,28 @@ Everything runs locally. There's no account, no sync service and no telemetry. T
 
 ![The broken links of a note: a misspelt file name with a fix, a missing section and a missing picture](docs/screenshots/typenova-broken-links.png)
 
+**Tags and properties.** Begin a note with a few properties between `---` lines, or write `#words` in the text: **Tags and properties…** in the menu of the Files view lists them all, several at once narrow the notes down, and a tag can be renamed in the whole project in one go.
+
+![The tags and properties of the notes, with the notes that have the chosen ones](docs/screenshots/typenova-tags.png)
+
+**Find and replace in the project.** `Ctrl+Alt+H` shows every place that would change, file by file, before anything does. Leave out the files you want to keep, use whole words or regular expressions, and take all of it back with one Undo.
+
+![Every place that would change, with the old word struck through and the new one beside it](docs/screenshots/typenova-replace.png)
+
+**Templates.** Keep the notes you start from in a folder of the project; the window of a new file offers them, fills in the title, the date and the hour, and a folder can always use its own.
+
+![The window of a new file with a template chosen for the folder](docs/screenshots/typenova-templates.png)
+
+**The quick note.** `Ctrl+Alt+Space` works in every program: a small window opens, and what you write goes into the note of today or to the sticky notes. TypeNova can stay beside the clock when you close its window.
+
+![The small window of the quick note](docs/screenshots/typenova-quick-note.png)
+
+**Footnotes.** `[^1]` in the text and `[^1]: …` anywhere below: they are numbered in order, a pointer over the number shows the note, and a click goes there and back.
+
+![A paragraph with footnotes, and the notes at the end](docs/screenshots/typenova-footnotes.png)
+
+**Out of the program whole.** A note is printed, saved as one HTML file or as a DOCX document with its diagrams, charts, formulas and pictures; in the DOCX the headings, tables, footnotes and formulas stay editable.
+
 **Two files side by side.** Right-click a file, choose **Choose for comparing**, then **Compare with …** on another one (or compare the open document with any file from the search): the two stand side by side, the changes are marked and **Next** goes from one to the next.
 
 ![Two versions of a note side by side, with a changed line marked](docs/screenshots/typenova-compare.png)
@@ -105,11 +127,11 @@ The chat (`Ctrl+Shift+M`) works on the document you have open and on your select
 
 ![The start page: the notes used most, the tasks to take up, the last versions and the sticky notes](docs/screenshots/typenova-start.png)
 
-**A journal, and tasks in your notes.** `Ctrl+Alt+D` opens today's note (made from your template, in a folder of the first project). The start page shows the month with a dot under every day that has a note; a click opens the day, and the right button moves its note to the trash of the system. A task anywhere in a note with a date, `- [ ] Send the report @2026-12-24`, joins the tasks to take up and the column **From the notes** of the tasks page, and the program reminds you when one is due.
+**A journal, and tasks in your notes.** `Ctrl+Alt+D` opens today's note (made from your template, in a folder of the first project). The start page shows the month with a dot under every day that has a note; a click opens the day, and the right button moves its note to the trash of the system. A task anywhere in a note with a date, `- [ ] Send the report @2026-12-24`, joins the tasks to take up and the column **From the notes** of the tasks page, and the program reminds you when one is due. Add an hour (`9:30`) to be told when it comes, also while another program is in front, and `+1w` (or `d`, `m`, `y`) for a task that comes back: ticking it writes the next one.
 
 ![The start page with the journal of the month and three dated tasks from a note](docs/screenshots/typenova-journal.png)
 
-**Search by meaning.** `Ctrl+Shift+F` looks through the notes of every open project, in your own words: "why did the site stop working" finds the note about the expired certificate. A click shows the passage with the text around it, a double click takes you there. The language model ([multilingual-e5-base](https://huggingface.co/intfloat/multilingual-e5-base), MIT) comes with the program and runs on your computer, also without the internet.
+**Search by meaning.** `Ctrl+Shift+F` looks through the notes of every open project, in your own words: "why did the site stop working" finds the note about the expired certificate. A click shows the passage with the text around it, a double click takes you there. The language model ([multilingual-e5-base](https://huggingface.co/intfloat/multilingual-e5-base), MIT) comes with the program and runs on your computer, also without the internet. The text of the PDF files in your folders is searched too, and a result opens the PDF at its page.
 
 ![Search by meaning: the results with their sources, and the text around the chosen one](docs/screenshots/typenova-note-search.png)
 

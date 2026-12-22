@@ -10,7 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
-  { version: "0.5.218", date: "2026-12-23", pl: "Pewniejsze odzyskiwanie, historia i linki, wierny eksport, adres linku po najechaniu.", en: "Safer recovery, history and links, a faithful export, link addresses on hover." },
+  { version: "0.5.218", date: "2026-12-23", pl: "Tagi, zamiana w projekcie, szablony, DOCX, szybka notatka, przypisy i szukanie w PDF.", en: "Tags, replace in the project, templates, DOCX, a quick note, footnotes, search in PDFs." },
   { version: "0.5.217", date: "2026-12-22", pl: "Przyciski slajdów i trybu incognito w pasku stanu, czytelne skróty.", en: "Buttons for slides and the incognito mode in the status bar, readable shortcuts." },
   { version: "0.5.216", date: "2026-12-22", pl: "Usunięte notatki, pliki i foldery trafiają do kosza.", en: "Deleted notes, files and folders go to the trash." },
   { version: "0.5.215", date: "2026-12-22", pl: "Usuwanie notatek z kalendarza; start zawsze z jednym terminalem.", en: "Notes deleted from the calendar; the start always with one terminal." },

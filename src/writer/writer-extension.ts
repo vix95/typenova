@@ -4,7 +4,7 @@ import { Compartment, Prec, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, ViewPlugin, keymap, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { classifyLink } from "./writer-model";
-import { buildWriterDecorations } from "./writer-decorations";
+import { buildWriterDecorations, footnotesIn } from "./writer-decorations";
 import { writerBlocks } from "./writer-blocks";
 import { prepareWriterBlocks } from "./writer-widgets";
 
@@ -39,6 +39,15 @@ const linkClicks = EditorView.domEventHandlers({
     let node: SyntaxNode | null = syntaxTree(view.state).resolveInner(at, -1);
     while (node && node.name !== "Link") node = node.parent;
     const url = node?.getChild("URL");
+    // A footnote: the caret goes to its note.
+    const name = node && !url ? /^\[\^([^\]\s]+)\]$/.exec(view.state.sliceDoc(node.from, Math.min(node.to, node.from + 100)))?.[1] : undefined;
+    const note = name === undefined ? undefined : footnotesIn(view.state.doc).get(name);
+    if (note) {
+      event.preventDefault();
+      const line = view.state.doc.line(note.line);
+      view.dispatch({ selection: { anchor: line.to }, effects: EditorView.scrollIntoView(line.from, { y: "center" }) });
+      return true;
+    }
     if (!node || !url) return false;
     event.preventDefault();
     openLink(classifyLink(view.state.sliceDoc(url.from, url.to)));

@@ -100,6 +100,13 @@ async function saveByHand(job: SaveJob): Promise<void> {
   $("statusText").textContent = `${langText("Zapisano", "Saved")}: ${basename(job.path)}`;
 }
 
+/** Saves a document that the program itself has changed, in use or not; one that cannot be written without a question stays unsaved. */
+export async function saveTabQuietly(tab: DocumentTab): Promise<void> {
+  if (!tab.path) return;
+  const job = { tab, path: tab.path, doc: textOfTab(tab) };
+  if (await inTurn(() => writeJob(job, false)) === "saved") noteSaved(job); else renderTabs();
+}
+
 /** A document may not be saved over a file that is open in another tab with changes of its own: the two would overwrite each other from then on. Another tab without changes gives way. */
 function pathIsFree(path: string, tab: DocumentTab): boolean {
   const other = documentState.tabs.find(item => item !== tab && sameSessionPath(item.path, path));

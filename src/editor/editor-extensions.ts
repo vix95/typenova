@@ -1,4 +1,5 @@
 /** CodeMirror extension set: keymaps, completion, folding, update listeners and size-based performance profiles. */
+import { repeatedTasks } from "../tasks/task-repeat";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { languages } from "@codemirror/language-data";
 import { foldGutter, foldKeymap } from "@codemirror/language";
@@ -91,6 +92,7 @@ export function performanceExtensions(docLength: number) {
   return docLength >= 1_000_000 ? [markdownFoldGutter] : [highlightActiveLine(), markdownFoldGutter];
 }
 export const editorExtensions = [
+  repeatedTasks,
   headingRenameTracking,
   wikiLinkExtension,
   hiddenSectionsExtension,

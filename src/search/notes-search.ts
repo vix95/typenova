@@ -3,6 +3,7 @@
  * program (`semantic.rs`) turns each passage into a vector once. A question is answered by the words at once, and a moment later again with the meaning.
  */
 import { shown } from "../privacy/incognito";
+import { langText } from "../i18n/language";
 import { invoke } from "@tauri-apps/api/core";
 import { isDetachedWindow } from "../app/detached-window";
 import { documentState } from "../documents/document-state";
@@ -12,16 +13,22 @@ import { indexedFilesNow } from "../documents/project-index";
 import { isMarkdownPath } from "../filesystem/path-utils";
 import { onProjectRootsChanged } from "../project/project-roots";
 import { usageShares } from "../start/usage";
+import { projectFilesEnding } from "../project/file-name-index";
+import { isPdfPath } from "./pdf-text-model";
+import { pdfStamp, pdfText } from "./pdf-texts";
+import { basename } from "../filesystem/path-utils";
 import { nextToRead, type Meaning } from "./note-ranking";
 import type { FromWorker, NotePart, NoteResult, ToWorker } from "./notes.worker";
 
 export type { NotePart, NoteResult } from "./notes.worker";
 /** `waiting` notes are still to be read by the model; `problem` says why the meaning cannot be searched at all. */
-export interface ReadingState { /** The model is being loaded: the words answer alone for a moment. */ loading: boolean; /** The files are being read from the disk. */ reading: boolean; waiting: number; problem: string | null; tooLarge: boolean }
+export interface ReadingState { /** The model is being loaded: the words answer alone for a moment. */ loading: boolean; /** The files are being read from the disk. */ reading: boolean; /** The PDF whose text is being read. */ pdf: string | null; waiting: number; problem: string | null; tooLarge: boolean }
 
+/** A longer PDF is searched by its words only: its meaning would keep the computer busy for too long. */
+const PDF_PASSAGES = 600;
 const START_DELAY_MS = 2500, CHANGE_DELAY_MS = 700, READ_AT_ONCE = 32, RESULTS = 30, MEANINGS = 120;
 
-const state: ReadingState = { loading: false, reading: !isDetachedWindow, waiting: 0, problem: null, tooLarge: false };
+const state: ReadingState = { loading: false, reading: !isDetachedWindow, pdf: null, waiting: 0, problem: null, tooLarge: false };
 const listeners = new Set<() => void>();
 const stamps = new Map<string, string>();
 /** Passages the model has not read yet, by file: a file that changes again waits only once. */
@@ -40,7 +47,7 @@ function notesWorker(): Worker {
   worker = new Worker(new URL("./notes.worker.ts", import.meta.url), { type: "module" });
   worker.onmessage = (event: MessageEvent<FromWorker>) => {
     const message = event.data;
-    if (message.type === "passages") { forModel.set(message.path, message.texts); changed({ waiting: forModel.size }); void feedModel(); return; }
+    if (message.type === "passages") { if (isPdfPath(message.path) && message.texts.length > PDF_PASSAGES) return; forModel.set(message.path, message.texts); changed({ waiting: forModel.size }); void feedModel(); return; }
     answers.get(message.id)?.(message);
     answers.delete(message.id);
   };
@@ -69,7 +76,7 @@ async function readNotes(): Promise<void> {
   const open = documentState.tabs.filter(tab => tab.path && isMarkdownPath(tab.path));
   const { files: found, tooLarge } = documentState.projectRoots.length ? await indexedFilesNow() : { files: [], tooLarge: false };
   if (tooLarge !== state.tooLarge) changed({ tooLarge });
-  const files = indexWithTabPaths(found, open), there = new Set(files.map(file => file.path));
+  const files = indexWithTabPaths(found, open), pdfs = documentState.projectRoots.length ? await projectFilesEnding(".pdf") : [], there = new Set([...files.map(file => file.path), ...pdfs]);
   const gone = [...stamps.keys()].filter(path => !there.has(path));
   if (gone.length) {
     for (const path of gone) { stamps.delete(path); forModel.delete(path); }
@@ -83,6 +90,27 @@ async function readNotes(): Promise<void> {
     for (const file of part) stamps.set(file.path, file.stamp);
     if (texts.length) tell({ type: "files", files: texts });
   }
+  // Not waited for: a note that changes meanwhile is read at once.
+  waitingPdfs = pdfs;
+  void readPdfs();
+}
+
+/** After the notes, one PDF after another. */
+let waitingPdfs: string[] = [], readingPdfs = false;
+async function readPdfs(): Promise<void> {
+  if (readingPdfs) return;
+  readingPdfs = true;
+  const language = langText("pl", "en");
+  for (let path = waitingPdfs.shift(); path !== undefined; path = waitingPdfs.shift()) {
+    const stamp = await pdfStamp(path);
+    if (!stamp || stamps.get(path) === `${stamp}:${language}`) continue;
+    changed({ pdf: basename(path) });
+    const text = await pdfText(path, stamp);
+    stamps.set(path, `${stamp}:${language}`);
+    tell({ type: "files", files: [{ path, name: basename(path), text }] });
+  }
+  readingPdfs = false;
+  if (state.pdf) changed({ pdf: null });
 }
 
 /** One reading after another, never two at once. */

@@ -25,6 +25,13 @@ export function stickyStack(): HTMLElement {
   return stack;
 }
 
+/** Keeps a note that was written elsewhere. */
+export async function keepSticky(text: string): Promise<void> {
+  await store.ready;
+  store.set(addNote(store.get(), newId(), text, Date.now()));
+  drawSpread();
+}
+
 let dialog: HTMLDialogElement | null = null;
 
 function remove(note: StickyNote): void {

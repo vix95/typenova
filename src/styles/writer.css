@@ -84,3 +84,5 @@ body.writer-mode .cm-activeLine { background: transparent !important; }
 /* The front matter, as it is written: quiet, in the letters of code. */
 .cm-writer-front { color: var(--soft); font: 13px/1.6 var(--tn-font-mono); }
 .cm-writer-front span { color: inherit; font-weight: inherit; text-decoration: none; }
+.cm-writer-footnote { color: var(--link); font-size: .75em; vertical-align: super; line-height: 0; }
+.cm-writer-footnote-own { color: var(--soft); }

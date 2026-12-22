@@ -7,6 +7,7 @@ import { showToast } from "../ui/toast";
 import { view } from "../editor/editor-view";
 import { syncPreviewToEditor } from "../editor/scroll-sync";
 import { navigateToHeadingLine } from "../outline/outline";
+import { footnoteDefinitions, footnoteUse } from "../preview/footnotes";
 import { anchorSlug, classifyLink, headingLineOf, shownAddress, type LinkTarget } from "../writer/writer-model";
 
 /** Opens what a link points to. A relative path is read from the folder of `sourcePath`, the document the link is in. */
@@ -30,11 +31,20 @@ function goToSection(section: string): void {
   syncPreviewToEditor();
 }
 
+/** From a number of a footnote to its note, and back from the note to the text. */
+function goToFootnote(note: string | undefined, back: string | undefined): void {
+  const lines = view.state.doc.toString().split("\n");
+  const line = note ? footnoteDefinitions(lines).get(note)?.line : footnoteUse(lines, back ?? "");
+  if (line) { navigateToHeadingLine(line); syncPreviewToEditor(); }
+}
+
 /** The place an anchor names. The preview draws only the blocks on screen, so there the heading is found in the document's text and the editor goes to it (the preview follows). Elsewhere it is looked for among the drawn elements: by its id, else by a heading of the same words. */
-function scrollToAnchor(link: Element, id: string): void {
+function scrollToAnchor(link: HTMLElement, id: string): void {
   let wanted = id;
   try { wanted = decodeURIComponent(id); } catch { /* a literal percent stays */ }
-  if (link.closest("#preview")) {
+  if (link.closest("#preview") && !link.closest(".note-embed")) {
+    const { footnote, footnoteBack } = link.dataset;
+    if (footnote || footnoteBack) { goToFootnote(footnote, footnoteBack); return; }
     const line = headingLineOf(view.state.doc.toString(), wanted);
     if (line) { navigateToHeadingLine(line); syncPreviewToEditor(); }
     return;
@@ -48,7 +58,7 @@ function scrollToAnchor(link: Element, id: string): void {
 function onLinkClick(event: MouseEvent): void {
   if (event.defaultPrevented) return;
   if (event.type === "auxclick" && event.button !== 1) return;
-  const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+  const link = event.target instanceof Element ? event.target.closest<HTMLElement>("a[href]") : null;
   if (!link) return;
   const target = classifyLink(link.getAttribute("href") ?? "");
   if (target.kind === "external") return;
@@ -63,6 +73,11 @@ function onLinkClick(event: MouseEvent): void {
 function tellAddress(event: Event): void {
   const link = event.target instanceof Element ? event.target.closest<HTMLElement>(".markdown-body a[href], #preview a[href], .reading-content a[href], a.wikilink[data-wiki-link]") : null;
   if (!link || link.dataset.tooltip) return;
+  if (link.dataset.footnoteBack !== undefined || link.classList.contains("footnote-back")) {
+    const label = langText("Wróć do tekstu", "Back to the text");
+    link.dataset.tooltip = label; link.setAttribute("aria-label", label);
+    return;
+  }
   const written = link.dataset.wikiLink ?? link.getAttribute("href") ?? "";
   link.dataset.tooltip = shownAddress(written);
 }

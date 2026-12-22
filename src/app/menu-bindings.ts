@@ -9,7 +9,7 @@ import { createNewTab } from "../documents/tabs";
 import { isMarkdownPath } from "../filesystem/path-utils";
 import { langText } from "../i18n/language";
 import { toggleFocus } from "../layout/focus-mode";
-import { exportHtml, printDocument } from "../preview/export-print";
+import { exportDocx, exportHtml, printDocument } from "../preview/export-print";
 import { readPreferenceFlag, writePreferenceFlag } from "../settings/preferences";
 import { installPopMenu } from "../ui/pop-menu";
 
@@ -64,6 +64,7 @@ export function initMenuBindings(): void {
   on("menuSettingsOpen", () => openSettings());
   on("menuHelp", () => dialog("helpHubDialog").showModal());
   on("menuExportHtml", () => void exportHtml());
+  on("menuExportDocx", () => void exportDocx());
   on("menuPrint", () => void printDocument());
   for (const name of ["history", "export", "helpHub"]) on(`${name}Close`, () => dialog(`${name}Dialog`).close());
   commandList("exportDialog");

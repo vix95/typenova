@@ -1,5 +1,6 @@
 /** How a task is told in words. */
 import { langText } from "../i18n/language";
+import type { Repeat } from "./note-tasks-model";
 import { daysToArchive, daysToDue, daysWaiting, type Task } from "./board-model";
 
 const language = (): string => document.documentElement.lang || "en";
@@ -23,4 +24,13 @@ export function closedText(task: Task, now: number): string {
   const days = daysWaiting({ created: task.closed! }, now), left = daysToArchive(task, now);
   const closed = days === 0 ? langText("dzisiaj", "today") : days === 1 ? langText("wczoraj", "yesterday") : new Date(task.closed!).toLocaleDateString(language(), { day: "numeric", month: "long" });
   return langText(`zamknięte ${closed}, archiwum za ${daysText(left)}`, `closed ${closed}, archived in ${daysText(left)}`);
+}
+
+/** How often a task comes back: "every week", "every 3 days". */
+export function repeatText({ every, unit }: Repeat): string {
+  const one = { d: langText("codziennie", "every day"), w: langText("co tydzień", "every week"), m: langText("co miesiąc", "every month"), y: langText("co rok", "every year") };
+  if (every === 1) return one[unit];
+  const few = every % 10 >= 2 && every % 10 <= 4 && (every % 100 < 12 || every % 100 > 14);
+  const many = { d: langText("dni", "days"), w: langText(few ? "tygodnie" : "tygodni", "weeks"), m: langText(few ? "miesiące" : "miesięcy", "months"), y: langText(few ? "lata" : "lat", "years") };
+  return langText(`co ${every} ${many[unit]}`, `every ${every} ${many[unit]}`);
 }

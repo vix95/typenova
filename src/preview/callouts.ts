@@ -51,6 +51,21 @@ function closingIndex(tokens: Token[], open: number): number {
   return -1;
 }
 
+/** The words of the first line of a quote without the marker, as they were already read: parsing them again would count a footnote in them twice. */
+function titleWords(words: Token[], head: CalloutHead, line: string): Token[] {
+  let marker = /^\s*\[![\w-]+\][+-]?[ \t]*/.exec(line)?.[0].length ?? 0;
+  const left = words.map(word => word);
+  while (marker > 0 && left[0]?.type === "text") {
+    const cut = Math.min(marker, left[0].content.length);
+    marker -= cut;
+    if (cut === left[0].content.length) left.shift(); else left[0].content = left[0].content.slice(cut);
+  }
+  if (left.some(word => word.content.trim() || word.type !== "text")) return left;
+  const name = new (words[0].constructor as typeof Token)("text", "", 0);
+  name.content = head.title;
+  return [name];
+}
+
 export function callouts(md: MarkdownIt): void {
   md.core.ruler.after("inline", "callouts", state => {
     const tokens = state.tokens;
@@ -64,9 +79,10 @@ export function callouts(md: MarkdownIt): void {
       tokens[i].meta = { ...tokens[i].meta, callout: head };
       tokens[close].meta = { ...tokens[close].meta, callout: head };
       const rest = newline >= 0 ? inline.content.slice(newline + 1) : "";
-      inline.content = rest; inline.children = [];
-      if (rest.trim()) state.md.inline.parse(rest, state.md, state.env, inline.children);
-      else { tokens[i + 1].hidden = true; tokens[i + 3].hidden = true; }
+      const words = inline.children ?? [], end = words.findIndex(word => word.type === "softbreak" || word.type === "hardbreak");
+      tokens[i].meta.title = titleWords(end < 0 ? words : words.slice(0, end), head, inline.content.split("\n", 1)[0]);
+      inline.content = rest; inline.children = end < 0 ? [] : words.slice(end + 1);
+      if (!rest.trim()) { tokens[i + 1].hidden = true; tokens[i + 3].hidden = true; }
     }
   });
 
@@ -77,7 +93,7 @@ export function callouts(md: MarkdownIt): void {
     if (!head) return defaultOpen(tokens, index, options, env, self);
     // The tokens are kept and rendered again (the preview caches them): the attributes are added to the text, not to the token.
     const attrs = `${self.renderAttrs(token)} class="callout callout-${head.kind}" data-callout="${md.utils.escapeHtml(head.type)}"`;
-    const title = `${ICONS[head.kind]}<span class="callout-title-text">${md.renderInline(head.title, env)}</span>`;
+    const title = `${ICONS[head.kind]}<span class="callout-title-text">${self.renderInline(token.meta.title as Token[], options, env)}</span>`;
     if (head.fold) return `<details${attrs}${head.fold === "+" ? " open" : ""}><summary class="callout-title">${title}${CHEVRON}</summary><div class="callout-content">\n`;
     return `<div${attrs}><div class="callout-title">${title}</div><div class="callout-content">\n`;
   };

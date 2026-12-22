@@ -222,6 +222,62 @@ test("the check of the links and the comparison of two files", { skip, ...TIMEOU
   } finally { await app.stop(); }
 });
 
+test("tags, replacing in the project, templates, footnotes and the quick note", { skip, ...TIMEOUT }, async () => {
+  const vault = demoVault("shots-tools");
+  const front = (name, lines) => { const file = path.join(vault, name); fs.writeFileSync(file, `---\n${lines.join("\n")}\n---\n\n${fs.readFileSync(file, "utf8")}`); };
+  front("01-Data-Pipelines.md", ["tags: [data, pipelines]", "status: done", "owner: Ann"]);
+  front("02-Feature-Engineering.md", ["tags: [data, features]", "status: in review", "owner: Ben"]);
+  front("03-Model-Training.md", ["tags: [model, training]", "status: done", "owner: Ben"]);
+  front("04-Evaluation.md", ["tags: [model, quality]", "status: in review", "owner: Ann"]);
+  front("05-Deployment.md", ["tags: [release, model]", "status: planned", "owner: Ann"]);
+  front("06-Monitoring.md", ["tags: [release, quality]", "status: planned", "owner: Ben"]);
+  writeFiles(vault, { "Templates/Meeting.md": "# {title}\n\n{date}, {time}\n\n- {cursor}\n", "Templates/Decision.md": "# {title}\n", "11-Why-Small-Releases.md": "# Why small releases\n\nTeams that release often find their mistakes sooner[^1], and each of them is smaller. A release that waits a month carries the work of ten people[^2], and nobody can say which part broke the site.\n\nThe rule for the shop: one change, one release, and a way back in one click[^3].\n\n[^1]: See the review of the spring releases: nine of ten faults were noticed within an hour.\n[^2]: Counted in the log of the last quarter.\n[^3]: The steps are in *Deployment*, under *Rollback rule*.\n" });
+  const app = await startApp({ projects: [vault] });
+  const fill = (selector, value) => app.evaluate(`(() => { const i = document.querySelector(${JSON.stringify(selector)}); i.value = ${JSON.stringify(value)}; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  try {
+    await prepare(app);
+    await openFile(app, "11-Why-Small");
+    await app.waitFor(`!!document.querySelector('#preview .footnotes')`, { what: "the footnotes" });
+    await shot(app, "footnotes");
+    await app.click("#projectTags");
+    await app.waitFor(`document.querySelectorAll('.tags-fact').length > 8`, { what: "the tags" });
+    await app.evaluate(`[...document.querySelectorAll('.tags-fact')].find(f => f.textContent.startsWith('#model')).click()`);
+    await shot(app, "tags");
+    await app.evaluate(`document.querySelector('.tags-dialog').close()`);
+    await app.click("#replaceInProject");
+    await fill(".replace-dialog [name=find]", "model");
+    await fill(".replace-dialog [name=replace]", "classifier");
+    await app.evaluate(`document.querySelector('.replace-dialog [name=wholeWord]').click()`);
+    await app.waitFor(`document.querySelectorAll('.replace-place').length > 5`, { what: "the places" });
+    await app.evaluate(`document.querySelectorAll('.replace-file input')[1].click()`);
+    await shot(app, "replace");
+    await app.evaluate(`document.querySelector('.replace-dialog').close()`);
+    await app.evaluate(`(() => { const row = document.querySelector('#projectFiles [data-file-path]'); row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 60, clientY: 200 })); })()`);
+    await app.evaluate(`[...document.querySelectorAll('#treeContextMenu button')].find(b => /New file/.test(b.textContent)).click()`);
+    await app.waitFor(`document.getElementById('newProjectFileDialog').open && !document.getElementById('newProjectFileTemplates').hidden`, { what: "the templates" });
+    await fill("#newProjectFileName", "Planning-meeting.md");
+    await fill("#newProjectFileTemplate", "Meeting.md");
+    await app.evaluate(`document.getElementById('newProjectFileTemplateAlways').click()`);
+    await shot(app, "templates");
+    await app.evaluate(`document.getElementById('newProjectFileDialog').close()`);
+    // The small window of the quick note is a page of its own.
+    await app.evaluate(`window.__TAURI_INTERNALS__.invoke('quick_show')`);
+    let page;
+    for (let i = 0; i < 60 && !page; i++) { page = (await (await fetch(`http://127.0.0.1:${app.port}/json`)).json()).find(item => /quick\.html/.test(item.url)); await app.sleep(200); }
+    const socket = new WebSocket(page.webSocketDebuggerUrl), waiting = new Map();
+    await new Promise(resolve => { socket.onopen = resolve; });
+    socket.onmessage = event => { const message = JSON.parse(event.data); waiting.get(message.id)?.(message.result); };
+    let id = 0;
+    const send = (method, params = {}) => new Promise(resolve => { waiting.set(++id, resolve); socket.send(JSON.stringify({ id, method, params })); });
+    await app.sleep(1500);
+    await send("Emulation.setDeviceMetricsOverride", { width: 520, height: 236, deviceScaleFactor: 2, mobile: false });
+    await send("Runtime.evaluate", { expression: `(() => { const t = document.getElementById('quickText'); t.value = 'Ask Ann about the date of the spring release'; t.dispatchEvent(new Event('input')); t.blur(); })()` });
+    await app.sleep(400);
+    fs.writeFileSync(path.join(OUT, "typenova-quick-note.png"), Buffer.from((await send("Page.captureScreenshot")).data, "base64"));
+    socket.close();
+  } finally { await app.stop(); }
+});
+
 test("own snippets and the daily goal of writing", { skip, ...TIMEOUT }, async () => {
   const vault = demoVault("shots-writing");
   const app = await startApp({ projects: [vault] });

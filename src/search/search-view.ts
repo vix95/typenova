@@ -8,6 +8,7 @@ import { langText } from "../i18n/language";
 import { resolveLocalImages } from "../preview/code-blocks";
 import { ensurePreviewFallbackRenderer } from "../preview/preview-fallback";
 import { el, skeleton } from "../ui/element";
+import { isPdfPath, pageOf, withoutPageHeading } from "./pdf-text-model";
 import { onReading, prepareSearch, readingState, searchNotes, textAround, type NotePart, type NoteResult } from "./notes-search";
 
 export interface NoteSearchView { element: HTMLElement; /** Searches for what is in the field now. */ update: () => void }
@@ -35,9 +36,10 @@ function sourceOf(result: NoteResult): string {
 
 /** What is worth knowing under the list: that the notes are still being read, or why the meaning is not searched. */
 function statusText(): string {
-  const { loading, reading, waiting, problem, tooLarge } = readingState();
+  const { loading, reading, waiting, problem, tooLarge, pdf } = readingState();
   if (tooLarge) return langText("Projekty mają za dużo plików, żeby przeszukać wszystkie.", "The projects have too many files to search them all.");
   if (reading && !waiting) return langText("Czytam notatki…", "Reading the notes…");
+  if (pdf) return langText(`Czytam PDF: ${pdf}…`, `Reading a PDF: ${pdf}…`);
   if (problem) return langText("Szukam po słowach. Szukanie po znaczeniu jest teraz niedostępne.", "Searching by words. Searching by meaning is not available now.");
   if (loading) return langText("Na razie po słowach, za chwilę także po znaczeniu…", "By words for now, by meaning too in a moment…");
   if (waiting) return langText(`Poznaję notatki, zostało ${waiting}. Wyniki będą coraz trafniejsze.`, `Getting to know the notes, ${waiting} left. The results will get better.`);
@@ -59,7 +61,8 @@ function readingPage(result: NoteResult, parts: readonly NotePart[]): HTMLElemen
   const page = el("div", "markdown-body note-search-page"), markdown = ensurePreviewFallbackRenderer();
   for (const part of parts) {
     const block = el("section", part.index === result.index ? "is-found" : "");
-    block.innerHTML = markdown.render(part.text);
+    if (isPdfPath(result.path)) block.append(...withoutPageHeading(part.text).split(/\n{2,}/).map(text => el("p", "", text)));
+    else block.innerHTML = markdown.render(part.text);
     page.append(block);
   }
   // The text is for reading here: its links and boxes belong to the note.
@@ -76,6 +79,13 @@ function waitingBars(element: HTMLElement, list: HTMLElement, nothingYet: () => 
     element.setAttribute("aria-busy", String(on));
     if (on && nothingYet()) slow = window.setTimeout(() => { if (nothingYet()) list.replaceChildren(skeleton(5, [44, 86, 70], "is-results")); }, SLOW_MS);
   };
+}
+
+/** Goes to the place of a result: a line of a note, a page of a PDF. */
+function openResult(result: NoteResult): void {
+  if (isPdfPath(result.path)) { void import("../preview/pdf-viewer").then(module => module.openPdfFile(result.path, pageOf(result.section))); return; }
+  showGraph(false);
+  void openGraphSection({ path: result.path, line: result.line });
 }
 
 export function createNoteSearch({ field, onOpen, onActive }: NoteSearchOptions): NoteSearchView {
@@ -96,8 +106,7 @@ export function createNoteSearch({ field, onOpen, onActive }: NoteSearchOptions)
   const open = (result: NoteResult | undefined): void => {
     if (!result) return;
     onOpen();
-    showGraph(false);
-    void openGraphSection({ path: result.path, line: result.line });
+    openResult(result);
   };
 
   /** Draws the text around a result, with the result itself in view. */

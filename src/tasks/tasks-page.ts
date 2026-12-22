@@ -140,7 +140,7 @@ function notesColumn(time: number): HTMLElement | null {
   list.append(...tasks.map(task => {
     const button = el("button", "task-card"), meta = el("span", "task-meta"), due = dueText(task, time);
     button.type = "button";
-    if (due) meta.append(el("span", due.late ? "is-late" : "", due.text));
+    if (due) meta.append(el("span", due.late ? "is-late" : "", task.time ? `${due.text} ${task.time}` : due.text));
     meta.append(el("span", "", withoutEnding(basename(task.path))));
     button.append(el("span", "task-title", task.title), meta);
     button.addEventListener("click", () => void openNoteTask(task));

@@ -36,5 +36,19 @@
 .markdown-body .front-matter dt { margin: 0; color: var(--soft); font-weight: 500; }
 .markdown-body .front-matter dd { display: flex; flex-wrap: wrap; gap: 4px 6px; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .markdown-body .front-matter-item { padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--page); }
+.markdown-body button.front-matter-item { min-height: 0; color: inherit; font: inherit; cursor: pointer; }
+.markdown-body button.front-matter-item:hover { background: var(--hover); }
+.markdown-body button.front-matter-item:focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: 1px; }
 .markdown-body .front-matter.is-raw { display: block; }
 .markdown-body .front-matter.is-raw pre { margin: 0; padding: 0; border: 0; background: none; }
+
+/* Footnotes: a small raised number in the text, and the notes under a thin line at its end. */
+.markdown-body .footnote-ref { font-size: .75em; line-height: 0; }
+.markdown-body .footnote-ref a { padding: 0 2px; font-weight: 600; text-decoration: none; }
+.markdown-body .footnotes { margin-top: 2.4em; padding-top: 1em; border-top: 1px solid var(--line); font-size: .88em; }
+.markdown-body .footnotes ol { margin: 0; padding-left: 1.8em; }
+.markdown-body .footnotes li > p { margin: .25em 0; }
+.markdown-body .footnote-back { display: inline-flex; vertical-align: -.2em; border-radius: 4px; color: var(--soft); }
+.markdown-body .footnote-back:hover { color: var(--link); }
+.markdown-body .footnote-back svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.markdown-body :is(.footnote-back, .footnote-ref a):focus-visible { outline: 2px solid var(--ui-focus-ring); outline-offset: 1px; }

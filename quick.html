@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><title>TypeNova</title><meta name="color-scheme" content="light dark">
+<script>(()=>{try{const g=k=>localStorage.getItem("typenova."+k),m=g("look.mode")||"system";document.documentElement.dataset.theme=m==="dark"||m==="system"&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch{}})()</script>
+</head><body>
+<form id="quickForm" data-tauri-drag-region>
+  <textarea id="quickText" spellcheck="false"></textarea>
+  <p id="quickProblem" role="alert" hidden></p>
+  <footer data-tauri-drag-region>
+    <div id="quickTarget" class="quick-target" role="radiogroup">
+      <button type="button" role="radio" data-target="daily"></button>
+      <button type="button" role="radio" data-target="sticky"></button>
+    </div>
+    <button id="quickCancel" type="button" class="plain-button"></button>
+    <button id="quickSave" type="submit" class="primary"></button>
+  </footer>
+</form>
+<script type="module" src="/src/quick/quick.ts"></script></body></html>

@@ -76,7 +76,7 @@ function retarget(raw: string, oldFolder: string, newFolder: string, move: PathM
 const withoutCode = (line: string): string => line.replace(/(`+)[^`\n]*?\1/g, match => " ".repeat(match.length));
 
 const INLINE = /\]\(\s*(<[^>\n]+>|[^\s)<][^\s)]*(?:\([^\s)]*\)[^\s)]*)*)/g;
-const DEFINITION = /^\s{0,3}\[[^\]\n]+\]:\s*(<[^>\n]+>|\S+)/;
+const DEFINITION = /^\s{0,3}\[(?!\^)[^\]\n]+\]:\s*(<[^>\n]+>|\S+)/;
 const HTML_ATTRIBUTE = /\b(?:src|href)\s*=\s*(?:"([^"\n]*)"|'([^'\n]*)')/gi;
 
 /**

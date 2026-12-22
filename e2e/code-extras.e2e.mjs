@@ -133,7 +133,8 @@ test("a server, hooks and a copy of the repository are switched on and work toge
     await press(app, "/Osobna kopia|Own copy/");
     await write(app, "Once more");
     await idle(app);
-    const second = git(folder, "worktree", "list").split("\n").map(line => /^(\S*worktrees\S*)/.exec(line)?.[1]).find(Boolean);
+    let second;
+    await waitUntil(() => { second = git(folder, "worktree", "list").split("\n").map(line => /^(\S*worktrees\S*)/.exec(line)?.[1]).find(Boolean); return !!second; }, { what: "the copy of the second session" });
     fs.writeFileSync(path.join(second, "kept.md"), "x");
     await erase();
     await app.waitFor(`/zostaje|stays/.test(document.getElementById('appToast')?.innerText ?? '')`, { what: "the word that the copy stays" });

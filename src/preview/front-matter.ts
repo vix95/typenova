@@ -43,6 +43,8 @@ export function frontMatterBox(md: MarkdownIt): void {
     if (!properties) return `<div class="front-matter is-raw"><pre><code>${escape(tokens[index].content)}</code></pre></div>\n`;
     if (!properties.length) return "";
     const value = (item: string | string[]): string => (Array.isArray(item) ? item.map(part => `<span class="front-matter-item">${escape(part)}</span>`).join("") : escape(item));
-    return `<dl class="front-matter">${properties.map(([name, item]) => `<dt>${escape(name)}</dt><dd>${value(item)}</dd>`).join("")}</dl>\n`;
+    // A tag leads to the notes that have it too (search/tags-dialog.ts).
+    const tags = (item: string | string[]): string => (Array.isArray(item) ? item : item.split(/[\s,]+/)).map(tag => tag.replace(/^#/, "")).filter(Boolean).map(tag => `<button type="button" class="front-matter-item" data-tag="${escape(tag)}">${escape(tag)}</button>`).join("");
+    return `<dl class="front-matter">${properties.map(([name, item]) => `<dt>${escape(name)}</dt><dd>${/^tags?$/i.test(name) ? tags(item) : value(item)}</dd>`).join("")}</dl>\n`;
   };
 }

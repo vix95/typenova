@@ -21,7 +21,7 @@ test("the preview draws a list of properties, escaped, and no heading", async ()
   const { frontMatterBox } = await model();
   const md = new MarkdownIt().use(frontMatterBox);
   const html = md.render("---\ntitle: <b>Plan</b>\ntags:\n  - a\n  - b\n---\n\n# Real\n");
-  assert.match(html, /<dl class="front-matter"><dt>title<\/dt><dd>&lt;b&gt;Plan&lt;\/b&gt;<\/dd><dt>tags<\/dt><dd><span class="front-matter-item">a<\/span><span class="front-matter-item">b<\/span><\/dd><\/dl>/);
+  assert.match(html, /<dl class="front-matter"><dt>title<\/dt><dd>&lt;b&gt;Plan&lt;\/b&gt;<\/dd><dt>tags<\/dt><dd><button type="button" class="front-matter-item" data-tag="a">a<\/button><button type="button" class="front-matter-item" data-tag="b">b<\/button><\/dd><\/dl>/);
   assert.equal((html.match(/<h/g) ?? []).length, 1);
   assert.match(md.render("---\ntitle: [oops\n---\n"), /is-raw/);
   assert.match(md.render("---\n\nText\n"), /<hr>/);

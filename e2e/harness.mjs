@@ -158,6 +158,8 @@ export async function startApp({ args = [], reset = true, projects = [], exe = E
         for (let waited = 0; alive() && waited < 15000; waited += 250) await sleep(250);
       }
       if (alive()) { try { execSync(`taskkill /PID ${child.pid} /T /F`, { stdio: "ignore" }); } catch { /* gone */ } }
+      // The browser of the isolated profile may outlive a program that was killed; one started meanwhile would join it and never write its own port.
+      if (force && isolated && process.platform === "win32") { try { execSync(`powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\"name='msedgewebview2.exe'\\" | Where-Object { $_.CommandLine -like '*${IDENTIFIER}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"`, { stdio: "ignore" }); } catch { /* none left */ } }
       await sleep(500);
     },
   };

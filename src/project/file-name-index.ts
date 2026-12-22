@@ -48,6 +48,12 @@ async function current(forceFresh: boolean): Promise<NameIndex | null> {
   return building;
 }
 
+/** The files of the open projects with this ending (`.pdf`), as they were at the last walk or a fresh one. */
+export async function projectFilesEnding(ending: string): Promise<string[]> {
+  const found = await current(true);
+  return found ? [...found.byName].flatMap(([name, paths]) => (name.endsWith(ending) ? paths : [])) : [];
+}
+
 /** The project file an embed names (`logo.png`, `img/logo.png`, `Note.md`), nearest to the note it is in; null when there is none. */
 export async function findProjectFile(target: string, fromPath: string): Promise<string | null> {
   const first = await current(false);

@@ -7,6 +7,7 @@ import { wikiLinks } from "./wiki-link-plugin";
 import { imageEmbeds } from "./image-embeds-plugin";
 import { callouts } from "./callouts";
 import { frontMatterBox } from "./front-matter";
+import { footnotes } from "./footnotes";
 
 /** Factory avoids sharing mutable parser instances across unrelated preview lifecycles. */
 export function createMarkdownRenderer(): MarkdownIt {
@@ -16,6 +17,7 @@ export function createMarkdownRenderer(): MarkdownIt {
     .use(imageEmbeds)
     .use(callouts)
     .use(frontMatterBox)
+    .use(footnotes)
     .use(wikiLinks)
     .use(texmath, { engine: katex, delimiters: "dollars", katexOptions: { throwOnError: false, strict: "ignore", trust: false } });
 }

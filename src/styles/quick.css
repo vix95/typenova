@@ -1,0 +1,9 @@
+/* The small window of the quick note (quick.html): a page of its own, so it takes only the palette, the fonts and the controls. */
+#quickForm { display: flex; flex-direction: column; gap: 12px; height: 100vh; padding: 14px; border: 1px solid var(--line); background: var(--page); }
+#quickText { flex: 1 1 auto; width: 100%; padding: 10px 12px; font-size: 15px; resize: none; }
+#quickText:focus-visible { outline: 2px solid var(--link); outline-offset: 0; }
+#quickProblem { margin: 0; color: var(--ui-deleted); }
+#quickForm > footer { display: flex; align-items: center; gap: 8px; }
+.quick-target { display: flex; gap: 2px; margin-right: auto; padding: 3px; border-radius: 9px; background: var(--hover); }
+.quick-target > button { min-height: 26px; }
+.quick-target > button[aria-checked="true"] { background: var(--mark); color: var(--markink); font-weight: 500; }

@@ -31,6 +31,7 @@ async function drawDiagrams(page: HTMLElement): Promise<void> {
 /** Titles that open an embedded note are buttons in the program; on paper there is nothing to press. */
 function withoutButtons(page: HTMLElement): void {
   for (const title of Array.from(page.querySelectorAll(".note-embed-title"))) { const heading = document.createElement("div"); heading.className = "note-embed-title"; heading.textContent = title.textContent; title.replaceWith(heading); }
+  for (const tag of Array.from(page.querySelectorAll("button.front-matter-item"))) { const item = document.createElement("span"); item.className = "front-matter-item"; item.textContent = tag.textContent; tag.replaceWith(item); }
   for (const button of Array.from(page.querySelectorAll("button"))) button.remove();
   for (const fold of Array.from(page.querySelectorAll("details"))) fold.open = true;
 }
