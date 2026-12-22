@@ -50,6 +50,17 @@ async function templateText(): Promise<string | null> {
   catch { showToast(langText("Nie można odczytać szablonu notatki dziennej; użyto samego nagłówka.", "The template of the daily note could not be read; a heading alone was used.")); return null; }
 }
 
+/** Deletes the note of a day like the tree deletes a file: after a question, and its tab closes. */
+export async function deleteDailyNote(day: string): Promise<void> {
+  const folder = await folderPath();
+  if (!folder) return;
+  try {
+    const path = await join(folder, fileNameFor(dailyPattern(), day));
+    if (!await exists(path)) { showToast(langText("Tej notatki już nie ma.", "This note is no longer there.")); return; }
+    await (await import("../project/tree-context-menu")).deleteProjectEntry(path, false);
+  } catch (error) { showToast(`${langText("Nie udało się usunąć notatki", "The note could not be deleted")}: ${String(error)}`); }
+}
+
 /** Opens the note of a day (today by default), making it first when there is none. */
 export async function openDailyNote(day = today()): Promise<void> {
   const folder = await folderPath();

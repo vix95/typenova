@@ -119,7 +119,8 @@ export function showTreeContextMenu(event: MouseEvent, row: HTMLElement | null, 
     (menu!.querySelector("button:not(:disabled)") as HTMLButtonElement | null)?.focus({ preventScroll: true });
   });
 }
-async function deleteProjectEntry(path: string, isDirectory: boolean) {
+/** Asks, deletes a file or a folder of an open project and closes its documents; nothing happens when the person says no. */
+export async function deleteProjectEntry(path: string, isDirectory: boolean) {
   if (!documentState.projectRoots.length || !path || isOpenProjectRoot(path)) return;
   saveActiveTab();
   const affected = documentState.tabs.filter(tab => !!tab.path && (normalizedFsPath(tab.path) === normalizedFsPath(path) || (isDirectory && pathIsInside(path, tab.path))));

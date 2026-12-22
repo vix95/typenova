@@ -160,16 +160,6 @@ test("a layout is made drawable: existing terminals only, once each, the active 
   assert.equal(m.leaves(m.normalizeLayout(S("columns", ...ids.concat("f", "g").map(P)), ids.concat("f", "g"), "a")).length, m.MAX_PANES);
 });
 
-test("a stored layout is read back only when it is valid", async () => {
-  const m = await model();
-  const layout = S("columns", P("a"), S("rows", P("b"), P("c")));
-  assert.deepEqual(m.parseLayout(JSON.stringify(layout)), layout);
-  assert.equal(m.parseLayout("nonsense"), null);
-  assert.equal(m.parseLayout(JSON.stringify({ kind: "split", dir: "diagonal", children: [] })), null);
-  assert.deepEqual(m.parseLayout(JSON.stringify(S("columns", P("a"), P("bad id")))), P("a"), "an invalid part is dropped and a split of one is that one");
-  assert.equal(m.parseLayout(null), null);
-});
-
 test("a terminal dropped on a side of another one goes before or after it, in the direction of that side", async () => {
   const m = await model();
   const P = id => ({ kind: "pane", id });

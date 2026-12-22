@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.215", date: "2026-12-22", pl: "Usuwanie notatek z kalendarza; start zawsze z jednym terminalem.", en: "Notes deleted from the calendar; the start always with one terminal." },
   { version: "0.5.214", date: "2026-12-22", pl: "Dyktowanie: mówisz, a program pisze, bez wysyłania dźwięku.", en: "Dictation: you speak and the program writes, without sending the sound." },
   { version: "0.5.213", date: "2026-12-22", pl: "Dziennik, terminy w notatkach, slajdy, cel słów, porównanie plików, własne fragmenty.", en: "Journal, dated tasks in notes, slides, a goal of words, file comparison, own snippets." },
   { version: "0.5.212", date: "2026-12-21", pl: "Odnośnik do innego pliku otwiera go w karcie zamiast uruchamiać program na nowo.", en: "A link to another file opens it in a tab instead of starting the program again." },

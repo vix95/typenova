@@ -12,7 +12,7 @@ import { listShells } from "./terminal-backend";
 import { addToHistory, commandsOf, forgetTerminal, recallTerminal, rememberSoon, rememberTerminals } from "./terminal-memory";
 import type { SavedTerminal } from "./terminal-memory-model";
 import {
-  absoluteFolder, activeTerminalOfConfig, cleanName, commandHash, gridLayout, leaves, MAX_PANES, MAX_TERMINALS, moveId, newTerminalId, normalizeLayout, paneOf, placeBeside, swapLeaves, parseCustomProfiles, parseLayout, pickProfile, removeLeaf, replaceLeaf, splitLayout, stageOrder, startupCommands, terminalsOfConfig, uniqueName, untrustedCommands, withTerminals,
+  absoluteFolder, activeTerminalOfConfig, cleanName, commandHash, gridLayout, leaves, MAX_PANES, MAX_TERMINALS, moveId, newTerminalId, normalizeLayout, paneOf, placeBeside, swapLeaves, parseCustomProfiles, pickProfile, removeLeaf, replaceLeaf, splitLayout, stageOrder, startupCommands, terminalsOfConfig, uniqueName, untrustedCommands, withTerminals,
   type DropSide, type Layout, type ShellProfile, type SplitDir, type TerminalSetup,
 } from "./terminal-model";
 import { TerminalSession } from "./terminal-session";
@@ -23,7 +23,6 @@ const SAVE_KEY = "typenova.terminal.saveToProject";
 const DEFAULT_SHELL_KEY = "typenova.terminal.defaultShell";
 const CUSTOM_SHELLS_KEY = "typenova.terminal.customShells";
 const TRUST_KEY = "typenova.terminal.trust";
-const LAYOUT_KEY = "typenova.terminal.layout";
 /** The terminals no project config keeps (without a project, or with saving in projects switched off). */
 const LOOSE_KEY = "typenova.terminal.loose";
 const SAVE_DELAY_MS = 500;
@@ -108,15 +107,12 @@ let hostOf: (id: string) => HTMLElement | null = () => null;
 /** Tells where a terminal's screen goes: the pane that shows it (set by the panel; null while it is in no pane). */
 export function setTerminalHostResolver(resolver: (id: string) => HTMLElement | null): void { hostOf = resolver; }
 
-/** Keeps the layout valid (existing terminals, the active one among them) and remembers it. */
+/** Keeps the layout valid (existing terminals, the active one among them). It is not remembered: the program starts with one terminal on screen, the one used last, and the others wait in the list. */
 function syncLayout(): void {
   if (terminalState.stage) { arrangeStage(); return; }
-  terminalState.layout = normalizeLayout(terminalState.layout ?? readLayout(), terminalState.tabs.map(tab => tab.setup.id), terminalState.activeId);
+  terminalState.layout = normalizeLayout(terminalState.layout, terminalState.tabs.map(tab => tab.setup.id), terminalState.activeId);
   terminalState.panes = leaves(terminalState.layout);
-  // Compared with what is stored, not with the layout before: a split made just before has already replaced it.
-  try { const text = JSON.stringify(terminalState.layout); if (localStorage.getItem(LAYOUT_KEY) !== text) localStorage.setItem(LAYOUT_KEY, text); } catch { /* storage unavailable */ }
 }
-const readLayout = (): Layout | null => { try { return parseLayout(localStorage.getItem(LAYOUT_KEY)); } catch { return null; } };
 
 // ---- Full screen: an arrangement of its own, so that the one of the panel is there again afterwards ----
 let order: string[] = [];
@@ -498,7 +494,7 @@ export function loadTerminalsOfRoots(roots: readonly string[]): void {
     const before = terminalState.tabs.length;
     for (const root of roots) await loadRoot(root);
     if (!looseLoaded) { looseLoaded = true; loadLoose(); }
-    // Only now: the remembered layout is cut down to the terminals that exist, so all of them must be there first.
+    // Only now: the terminal shown is the one used last, so all of them must be there first.
     if (terminalState.tabs.length !== before) { syncLayout(); notifyTerminals(); }
   });
 }

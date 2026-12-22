@@ -2,6 +2,16 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.215] - 2026-12-22
+
+### Added
+
+- The calendar of the journal deletes a note: the right button on its day (or Delete), after a question.
+
+### Changed
+
+- The program starts with one terminal on screen, the one used last. A split is no longer restored; the other terminals wait in the list.
+
 ## [0.5.214] - 2026-12-22
 
 ### Added
