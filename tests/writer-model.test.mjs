@@ -33,7 +33,10 @@ test("links are told apart: web, file, anchor", async () => {
   const { classifyLink } = await model();
   assert.deepEqual(classifyLink("https://example.com/a"), { kind: "external", url: "https://example.com/a" });
   assert.deepEqual(classifyLink("mailto:a@b.c"), { kind: "external", url: "mailto:a@b.c" });
-  assert.deepEqual(classifyLink("notes/a%20b.md#part"), { kind: "file", path: "notes/a b.md" });
+  assert.deepEqual(classifyLink("notes/a%20b.md#part"), { kind: "file", path: "notes/a b.md", section: "part" });
+  assert.deepEqual(classifyLink("docs/x.md#Zażółć%20gęślą"), { kind: "file", path: "docs/x.md", section: "Zażółć gęślą" });
+  assert.deepEqual(classifyLink("docs/x.md#"), { kind: "file", path: "docs/x.md" });
+  assert.deepEqual(classifyLink("docs/x.md"), { kind: "file", path: "docs/x.md" });
   assert.deepEqual(classifyLink("<../x.md>"), { kind: "file", path: "../x.md" });
   assert.deepEqual(classifyLink("#intro"), { kind: "anchor", id: "intro" });
   assert.deepEqual(classifyLink("C:\\docs\\x.md"), { kind: "file", path: "C:\\docs\\x.md" });

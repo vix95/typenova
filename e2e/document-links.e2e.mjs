@@ -35,3 +35,25 @@ test("a link to a file in the preview opens it in a tab, and an anchor scrolls",
     assert.deepEqual(app.problems.filter(line => !ignorableProblem(line)), [], "nothing in the console");
   } finally { await app.stop({ force: true }); }
 });
+
+test("a link to a section of another file opens the file at that section", { skip }, async () => {
+  const plan = `# Plan\n\n${filler}\n\n## Zażółć gęślą\n\nthe far section\n`;
+  const folder = writeFiles(workspace("doc-links-section"), { "README.md": "# Readme\n\nSee [the far part](docs/PLAN.md#zażółć-gęślą) and [a lost part](docs/PLAN.md#missing).\n", "docs/PLAN.md": plan });
+  const app = await startApp({ projects: [folder] });
+  try {
+    await app.ready();
+    await openNote(app, "README.md", "See");
+    const press = async selector => {
+      await app.waitFor(`!!document.querySelector(${JSON.stringify(selector)})`, { what: selector });
+      const at = await app.evaluate(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      for (const type of ["mousePressed", "mouseReleased"]) await app.send("Input.dispatchMouseEvent", { type, ...at, button: "left", clickCount: 1 });
+    };
+    await press('#preview a[href^="docs/PLAN.md#za"]');
+    await app.waitFor(`(() => { if (document.querySelector('.editor-tab.active .editor-tab-label, .editor-tab[aria-selected="true"] .editor-tab-label')?.textContent !== 'PLAN.md') return false; const line = [...document.querySelectorAll('.cm-line')].find(l => l.textContent.includes('Zażółć gęślą')); if (!line) return false; const s = document.querySelector('.cm-scroller').getBoundingClientRect(), r = line.getBoundingClientRect(); return r.top >= s.top && r.bottom <= s.bottom; })()`, { what: "PLAN.md open at its far section" });
+
+    await openNote(app, "README.md", "See");
+    await press('#preview a[href$="#missing"]');
+    await app.waitFor(`[...document.querySelectorAll('#appToast')].some(t => /missing/.test(t.textContent))`, { what: "the message about a missing section" });
+    assert.deepEqual(app.problems.filter(line => !ignorableProblem(line)), [], "nothing in the console");
+  } finally { await app.stop({ force: true }); }
+});
