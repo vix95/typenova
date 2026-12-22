@@ -7,6 +7,7 @@ import { history, indentWithTab, defaultKeymap, historyKeymap } from "@codemirro
 import { editorTheme, syntaxTheme } from "./themes";
 import { Prec } from "@codemirror/state";
 import { snippetHooks } from "./snippet-hooks";
+import { editorEdited } from "./edit-hooks";
 import { acceptCompletion, autocompletion } from "@codemirror/autocomplete";
 import { search, openSearchPanel, searchKeymap } from "@codemirror/search";
 import { createSearchPanel } from "./search-panel";
@@ -158,7 +159,7 @@ export const editorExtensions = [
     ...defaultKeymap, ...historyKeymap, ...searchKeymap, ...foldKeymap, indentWithTab
   ]),
   EditorView.updateListener.of((update: ViewUpdate) => {
-    if (update.docChanged) { scheduleGroupPages(); scheduleNotebooks(); }
+    if (update.docChanged) { scheduleGroupPages(); scheduleNotebooks(); editorEdited(update); }
     if (update.view !== view) { noteOtherEditorUpdate(update); return; }
     if (update.docChanged) {
       hideImageHoverPreview();
