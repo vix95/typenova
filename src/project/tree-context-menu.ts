@@ -1,4 +1,5 @@
 /** Project tree context menu and its file operations (open, new file, delete, copy, cut, paste). */
+import { chooseForComparing, chosenForComparing, compareWithChosen } from "../documents/compare-view";
 import { addHidden, incognitoOn } from "../privacy/incognito";
 import { aiEnabled } from "../ai/ai-enabled";
 import { pasteSystemFiles, systemClipboardFiles, systemFilesAreNewer } from "./system-clipboard";
@@ -71,6 +72,11 @@ export function showTreeContextMenu(event: MouseEvent, row: HTMLElement | null, 
     if (!isRoot && !isDirectory && isEditableTextFile(path)) add(langText("Otwórz obok", "Open beside"), "open-beside");
     if (!isRoot && !isDirectory && isMarkdownPath(path)) add(langText("Otwórz podgląd obok", "Open the preview beside"), "preview-beside");
     if (!isRoot && !isDirectory && isDataFile(path)) add(langText("Podgląd danych…", "Data view…"), "data-view");
+    if (!isRoot && !isDirectory && isEditableTextFile(path)) {
+      const other = chosenForComparing();
+      if (other && normalizedFsPath(other) !== normalizedFsPath(path)) add(langText(`Porównaj z ${basename(other)}`, `Compare with ${basename(other)}`), "compare-with");
+      add(langText("Wybierz do porównania", "Choose for comparing"), "compare-choose");
+    }
     add(langText("Nowy plik…", "New file…"), "new-file");
   add(langText("Nowy folder…", "New folder…"), "new-folder");
     if (isDirectory && aiEnabled()) {
@@ -322,6 +328,8 @@ export async function handleTreeContextAction(action: string) {
     else if (action === "open" && !isRoot) await openProjectTreeEntry(path, isDirectory);
     else if ((action === "open-beside" || action === "preview-beside") && !isRoot && !isDirectory) { await openProjectTreeEntry(path, false); moveActiveTabBeside(action === "preview-beside"); }
     else if (action === "data-view" && !isRoot) await openInDataViewer(path);
+    else if (action === "compare-choose" && !isDirectory) chooseForComparing(path);
+    else if (action === "compare-with" && !isDirectory) await compareWithChosen(path);
     else if (action === "ai-summary" && isDirectory) runFolderTask("summary", path);
     else if (action === "ai-contradictions" && isDirectory) runFolderTask("contradictions", path);
     else if (action === "new-file") {
