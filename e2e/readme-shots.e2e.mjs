@@ -166,6 +166,93 @@ test("code blocks with their long lines wrapped", { skip, ...TIMEOUT }, async ()
   } finally { await app.stop(); }
 });
 
+const localDay = offset => { const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+test("the journal and the tasks of the notes on the start page", { skip, ...TIMEOUT }, async () => {
+  const vault = demoVault("shots-journal");
+  fs.mkdirSync(path.join(vault, "Journal"), { recursive: true });
+  for (const offset of [-1, -2, -4, -5, -8, -9, -11]) fs.writeFileSync(path.join(vault, "Journal", `${localDay(offset)}.md`), "# A day\n\nNotes of the day.\n");
+  fs.appendFileSync(path.join(vault, "05-Deployment.md"), `\n## Before the release\n\n- [ ] Check the rollback on staging @${localDay(-1)}\n- [ ] Tell the support team @${localDay(1)}\n- [ ] Move the old dashboards @${localDay(5)}\n`);
+  const app = await startApp({ projects: [vault] });
+  try {
+    await prepare(app);
+    await app.key("d", "KeyD", 68, 3);
+    await app.waitFor(`[...document.querySelectorAll('.editor-tab.active .editor-tab-label')].some(l => l.textContent === '${localDay(0)}.md')`, { what: "today's note" });
+    await app.evaluate(`document.getElementById('sidebarStartTab').click()`);
+    await app.waitFor(`document.querySelectorAll('.daily-calendar .has-note').length >= 8 && document.querySelectorAll('.start-note-task').length === 3`, { what: "the journal and the tasks of the notes", timeout: 30000 });
+    await shot(app, "journal");
+  } finally { await app.stop(); }
+});
+
+test("the slides of a note", { skip, ...TIMEOUT }, async () => {
+  const vault = demoVault("shots-slides");
+  fs.writeFileSync(path.join(vault, "10-Release-Review.md"), ["# Release review", "", "What changed in the model this month.", "", "---", "", "## Drift came back", "", "- The input data moved in week 3", "- The alert fired after two days", "- Retraining took one afternoon", "", "---", "", "## Next steps", "", "1. Check the rollback on staging", "2. Tell the support team", ""].join("\n"));
+  const app = await startApp({ projects: [vault] });
+  try {
+    await prepare(app);
+    await openFile(app, "10-Release-Review");
+    await app.evaluate(`(() => { const v = document.querySelector('.cm-content').cmTile.view; v.dispatch({ selection: { anchor: v.state.doc.toString().indexOf('The input') } }); v.focus(); })()`);
+    await app.key("F5", "F5", 116);
+    await app.waitFor(`!!document.querySelector('dialog.slides-dialog[open] .slide-content h2')`, { what: "the slides" });
+    await shot(app, "slides");
+  } finally { await app.stop(); }
+});
+
+test("the check of the links and the comparison of two files", { skip, ...TIMEOUT }, async () => {
+  const vault = demoVault("shots-links");
+  fs.writeFileSync(path.join(vault, "10-Release-Review.md"), "# Release review\n\nSee [the deployment](05-Deploymnt.md), [the drift part](06-Monitoring.md#drift-alerts) and [[Feature store]].\n\n![The chart](assets/drift-week3.png)\n");
+  fs.writeFileSync(path.join(vault, "05-Deployment-old.md"), fs.readFileSync(path.join(vault, "05-Deployment.md"), "utf8").replace(/\n## Rollback rule[\s\S]*$/, "\n").replace("80 ms", "120 ms").replace("- [ ] Runbook reviewed\n", ""));
+  const app = await startApp({ projects: [vault] });
+  try {
+    await prepare(app);
+    await app.evaluate(`document.getElementById('checkLinks').click()`);
+    await app.waitFor(`document.querySelectorAll('dialog.broken-links-dialog[open] .broken-link').length >= 3`, { what: "the broken links", timeout: 30000 });
+    await shot(app, "broken-links");
+    await app.evaluate(`document.querySelector('dialog.broken-links-dialog').close()`);
+    const menu = async (name, action) => {
+      await app.evaluate(`(() => { const e = [...document.querySelectorAll('#projectFiles [data-file-path]')].find(r => r.dataset.filePath.endsWith(${JSON.stringify(name)})); const b = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left + 20, clientY: b.top + 5 })); })()`);
+      await app.waitFor(`!!document.querySelector('[data-tree-context="${action}"]')`, { what: action });
+      await app.click(`[data-tree-context="${action}"]`);
+    };
+    await menu("05-Deployment-old.md", "compare-choose");
+    await menu("05-Deployment.md", "compare-with");
+    await app.waitFor(`!!document.querySelector('dialog.compare-dialog[open] .compare-text.is-current')`, { what: "the comparison" });
+    await app.sleep(1200);
+    await shot(app, "compare");
+  } finally { await app.stop(); }
+});
+
+test("own snippets and the daily goal of writing", { skip, ...TIMEOUT }, async () => {
+  const vault = demoVault("shots-writing");
+  const app = await startApp({ projects: [vault] });
+  try {
+    await prepare(app);
+    await app.evaluate(`localStorage.setItem('typenova.writingGoal', '500'); localStorage.setItem('typenova.writingDays', JSON.stringify({ '${localDay(-1)}': { words: 640, minutes: 52, last: 600 }, '${localDay(-2)}': { words: 510, minutes: 40, last: 600 }, '${localDay(0)}': { words: 312, minutes: 48, last: 600 } })); true`);
+    await app.stop();
+  } catch (error) { await app.stop({ force: true }); throw error; }
+  const again = await startApp({ reset: false });
+  try {
+    await prepare(again);
+    await again.key(",", "Comma", 188, 2);
+    await again.waitFor(`document.getElementById('settingsDialog').open`, { what: "the settings" });
+    await again.evaluate(`document.querySelector('.settings-nav [data-section="write"]').click(); true`);
+    for (const [name, trigger, body] of [["Meeting", ";meet", "## Meeting {date}\\n\\n- {cursor}\\n"], ["Release note", ";rel", "### Release {date}\\n\\nWhat changed:\\n"], ["Signature", ";sig", "Kind regards"]]) {
+      await again.click("#snippetAdd");
+      await again.waitFor(`!!document.querySelector('dialog.snippet-dialog[open]')`, { what: "the dialog of a snippet" });
+      await again.evaluate(`(() => { const d = document.querySelector('dialog.snippet-dialog[open]'), [n, t] = d.querySelectorAll('.name-dialog-input'); n.value = ${JSON.stringify(name)}; t.value = ${JSON.stringify(trigger)}; d.querySelector('textarea').value = "${body}"; d.querySelector('button.primary').click(); })()`);
+      await again.waitFor(`!document.querySelector('dialog.snippet-dialog[open]')`, { what: "the snippet saved" });
+    }
+    await again.evaluate(`document.getElementById('snippetList').scrollIntoView({ block: 'center' }); true`);
+    await shot(again, "snippets");
+    await again.evaluate(`document.getElementById('settingsDialog').close(); true`);
+    await openFile(again, "06-Monitoring");
+    await again.click("#goalStatus");
+    await again.waitFor(`!document.getElementById('goalPop').hidden`, { what: "the goal" });
+    await again.evaluate(`document.activeElement.blur(); true`);
+    await again.screenshot(path.join(OUT, "typenova-writing-goal.png"));
+  } finally { await again.stop(); }
+});
+
 // ---- The pictures that were there before
 
 const palette = async (app, words) => {

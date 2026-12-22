@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.213", date: "2026-12-22", pl: "Dziennik, terminy w notatkach, slajdy, cel słów, porównanie plików, własne fragmenty.", en: "Journal, dated tasks in notes, slides, a goal of words, file comparison, own snippets." },
   { version: "0.5.212", date: "2026-12-21", pl: "Odnośnik do innego pliku otwiera go w karcie zamiast uruchamiać program na nowo.", en: "A link to another file opens it in a tab instead of starting the program again." },
   { version: "0.5.211", date: "2026-12-21", pl: "Prawy klik nie otwiera już menu przeglądarki; poprawione pola wyboru.", en: "A right click no longer opens the browser menu; tidier tick boxes." },
   { version: "0.5.210", date: "2026-12-21", pl: "Opcja zawijania długich wierszy w blokach kodu.", en: "An option to wrap the long lines of code blocks." },

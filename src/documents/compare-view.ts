@@ -37,9 +37,19 @@ export function showComparison(leftName: string, leftText: string, rightName: st
   const grid = el("div", "compare-grid");
   grid.tabIndex = 0;
   grid.setAttribute("aria-label", langText("Porównanie wiersz po wierszu", "The comparison line by line"));
-  grid.append(el("div", "compare-name", leftName), el("div", "compare-name is-right", rightName));
+  // Every row is a grid of its own (the same columns), so that a long line that wraps makes its own row taller.
+  const digits = String(Math.max(1, ...rows.map(row => Math.max(row.left?.number ?? 0, row.right?.number ?? 0)))).length;
+  grid.style.setProperty("--compare-number", `${digits + 2}ch`);
+  const names = el("div", "compare-row compare-names");
+  names.append(el("div", "compare-name", leftName), el("div", "compare-name is-right", rightName));
+  grid.append(names);
   const drawn = rows.slice(0, MAX_ROWS), rowElements: HTMLElement[][] = [];
-  for (const row of drawn) { const cells = [...cell(row.left, row.kind, "left"), ...cell(row.right, row.kind, "right")]; rowElements.push(cells); grid.append(...cells); }
+  for (const row of drawn) {
+    const cells = [...cell(row.left, row.kind, "left"), ...cell(row.right, row.kind, "right")], line = el("div", "compare-row");
+    line.append(...cells);
+    rowElements.push(cells);
+    grid.append(line);
+  }
   let at = -1;
   const go = (step: number): void => {
     const reachable = changes.filter(index => index < drawn.length);
