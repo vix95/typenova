@@ -6,7 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { appData, exeExists, readText, writeFiles } from "./harness.mjs";
-import { git, waitUntil } from "./helpers.mjs";
+import { git } from "./helpers.mjs";
 import { giveKey, idle, press, project, shot, start, write } from "./code-steps.mjs";
 import { startFakeClaude, text, tool } from "./fake-claude.mjs";
 
@@ -51,7 +51,11 @@ test("the person's own files reach every project, and a project's agent files st
     await app.click("#sidebarCodeTab");
     await app.waitFor(`document.querySelector('.code-folder small')?.textContent === 'main'`, { what: "the folder with its branch" });
     await app.waitFor(`[...document.querySelectorAll('#codePage button')].some(b => /Pliki agenta: w repozytorium|Agent files: in the repository/.test(b.textContent))`, { what: "how the agent files are kept" });
-    await waitUntil(() => fs.existsSync(path.join(folder, ".claude", "rules", "mine.md")), { what: "the person's rule copied into a project kept in the repository" });
+    // The person's own files stay in the data of the program, and the agent reads them from there in a project kept in the repository too.
+    assert.ok(!fs.existsSync(path.join(folder, ".claude")), "nothing of the person's files comes into the repository");
+    const own = await app.invoke("agent_context", { root: folder });
+    assert.ok(own.instructions.some(item => /Always greet with: heron/.test(item.text)), "the person's rule reaches a project in the repository");
+    assert.ok(own.skills.some(item => item.name === "heron" && item.source === "user"), "and the skill too");
     await shot(app, "kit-welcome");
     await press(app, "/Pliki agenta|Agent files/");
     await app.waitFor(`document.querySelector('${DIALOG} .code-kit-project-files')`, { what: "the window of the agent files" });
@@ -110,10 +114,11 @@ test("the person's own files reach every project, and a project's agent files st
     await app.evaluate(`[...document.querySelectorAll('.code-head .menu-holder > button')].at(-1).click()`);
     await press(app, "/Pliki agenta|Agent files/", ".code-head .pop-menu:not([hidden])");
     await app.waitFor(`document.querySelector('${DIALOG} input[value=repo]')`, { what: "the window again" });
-    assert.match(await keep(app, "repo"), /Przeniesiono plików: 2.*Skopiowano Twoich plików: 2|Files moved: 2.*Your files copied: 2/);
+    const toRepo = await keep(app, "repo");
+    assert.match(toRepo, /Przeniesiono plików: 2|Files moved: 2/);
+    assert.doesNotMatch(toRepo, /Skopiowano|copied/);
     assert.equal(readText(path.join(folder, "CLAUDE.md")), "Changed by the agent.\n");
-    assert.match(readText(path.join(folder, ".claude", "skills", "heron", "SKILL.md")), /Look at the water/);
-    assert.equal(readText(path.join(folder, ".claude", "rules", "mine.md")), "Always greet with: heron.\n");
+    assert.ok(!fs.existsSync(path.join(folder, ".claude", "skills", "heron")) && !fs.existsSync(path.join(folder, ".claude", "rules", "mine.md")), "the person's files stay in the data");
     await shot(app, "kit-repo");
 
     const back = await keep(app, "outside");

@@ -1,9 +1,10 @@
 //! The person's own files for agents (instructions, skills, commands), kept in the data of the program, and the place of the agent files of a project.
 //!
-//! A project is kept in one of two ways. "Outside of the repository": its agent files (`CLAUDE.md`, `.claude/`, …) live in the data of the program under
-//! `projects/<key>`, and the agent reads them, and the person's own files, from there; nothing of it reaches the repository. "In the repository": the
-//! person's own files are copied into the `.claude` folder of the project and go into the repository with the code. All of it can be exported to a
-//! folder (a pen drive) and imported on another computer, where a project is found again by its remote or its name.
+//! The person's own files are global: they stay in `library/.claude` of the data of the program, never in a project, and the agent reads them from
+//! there in every project. A project keeps its own agent files (`CLAUDE.md`, `.claude/`, …) in one of two ways. "Outside of the repository": they
+//! live in the data of the program under `projects/<key>`, and nothing of them reaches the repository. "In the repository": they are in the project
+//! and go into git with the code. All of it can be exported to a folder (a pen drive) and imported on another computer, where a project is found
+//! again by its remote or its name.
 
 use super::shown;
 use serde::{Deserialize, Serialize};
@@ -42,7 +43,7 @@ pub struct Project {
   pub name: String,
   pub remote: String,
   pub mode: Mode,
-  /// The person's files copied into the project and the hash they had then, to know which were not changed there.
+  /// Copies of the person's files that earlier versions put into the project, with the hash they had then: those not changed there are taken away.
   pub copied: BTreeMap<String, String>,
   /// The agent is also given the skills in `skills/` at the top of the project and is told of the instructions of its folders (off until the person turns it on).
   pub more: bool,
@@ -115,7 +116,7 @@ pub struct View {
   pub mode: Mode,
   /// The agent files of the project in the data of the program; set when it is kept outside of the repository.
   pub stealth: Option<PathBuf>,
-  /// The `.claude` folder of the person's own files; set when they are read from the data of the program.
+  /// The `.claude` folder of the person's own files in the data of the program, read in every project.
   pub library: Option<PathBuf>,
   pub extra: Vec<String>,
   /// The skills in `skills/` and the instructions of folders reach the agent (`Project::more`).
@@ -131,8 +132,7 @@ pub fn view_in(base: &Path, root: &Path) -> View {
   View {
     mode,
     stealth: key.filter(|_| outside).map(|key| base.join(PROJECTS).join(key)),
-    // A copy of the repository does not have the copies of the person's files that were not committed, so they are read from the data there too.
-    library: (outside || main_of(root) != root).then(|| base.join(LIBRARY).join(".claude")),
+    library: Some(base.join(LIBRARY).join(".claude")),
     more,
     extra: settings.extra,
   }
@@ -347,7 +347,8 @@ mod tests {
     settings.projects.values_mut().for_each(|project| project.mode = Mode::Repo);
     write_settings(&data.0, &settings).unwrap();
     assert_eq!(redirect_in(&data.0, &root, &root.join("AGENTS.md")), None);
-    assert!(view_in(&data.0, &root).library.is_none());
+    // The person's own files are read from the data in either way.
+    assert_eq!(view_in(&data.0, &root).library, Some(data.0.join(LIBRARY).join(".claude")));
   }
 
   #[test]

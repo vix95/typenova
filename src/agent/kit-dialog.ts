@@ -35,7 +35,6 @@ const list = (names: readonly string[]): string => (names.length > 6 ? `${names.
 export function reportText(report: KitReport): string {
   const parts: string[] = [];
   if (report.moved) parts.push(langText(`Przeniesiono plików: ${report.moved}.`, `Files moved: ${report.moved}.`));
-  if (report.copied) parts.push(langText(`Skopiowano Twoich plików: ${report.copied}.`, `Your files copied: ${report.copied}.`));
   if (report.kept.length) parts.push(langText(`Zostały na miejscu, bo po drugiej stronie jest inny plik o tej nazwie: ${list(report.kept)}.`, `Left where they were, as the other side has another file of that name: ${list(report.kept)}.`));
   if (report.committed.length) parts.push(langText(`Są już w historii git, więc zostały w repozytorium: ${list(report.committed)}. Jeśli mają z niego zniknąć, usuń je commitem.`, `They are in the history of git already, so they stayed in the repository: ${list(report.committed)}. Remove them with a commit if they are to go.`));
   return parts.join(" ") || langText("Gotowe. Nie było czego przenosić.", "Done. There was nothing to move.");
@@ -88,8 +87,8 @@ function projectPart(view: Window, state: KitState): HTMLElement[] {
   group.setAttribute("role", "radiogroup");
   group.setAttribute("aria-label", langText("Gdzie są pliki agenta tego projektu", "Where the agent files of this project are"));
   group.append(
-    modeChoice(view, "outside", project.mode, langText("Poza repozytorium", "Outside of the repository"), langText("CLAUDE.md, folder .claude i inne pliki agenta są w TypeNova, nie w git. Agent strony Kod i Claude otwierany z TypeNova czytają je stamtąd; inne programy ich nie widzą.", "CLAUDE.md, the .claude folder and other agent files are in TypeNova, not in git. The agent of the Code page and Claude opened from TypeNova read them from there; other programs do not see them.")),
-    modeChoice(view, "repo", project.mode, langText("W repozytorium", "In the repository"), langText("Pliki agenta są w projekcie, a Twoje instrukcje, umiejętności i polecenia są kopiowane do jego folderu .claude. Trafiają do git razem z kodem.", "The agent files are in the project, and your instructions, skills and commands are copied into its .claude folder. They go into git with the code.")),
+    modeChoice(view, "outside", project.mode, langText("Poza repozytorium", "Outside of the repository"), langText("CLAUDE.md, folder .claude i inne pliki agenta tego projektu są w TypeNova, nie w git. Agent strony Kod i Claude otwierany z TypeNova czytają je stamtąd, inne programy ich nie widzą.", "CLAUDE.md, the .claude folder and other agent files of this project are in TypeNova, not in git. The agent of the Code page and Claude opened from TypeNova read them from there, other programs do not see them.")),
+    modeChoice(view, "repo", project.mode, langText("W repozytorium", "In the repository"), langText("Pliki agenta tego projektu są w projekcie i trafiają do git razem z kodem. Twoje globalne instrukcje, umiejętności i polecenia zostają w TypeNova.", "The agent files of this project are in the project and go into git with the code. Your global instructions, skills and commands stay in TypeNova.")),
   );
   const parts: HTMLElement[] = [projectChooser(view), group];
   if (project.mode === "outside") {
@@ -163,7 +162,8 @@ function defaultsPart(state: KitState): HTMLElement[] {
   extra.addEventListener("change", save);
   row.append(el("span", "", langText("Pliki agenta nowych projektów:", "Agent files of new projects:")), select);
   extraRow.append(el("span", "", langText("Inne pliki agentów (ścieżki w projekcie, po przecinku):", "Other agent files (paths in the project, separated by commas):")), extra);
-  return [el("h2", "", langText("Nowe projekty", "New projects")), row, extraRow, el("p", "muted", langText("CLAUDE.md, CLAUDE.local.md, AGENTS.md, .claude i .mcp.json są plikami agenta zawsze.", "CLAUDE.md, CLAUDE.local.md, AGENTS.md, .claude and .mcp.json are always agent files."))];
+  const where = el("p", "muted", langText("Tu agent zakłada CLAUDE.md, reguły, umiejętności i polecenia nowego projektu. Twoje globalne pliki zawsze zostają w TypeNova.", "This is where the agent creates CLAUDE.md, rules, skills and commands of a new project. Your global files always stay in TypeNova."));
+  return [el("h2", "", langText("Nowe projekty", "New projects")), row, where, extraRow, el("p", "muted", langText("CLAUDE.md, CLAUDE.local.md, AGENTS.md, .claude i .mcp.json są plikami agenta zawsze.", "CLAUDE.md, CLAUDE.local.md, AGENTS.md, .claude and .mcp.json are always agent files."))];
 }
 
 async function carryOut(view: Window): Promise<void> {
@@ -212,7 +212,7 @@ export async function openKit(folder: string | null, part: KitPart = "project"):
     try { state = await kitState(view.folder); } catch (error) { body.replaceChildren(el("p", "muted", String(error))); return; }
     const switcher = partSwitch(part, next => { part = next; void view.draw(); });
     const mine = el("section", "code-kit-mine");
-    mine.append(el("h2", "", langText("Twoje instrukcje, umiejętności i polecenia", "Your instructions, skills and commands")), el("p", "muted", langText("Działają w każdym projekcie otwieranym w TypeNova, bez kopiowania ich ręcznie.", "They work in every project opened in TypeNova, without copying them by hand.")), ...KIT_KINDS.map(kind => kindPart(view, kind, state.items.filter(item => item.kind === kind))));
+    mine.append(el("h2", "", langText("Twoje instrukcje, umiejętności i polecenia", "Your instructions, skills and commands")), el("p", "muted", langText("Działają w każdym projekcie otwieranym w TypeNova. Są zapisane w TypeNova, nie w repozytoriach.", "They work in every project opened in TypeNova. They are kept in TypeNova, not in repositories.")), ...KIT_KINDS.map(kind => kindPart(view, kind, state.items.filter(item => item.kind === kind))));
     body.replaceChildren(switcher, ...(part === "project" ? [...projectPart(view, state), status] : [mine, ...defaultsPart(state), status]));
     carry.hidden = bring.hidden = part !== "global";
   };

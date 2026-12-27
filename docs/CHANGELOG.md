@@ -2,6 +2,13 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.219] - 2026-12-27
+
+### Fixed
+
+- The person's global agent files (instructions, skills, commands) stay in the data of TypeNova and are no longer copied into the `.claude` folder of a project kept in the repository. The agent of the Code page and Claude opened from TypeNova read them from there in every project. Copies left by earlier versions are taken away unless they were changed in the project or git keeps them.
+- The window of the agent files says where the files of a new project are created and that the global ones always stay in TypeNova.
+
 ## [0.5.218] - 2026-12-23
 
 ### Added

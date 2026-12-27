@@ -289,7 +289,7 @@ const unsent = new Map<string, { message: Message; branch: string | null }>();
 
 async function begin(run: Run): Promise<void> {
   const { session } = run, waiting = unsent.get(session.id);
-  // A project kept in the repository gets the person's own files that are missing before they are read.
+  // Copies of the person's own files left in the project by earlier versions are taken away before the files are read.
   await prepareKit(session.folder).catch(() => null);
   const [context, hooks] = await Promise.all([readContext(session.folder), hooksFor(session)]), open = openCalls(session.messages);
   if (waiting) {

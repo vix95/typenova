@@ -1,5 +1,6 @@
-//! Moving the agent files of a project between the repository and the data of the program, copying the person's own files into a project kept in the
-//! repository, and taking all of it to another computer. Nothing committed is touched: what git keeps stays where it is and is named in the report.
+//! Moving the agent files of a project between the repository and the data of the program, taking away the copies of the person's own files that
+//! earlier versions put into projects, and taking all of it to another computer. Nothing committed is touched: what git keeps stays where it is and
+//! is named in the report.
 
 use super::kit::{self, Mode, LIBRARY, PROJECTS};
 use super::kit_files::{self, FileKind};
@@ -13,7 +14,7 @@ use std::path::{Path, PathBuf};
 pub struct Report {
   /// Files taken from one place to the other.
   pub moved: usize,
-  /// The person's files copied into the project, or brought by an import.
+  /// Files brought by an import.
   pub copied: usize,
   /// Files left where they were because the other place has another one of that name.
   pub kept: Vec<String>,
@@ -41,18 +42,15 @@ fn move_file(from: &Path, to: &Path) -> Result<bool, String> {
   Ok(true)
 }
 
-/// The agent files of the project that git does not keep go into the data of the program; copies of the person's files that were not changed are
-/// taken away, as they are read from the data now.
-fn to_data(root: &Path, stealth: &Path, extra: &[String], copied: &BTreeMap<String, String>, report: &mut Report, tick: &mut dyn FnMut(usize, usize, &str)) -> Result<(), String> {
+/// The agent files of the project that git does not keep go into the data of the program.
+fn to_data(root: &Path, stealth: &Path, extra: &[String], report: &mut Report, tick: &mut dyn FnMut(usize, usize, &str)) -> Result<(), String> {
   let kept_by_git = tracked(root);
   let files = agent_files_in(root, extra);
   for (index, relative) in files.iter().enumerate() {
     let (text, file) = (relative_text(relative), root.join(relative));
     tick(index, files.len(), &text);
     if kept_by_git.contains(&text.to_lowercase()) { report.committed.push(text); continue; }
-    if copied.get(&text).is_some_and(|hash| kit::hash_of(&file).as_ref() == Some(hash)) {
-      std::fs::remove_file(&file).map_err(|error| format!("{}: {error}", shown(&file)))?;
-    } else if move_file(&file, &stealth.join(relative))? { report.moved += 1; } else { report.kept.push(text); continue; }
+    if move_file(&file, &stealth.join(relative))? { report.moved += 1; } else { report.kept.push(text); continue; }
     if let Some(folder) = file.parent() { kit::tidy_up(folder, root); }
   }
   Ok(())
@@ -71,33 +69,22 @@ fn to_repository(root: &Path, stealth: &Path, report: &mut Report, tick: &mut dy
   Ok(())
 }
 
-/// The person's files into the `.claude` folder of a project kept in the repository: what is missing is copied, a copy that was not changed there follows
-/// a change of the person's file and goes when that file went; one changed in the project is the project's own and stays.
-fn copy_library(base: &Path, root: &Path, copied: &mut BTreeMap<String, String>, report: &mut Report) -> Result<(), String> {
-  let top = base.join(LIBRARY).join(".claude");
-  let mut now = BTreeMap::new();
-  for file in kit::files_under(&top) {
-    let Ok(relative) = file.strip_prefix(&top) else { continue };
-    let key = format!(".claude/{}", relative_text(relative));
-    let (target, hash) = (root.join(".claude").join(relative), kit::hash_of(&file).unwrap_or_default());
-    let there = kit::hash_of(&target);
-    if there.as_ref() == Some(&hash) { now.insert(key, hash); continue; }
-    let ours = there.is_none() || copied.get(&key).is_some_and(|known| there.as_ref() == Some(known));
-    if !ours { report.kept.push(key); continue; }
-    kit::copy_file(&file, &target)?;
-    report.copied += 1;
-    now.insert(key, hash);
+/// Takes away the copies of the person's files that earlier versions put into the project, as the agent reads those files from the data of the
+/// program. A copy that was changed in the project, or that git keeps, is the project's own now and stays.
+fn take_back_copies(root: &Path, copied: &mut BTreeMap<String, String>) -> Result<(), String> {
+  let kept_by_git = tracked(root);
+  for (key, hash) in std::mem::take(copied) {
+    if kept_by_git.contains(&key.to_lowercase()) { continue; }
+    let file = root.join(&key);
+    if kit::hash_of(&file).as_ref() != Some(&hash) { continue; }
+    std::fs::remove_file(&file).map_err(|error| format!("{}: {error}", shown(&file)))?;
+    if let Some(folder) = file.parent() { kit::tidy_up(folder, root); }
   }
-  for (key, hash) in copied.iter().filter(|(key, _)| !now.contains_key(*key)) {
-    let file = root.join(key);
-    if kit::hash_of(&file).as_ref() == Some(hash) && std::fs::remove_file(&file).is_ok() { if let Some(folder) = file.parent() { kit::tidy_up(folder, root); } }
-  }
-  *copied = now;
   Ok(())
 }
 
 /// Keeps a project in a way and moves its files there. The same way again tidies up: files that came into the project go into the data, or the
-/// person's files are copied again.
+/// files kept in the data come back into the project.
 pub fn set_mode_in(base: &Path, root: &Path, mode: Mode) -> Result<Report, String> { set_mode_with(base, root, mode, &mut |_, _, _| {}) }
 
 /// `set_mode_in`, telling each file before it is moved (its number, how many there are, its path in the project).
@@ -110,23 +97,26 @@ pub fn set_mode_with(base: &Path, root: &Path, mode: Mode, tick: &mut dyn FnMut(
   let (main, stealth) = (PathBuf::from(&project.folder), base.join(PROJECTS).join(&key));
   let mut report = Report::default();
   project.mode = mode;
-  let result = match mode {
-    Mode::Outside => { let copied = std::mem::take(&mut project.copied); to_data(&main, &stealth, &extra, &copied, &mut report, tick) }
-    Mode::Repo => to_repository(&main, &stealth, &mut report, tick).and_then(|_| copy_library(base, &main, &mut project.copied, &mut report)),
-  };
+  let result = take_back_copies(&main, &mut project.copied).and_then(|_| match mode {
+    Mode::Outside => to_data(&main, &stealth, &extra, &mut report, tick),
+    Mode::Repo => to_repository(&main, &stealth, &mut report, tick),
+  });
   kit::write_settings(base, &settings)?;
   result.map(|_| report)
 }
 
-/// For a folder the agent begins to work in: a project kept in the repository gets the person's files that are missing; one kept outside gets its
-/// folder in the data, so that the `claude` program can be given it.
+/// For a folder the agent begins to work in: copies of the person's files left in the project by earlier versions are taken away, and a project kept
+/// outside gets its folder in the data, so that the `claude` program can be given it. The person's own folder is made too.
 pub fn prepare_in(base: &Path, root: &Path) -> Result<Report, String> {
+  let library = base.join(LIBRARY).join(".claude");
+  std::fs::create_dir_all(&library).map_err(|error| format!("{}: {error}", shown(&library)))?;
   if kit::view_in(base, root).mode == Mode::Repo { return set_mode_in(base, root, Mode::Repo); }
   let _writing = kit::WRITING.lock().map_err(|error| error.to_string())?;
   let mut settings = kit::read_settings(base);
   let key = kit::find(&mut settings, root, true).ok_or("The project could not be found.")?;
   kit::write_settings(base, &settings)?;
-  for folder in [base.join(PROJECTS).join(key), base.join(LIBRARY).join(".claude")] { std::fs::create_dir_all(&folder).map_err(|error| format!("{}: {error}", shown(&folder)))?; }
+  let folder = base.join(PROJECTS).join(key);
+  std::fs::create_dir_all(&folder).map_err(|error| format!("{}: {error}", shown(&folder)))?;
   Ok(Report::default())
 }
 
@@ -359,25 +349,42 @@ mod tests {
     assert!(!root.join("CLAUDE.md").exists() && !root.join(".claude").exists() && root.join("AGENTS.md").exists() && root.join("src/a.ts").exists());
     let stealth = kit::view_in(&data.0, &root).stealth.unwrap();
     assert_eq!(std::fs::read_to_string(stealth.join("CLAUDE.md")).unwrap(), "mine\n");
-    // Into the repository: its own files come back and the person's are copied in.
+    // Into the repository: its own files come back, and the person's files stay in the data.
     let report = set_mode_in(&data.0, &root, Mode::Repo).unwrap();
-    assert_eq!((report.moved, report.copied), (2, 1));
-    assert_eq!(project.read(".claude/rules/style.md"), "tabs\n");
+    assert_eq!((report.moved, report.copied), (2, 0));
+    assert!(!root.join(".claude/rules/style.md").exists(), "the person's files never come into the project");
     assert!(!stealth.exists());
-    // A change of the person's file reaches an unchanged copy; a copy changed in the project stays.
-    data.write("library/.claude/rules/style.md", "spaces\n");
-    data.write("library/.claude/rules/two.md", "two\n");
     prepare_in(&data.0, &root).unwrap();
-    assert_eq!(project.read(".claude/rules/style.md"), "spaces\n");
-    project.write(".claude/rules/two.md", "changed here\n");
-    data.write("library/.claude/rules/two.md", "two again\n");
-    let report = prepare_in(&data.0, &root).unwrap();
-    assert_eq!(report.kept, [".claude/rules/two.md"]);
-    // Back outside: the unchanged copy goes, the changed one is the project's own and moves into the data.
+    assert!(!root.join(".claude/rules").exists(), "nor when the agent begins there");
+    // Back outside: what git keeps is named and stays.
     let report = set_mode_in(&data.0, &root, Mode::Outside).unwrap();
-    assert!(!root.join(".claude").exists(), "{report:?}");
-    assert_eq!(std::fs::read_to_string(stealth.join(".claude/rules/two.md")).unwrap(), "changed here\n");
-    assert!(!stealth.join(".claude/rules/style.md").exists());
+    assert_eq!(report.committed, ["AGENTS.md"]);
+    assert!(!root.join(".claude").exists() && !stealth.join(".claude/rules/style.md").exists(), "{report:?}");
+  }
+
+  #[test]
+  fn copies_left_by_earlier_versions_are_taken_away_unless_changed_or_committed() {
+    let (data, project) = (Folder::new("copies-data"), Folder::new("copies-project"));
+    let root = project.0.canonicalize().unwrap();
+    git(&root, &["init", "-q"]);
+    data.write("library/.claude/rules/style.md", "tabs\n");
+    data.write("library/.claude/rules/two.md", "two\n");
+    data.write("library/.claude/rules/kept.md", "kept\n");
+    project.write(".claude/rules/style.md", "tabs\n");
+    project.write(".claude/rules/two.md", "changed here\n");
+    project.write(".claude/rules/kept.md", "kept\n");
+    git(&root, &["add", ".claude/rules/kept.md"]);
+    let hash = |text: &str| { data.write("hash.tmp", text); kit::hash_of(&data.0.join("hash.tmp")).unwrap() };
+    let copied: BTreeMap<String, String> = [("style", "tabs\n"), ("two", "two\n"), ("kept", "kept\n")].into_iter().map(|(name, text)| (format!(".claude/rules/{name}.md"), hash(text))).collect();
+    let mut settings = kit::Settings::default();
+    settings.projects.insert("app".into(), kit::Project { folder: shown(&root), name: "app".into(), mode: Mode::Repo, copied, ..Default::default() });
+    kit::write_settings(&data.0, &settings).unwrap();
+    prepare_in(&data.0, &root).unwrap();
+    assert!(!root.join(".claude/rules/style.md").exists(), "an unchanged copy goes");
+    assert_eq!(project.read(".claude/rules/two.md"), "changed here\n", "a copy changed in the project is its own");
+    assert!(root.join(".claude/rules/kept.md").exists(), "a copy git keeps stays");
+    assert!(kit::read_settings(&data.0).projects["app"].copied.is_empty());
+    assert_eq!(data.read("library/.claude/rules/style.md"), "tabs\n", "the person's file stays in the data");
   }
 
   #[test]

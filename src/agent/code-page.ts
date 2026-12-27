@@ -75,7 +75,7 @@ async function lookAtFolder(): Promise<void> {
   if (folder !== looked) { branch = null; repository = null; commands = []; extras = { on: 0, all: 0 }; kitMode = null; }
   looked = folder;
   if (!folder) { drawHead(); return; }
-  // A project kept in the repository gets the person's own files that are missing before they are read.
+  // Copies of the person's own files left in the project by earlier versions are taken away before the files are read.
   await prepareKit(folder).catch(() => null);
   const [context, repo, added, kit] = await Promise.all([readContext(folder).catch(() => null), gitRepoRoot(folder).catch(() => null), extrasOf(current ? homeOf(current) : folder).catch(() => null), kitState(folder).catch(() => null)]);
   const overview = repo ? await gitOverview(repo).catch(() => null) : null;

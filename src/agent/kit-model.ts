@@ -1,7 +1,7 @@
 /** The person's own files for agents and the way a project keeps its agent files: what the window shows of them, and the line that starts the person's `claude` program with them. Pure: no DOM, no files. */
 import { splitHead } from "./context-model.js";
 
-/** "outside": the agent files of the project are in the data of the program, not in the repository. "repo": they are in the repository, and the person's own files are copied there. */
+/** "outside": the agent files of the project are in the data of the program, not in the repository. "repo": they are in the repository. The person's own files stay in the data either way. */
 export type KitMode = "outside" | "repo";
 export type KitKind = "rules" | "skills" | "commands";
 export interface KitItem { kind: KitKind; name: string; path: string; head: string }
@@ -77,9 +77,9 @@ export function extraOf(text: string): string[] {
 /** The folder of the person's own files that the `claude` program reads: its `.claude` is in it. */
 export const libraryFolder = (state: KitState): string => `${state.data.replace(/[\\/]+$/, "")}${state.data.includes("\\") ? "\\" : "/"}library`;
 
-/** The folders a project kept outside of the repository adds to the `claude` program; none for a project in the repository. */
+/** The folders added to the `claude` program: the person's own files always, and the agent files of a project kept outside of the repository. */
 export function addedFolders(state: KitState): string[] {
-  if (state.project?.mode !== "outside") return [];
+  if (state.project?.mode !== "outside") return [libraryFolder(state)];
   return [libraryFolder(state), state.project.stealth].filter(Boolean);
 }
 
