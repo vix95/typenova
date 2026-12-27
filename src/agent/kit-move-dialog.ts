@@ -31,10 +31,10 @@ async function askToMove(folder: string, mode: KitMode): Promise<boolean> {
   content.append(el("p", "", plan.moving.length
     ? (outside
       ? langText(`Z folderu projektu do danych TypeNova trafi plików: ${plan.moving.length}. Znikną z projektu i z git; agent TypeNova będzie je czytał stamtąd.`, `${plan.moving.length} files go from the folder of the project into the data of TypeNova. They leave the project and git; the agent of TypeNova reads them from there.`)
-      : langText(`Do folderu projektu wróci plików: ${plan.moving.length}. Twoje instrukcje, umiejętności i polecenia zostaną skopiowane do jego folderu .claude.`, `${plan.moving.length} files come back into the folder of the project. Your instructions, skills and commands are copied into its .claude folder.`))
+      : langText(`Do folderu projektu wróci plików: ${plan.moving.length}. Twoje globalne instrukcje, umiejętności i polecenia zostają w TypeNova.`, `${plan.moving.length} files come back into the folder of the project. Your global instructions, skills and commands stay in TypeNova.`))
     : outside
       ? langText("W projekcie nie ma plików agenta do przeniesienia. Nowe pliki agenta tego projektu będą trzymane w TypeNova.", "The project has no agent files to move. New agent files of this project are kept in TypeNova.")
-      : langText("Nie ma plików do przeniesienia. Twoje instrukcje, umiejętności i polecenia zostaną skopiowane do folderu .claude projektu.", "There are no files to move. Your instructions, skills and commands are copied into the .claude folder of the project.")));
+      : langText("Nie ma plików do przeniesienia. Nowe pliki agenta tego projektu będą w repozytorium, a Twoje globalne pliki zostają w TypeNova.", "There are no files to move. New agent files of this project go into the repository, and your global files stay in TypeNova.")));
   if (plan.moving.length) content.append(fileList(plan.moving));
   if (plan.staying.length) content.append(el("p", "muted", langText("Zostaną w repozytorium, bo są już w git (usuń je commitem, jeśli mają zniknąć):", "They stay in the repository, as git keeps them (remove them with a commit if they are to go):")), fileList(plan.staying));
   let agreed = false;

@@ -293,7 +293,8 @@ test("the agent files of a project kept outside are given to the claude program 
   const m = await load("kit-model");
   const state = { data: "C:\\Data\\agent-files", newProjects: "outside", extra: [], items: [], project: { folder: "D:\\app", mode: "outside", stored: 2, stealth: "C:\\Data\\agent-files\\projects\\app", waiting: 0 } };
   assert.deepEqual(m.addedFolders(state), ["C:\\Data\\agent-files\\library", "C:\\Data\\agent-files\\projects\\app"]);
-  assert.deepEqual(m.addedFolders({ ...state, project: { ...state.project, mode: "repo" } }), [], "a project in the repository has its files itself");
+  assert.deepEqual(m.addedFolders({ ...state, project: { ...state.project, mode: "repo" } }), ["C:\\Data\\agent-files\\library"], "a project in the repository has its own files itself, the person's files come from the data");
+  assert.deepEqual(m.addedFolders({ ...state, project: null }), ["C:\\Data\\agent-files\\library"]);
   const folders = ["C:\\it's\\library"];
   assert.equal(m.claudeLine("powershell", false, folders), "$env:CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD = '1'; claude --add-dir 'C:\\it''s\\library'");
   assert.equal(m.claudeLine("cmd", true, folders), "set \"CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1\" && claude --continue --add-dir \"C:\\it's\\library\"");
