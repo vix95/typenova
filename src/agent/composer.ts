@@ -35,11 +35,12 @@ interface Offer { name: string; about: string; insert: string }
 
 export const modeName = (mode: Mode): string => ({
   ask: langText("Pytaj o zmiany", "Ask about changes"), edits: langText("Zmieniaj pliki", "Change files"),
-  plan: langText("Tylko planuj", "Plan only"), auto: langText("Bez pytania", "Without asking"),
+  plan: langText("Tylko planuj", "Plan only"), auto: langText("Bez pytania", "Without asking"), full: langText("Całkowicie bez pytania", "Fully without asking"),
 })[mode];
 const modeAbout = (mode: Mode): string => ({
   ask: langText("Pytaj o zmiany plików i polecenia", "Ask about changes of files and commands"), edits: langText("Zmieniaj pliki bez pytania, pytaj o polecenia", "Change files without asking, ask about commands"),
   plan: langText("Tylko planuj, niczego nie zmieniaj", "Only plan, change nothing"), auto: langText("Bez pytania, poza tym, czego nie da się cofnąć", "Without asking, except for what cannot be undone"),
+  full: langText("Całkowicie bez pytania, także o polecenia niszczące, poza szkodą dla systemu", "Fully without asking, destructive commands too, except harm to the system"),
 })[mode];
 const effortName = (effort: Effort): string => ({ low: langText("Mały wysiłek", "Low effort"), medium: langText("Średni wysiłek", "Medium effort"), high: langText("Duży wysiłek", "High effort"), xhigh: langText("Bardzo duży wysiłek", "Very high effort"), max: langText("Największy wysiłek", "Greatest effort") })[effort];
 export const tokens = (count: number): string => (count >= 1_000_000 ? langText(`${count / 1_000_000} mln`, `${count / 1_000_000}M`) : langText(`${Math.round(count / 1000)} tys.`, `${Math.round(count / 1000)}k`));
@@ -53,7 +54,15 @@ function choiceButton(title: () => string, value: () => string, items: () => (Me
 }
 
 async function chooseMode(host: ComposerHost, mode: Mode): Promise<void> {
-  if (mode === "auto" && host.choices().mode !== "auto") {
+  const now = host.choices().mode;
+  if (mode === "full" && now !== "full") {
+    const sure = await appConfirm(langText(
+      "Agent będzie zmieniał dowolne pliki, czytał wszędzie i uruchamiał każde polecenie bez pytania, także te, których nie da się cofnąć: usuwanie folderów, git push --force, git reset --hard, pobieranie z internetu. Zapyta tylko o to, co szkodzi samemu komputerowi: foldery systemu, całe dyski, formatowanie, wyłączenie.\n\nTekst w plikach i na stronach może próbować nim pokierować. Włączaj to tylko w projektach, którym ufasz i które masz w Git.",
+      "The agent will change any file, read anywhere and run every command without asking, also those that cannot be undone: deleting folders, git push --force, git reset --hard, downloads from the web. It will ask only about what harms the computer itself: folders of the system, whole drives, formatting, shutting down.\n\nText in files and on web pages can try to direct it. Switch this on only in projects that you trust and keep in Git.",
+    ), { confirmLabel: langText("Włącz", "Switch on"), primaryAction: "cancel" });
+    if (!sure) return;
+  }
+  if (mode === "auto" && now !== "auto" && now !== "full") {
     const sure = await appConfirm(langText(
       "Agent będzie zmieniał pliki i uruchamiał polecenia w folderze sesji bez pytania. Zapyta tylko o to, czego nie da się cofnąć albo co sięga poza folder czy ten komputer.\n\nTekst w plikach i na stronach może próbować nim pokierować, więc używaj tego w projektach, którym ufasz i które masz w Git.",
       "The agent will change files and run commands in the folder of the session without asking. It will ask only about what cannot be undone or reaches beyond the folder or this computer.\n\nText in files and on web pages can try to direct it, so use this in projects that you trust and keep in Git.",

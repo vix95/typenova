@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.220", date: "2026-12-27", pl: "Kod: tryb Całkowicie bez pytania, pyta tylko o szkodę dla systemu.", en: "Code: a Fully without asking mode that asks only about harm to the system." },
   { version: "0.5.219", date: "2026-12-27", pl: "Globalne pliki agenta zostają w TypeNova, nie w repozytoriach.", en: "The global agent files stay in TypeNova, not in repositories." },
   { version: "0.5.218", date: "2026-12-23", pl: "Tagi, zamiana w projekcie, szablony, DOCX, szybka notatka, przypisy i szukanie w PDF.", en: "Tags, replace in the project, templates, DOCX, a quick note, footnotes, search in PDFs." },
   { version: "0.5.217", date: "2026-12-22", pl: "Przyciski slajdów i trybu incognito w pasku stanu, czytelne skróty.", en: "Buttons for slides and the incognito mode in the status bar, readable shortcuts." },

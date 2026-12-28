@@ -71,7 +71,7 @@ export async function runHooks(session: Session, hooks: readonly Hook[], moment:
   const fitting = hooks.filter(hook => hookFits(hook, moment.event, moment.tool ?? null)), context: string[] = [];
   const full = (path: string): string => (/^(?:[A-Za-z]:)?[\\/]/.test(path) ? path : `${session.folder}/${path}`);
   const input = {
-    session_id: session.id, cwd: session.folder, hook_event_name: moment.event, permission_mode: session.mode === "plan" ? "plan" : session.mode === "edits" ? "acceptEdits" : "default",
+    session_id: session.id, cwd: session.folder, hook_event_name: moment.event, permission_mode: session.mode === "plan" ? "plan" : session.mode === "edits" ? "acceptEdits" : session.mode === "full" ? "bypassPermissions" : "default",
     ...(moment.tool ? { tool_name: knownAs(moment.tool), tool_input: hookToolInput(moment.tool, moment.input ?? {}, full) } : {}),
     ...(moment.response === undefined ? {} : { tool_response: moment.response }), ...(moment.prompt === undefined ? {} : { prompt: moment.prompt }),
     ...(moment.event === "Stop" ? { stop_hook_active: !!moment.again } : {}), ...(moment.event === "SessionStart" ? { source: "startup" } : {}),

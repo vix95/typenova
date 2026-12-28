@@ -7,7 +7,7 @@ import { commandOutput, editFile, findFiles, OUTSIDE, readFile, readWritten, run
 import { listed, modeNote, type ProjectContext } from "./context-model";
 import { callServer, isServerOn, runHooks } from "./extras";
 import { serverResult, type ExtraTool, type Hook } from "./extras-model";
-import { changeVerdict, commandVerdict, isGrave, ruleFor } from "./permission-model";
+import { changeVerdict, commandVerdict, isCatastrophic, isGrave, ruleFor } from "./permission-model";
 import { rulesOf, setRules } from "./session-store";
 import { countRows, diffRows, homeOf, shortPath, type Session, type ToolEntry } from "./session-model";
 import type { Block, ToolCall } from "./stream-model";
@@ -31,7 +31,8 @@ export function seenKey(folder: string, path: string): string {
 
 /** Runs `work` in the folder; when the path lies outside of it, asks the person and runs it again. Null when they said no. */
 async function mayLeave<T>(run: Run, entry: ToolEntry, path: string, trusted: boolean, work: (outside: boolean) => Promise<T>): Promise<T | null> {
-  try { return await work(trusted); } catch (error) {
+  // Looking anywhere is free in the "full" mode.
+  try { return await work(trusted || run.session.mode === "full"); } catch (error) {
     if (String(error) !== OUTSIDE) throw error;
     const decision = await askPerson(run, entry, { kind: "outside", path });
     return decision.allow ? work(true) : null;
@@ -110,7 +111,7 @@ async function change(place: Workplace, name: ToolName, input: Record<string, un
   if (verdict === "ask") {
     const decision = await askPerson(run, entry, { kind: "change", outside });
     if (!decision.allow) return refused(`this change of ${path}`, decision.note);
-    if (decision.always) session.mode = "edits";
+    if (decision.always && session.mode !== "full") session.mode = "edits";
     if (unsaved(planned.path)) return failed(UNSAVED);
   }
   const done = await work(outside, false);
@@ -133,7 +134,7 @@ async function command(place: Workplace, input: Record<string, unknown>, entry: 
   const verdict = commandVerdict(line, session.mode, rulesOf(homeOf(session)));
   if (verdict === "deny") return failed("Planning only: run nothing but commands that look (ls, cat, git status, git diff, git log).");
   if (verdict === "ask") {
-    const rule = ruleFor(line), decision = await askPerson(run, entry, { kind: "command", command: line, rule, grave: isGrave(line) });
+    const rule = ruleFor(line), decision = await askPerson(run, entry, { kind: "command", command: line, rule, grave: isGrave(line) || isCatastrophic(line) });
     if (!decision.allow) return refused("this command", decision.note);
     if (decision.always && rule) setRules(homeOf(session), [...rulesOf(homeOf(session)), rule]);
   }
@@ -190,12 +191,12 @@ async function skill(place: Workplace, input: Record<string, unknown>): Promise<
 
 // ---- Tools of other servers
 
-/** What such a tool does is known only to its server, so the person is asked, until they allow it for good. */
+/** What such a tool does is known only to its server, so the person is asked, until they allow it for good (not in the "full" mode). */
 async function serverTool(place: Workplace, extra: ExtraTool, input: Record<string, unknown>, entry: ToolEntry): Promise<ToolResult> {
   const { run } = place, { session } = run, home = homeOf(session), rule = `mcp:${extra.name}`;
   if (!await isServerOn(session, extra)) return failed(`The person has switched the server ${extra.server} off, or its setup has changed. Do without it.`);
   if (session.mode === "plan" && !extra.readOnly) return failed("Planning only: this tool may change something, so it waits until the plan is approved.");
-  if (!rulesOf(home).includes(rule)) {
+  if (session.mode !== "full" && !rulesOf(home).includes(rule)) {
     const decision = await askPerson(run, entry, { kind: "server", server: extra.server, tool: extra.tool });
     if (!decision.allow) return refused("this tool", decision.note);
     if (decision.always) setRules(home, [...rulesOf(home), rule]);
