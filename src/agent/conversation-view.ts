@@ -24,6 +24,7 @@ class StatusLine {
     const steps = {
       thinking: langText("Myśli", "Thinking"), writing: langText("Pisze", "Writing"), working: langText("Pracuje", "Working"), summing: langText("Podsumowuje rozmowę", "Summing the conversation up"),
       "waiting-service": langText("API jest zajęte, zaraz spróbuje ponownie", "The API is busy, trying again in a moment"),
+      checking: langText("Sprawdza, czy cel jest osiągnięty", "Checking whether the goal is reached"),
     };
     const words = isWaiting(session.id) ? langText("Czeka na Twoją decyzję", "Waiting for your decision") : steps[run.step];
     if (this.words !== words || !this.element.childElementCount) {
@@ -127,6 +128,11 @@ export class ConversationView {
       case "tool": return toolCard(session, entry, this.opened.get(entry.id) ?? null, open => this.opened.set(entry.id, open));
       case "user": {
         const box = el("div", "code-user");
+        if (entry.via) {
+          const from = el("small", "code-user-via", entry.via === "loop" ? langText("Pętla", "Loop") : langText("Cel", "Goal"));
+          from.insertAdjacentHTML("afterbegin", ICONS[entry.via === "loop" ? "restart" : "check"]);
+          box.append(from);
+        }
         if (entry.text) box.append(el("p", "", entry.text));
         if (entry.images) box.append(el("small", "", langText(`Załączone obrazy: ${entry.images}`, `Pictures attached: ${entry.images}`)));
         return box;

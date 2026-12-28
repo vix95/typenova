@@ -2,6 +2,14 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.223] - 2026-12-28
+
+### Added
+
+- Code page: `/goal` and a condition set a goal for the session. After every turn of the agent a separate check, by the cheapest model of the account, reads the transcript and decides whether the condition holds; until it does, the agent is told what is missing and goes on. A note says when the goal is reached or cannot be reached without the person; `/goal` tells how it goes (time, turns, tokens, the last check) and `/goal clear` takes it away.
+- Code page: `/loop` repeats a prompt in the session, at a fixed interval written before or after it (`/loop 10m ...`, `... every 2 hours`, `... co 10 minut`) or, without one, at times the agent chooses with a new tool after each round (1 to 60 minutes). The first round runs at once, a round that comes while the agent works waits for it, `/loop` tells how it goes and `/loop stop` ends it. A loop ends by itself after 7 days.
+- Code page: a chip in the head of the session shows the goal and the loop, with a menu to see how they go or to end them, and the messages sent by them are marked "Goal" and "Loop". Both end with the program: nothing is sent by itself after a restart.
+
 ## [0.5.222] - 2026-12-28
 
 ### Added

@@ -181,6 +181,35 @@ test("the Code page: a task named with #, questions one at a time, and what take
   } finally { await app.stop(); await claude.close(); }
 });
 
+test("the Code page: a goal checked after every turn, and a loop", { skip, ...TIMEOUT }, async () => {
+  const folder = demoVault("shots-code-goal");
+  const isCheck = body => body.system?.[0]?.text.startsWith("You check whether a goal has been reached");
+  let checks = 0;
+  const claude = await startFakeClaude(body => {
+    const words = body.messages.at(-1).content.filter(block => block.type === "text").map(block => block.text).join("\n");
+    if (isCheck(body)) return { blocks: [text(++checks === 1 ? '{"verdict": "not_met", "reason": "The section is there, but no check of the links was run."}' : '{"verdict": "met", "reason": "The section is in the chapter and the check found no broken link."}')] };
+    if (words.includes("This message comes from /loop")) return { blocks: [text("No broken links in the notes changed since the last round.")] };
+    if (words.includes("The goal is not reached yet")) return { blocks: [text("Ran the check of the links: **0 broken links** in 12 notes.")] };
+    return { blocks: [text("Added **Early stopping** under *Regularisation* in `03-Model-Training.md:25`.")] };
+  });
+  process.env.TYPENOVA_E2E_CLAUDE_URL = claude.url;
+  const app = await startApp({ projects: [folder] });
+  try {
+    await prepare(app);
+    await giveKey(app);
+    await prepare(app);
+    await app.click("#sidebarCodeTab");
+    await app.waitFor(`document.querySelector('.code-folder small')?.textContent === 'main'`, { what: "the folder with its branch", timeout: 30000 });
+    await write(app, "/goal The training chapter explains early stopping and no link in the notes is broken");
+    await app.waitFor(`/(Cel osiągnięty|The goal is reached)/.test(document.querySelector('.code-entries').innerText)`, { what: "the goal reached", timeout: 30000 });
+    await idle(app);
+    await write(app, "/loop 30m check the new notes for broken links");
+    await idle(app);
+    await app.waitFor(`[...document.querySelectorAll('.code-loop-chip')].some(b => b.getBoundingClientRect().height > 0)`, { what: "the chip of the loop" });
+    await shot(app, "code-goal");
+  } finally { await app.stop(); await claude.close(); }
+});
+
 test("settings: data and configuration", { skip, ...TIMEOUT }, async () => {
   const app = await startApp({ projects: [demoVault("shots-settings")] });
   try {

@@ -36,6 +36,14 @@
 .code-meter:hover { color: var(--ink); }
 .code-meter-bar { width: 46px; height: 5px; overflow: hidden; border-radius: 3px; background: var(--hover); }
 .code-meter-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--soft); }
+/* A /loop or a /goal going on in the session (loop-chip.ts): a chip with its menu. */
+.code-loop-chips { display: flex; flex: none; gap: 4px; }
+.code-loop-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 240px; min-height: 28px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 14px; color: var(--soft); font-size: 12.5px; }
+.code-loop-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.code-loop-chip > .ui-icon { flex: none; width: 14px; height: 14px; }
+.code-loop-chip:is(:hover, [aria-expanded="true"]) { background: var(--hover); color: var(--ink); }
+.code-loop-chip:active { background: var(--line); }
+:root[data-contrast="high"] .code-loop-chip { border-color: var(--ink); color: var(--ink); }
 
 /* What takes up the context (context-view.ts): a bar of the parts and their rows. The parts are told apart by shade and, in the rows, by name. */
 .code-context { width: min(560px, calc(100vw - 32px)); }
@@ -70,6 +78,8 @@
 .code-user { align-self: flex-end; max-width: 86%; margin: 10px 0 4px; padding: 10px 14px; border-radius: 12px; background: var(--hover); }
 .code-user > p { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .code-user > small { color: var(--soft); }
+.code-user > .code-user-via { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; font-size: 12px; font-weight: 500; }
+.code-user-via > .ui-icon { flex: none; width: 13px; height: 13px; }
 .code-answer { margin: 0; padding: 0; font-size: 14.5px; }
 .code-answer > :first-child { margin-top: 0; }
 .code-answer > :last-child { margin-bottom: 0; }

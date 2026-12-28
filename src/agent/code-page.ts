@@ -25,6 +25,10 @@ import { isRunning, isWaiting, onSessionWork, setStaying, stayingIn, stopAll, st
 import { createChanges, type ChangesView } from "./changes-view";
 import { createComposer, tokens, type Composer } from "./composer";
 import { listed, titleOf, type Listed } from "./context-model";
+import { createLoopChips } from "./loop-chip";
+import { parseGoal, parseLoop } from "./loop-model";
+import { onLoopsChanged } from "./loop-state";
+import { clearGoal, forgetLoops, installSessionLoops, setGoal, startLoop, stopLoop, tellGoal, tellLoop } from "./session-loops";
 import { openContextView } from "./context-view";
 import { ConversationView } from "./conversation-view";
 import { addCopy, extrasOf, removeCopy } from "./extras";
@@ -178,6 +182,9 @@ async function send(message: Message): Promise<void> {
     return;
   }
   message = { ...message, text: task };
+  const loop = parseLoop(message.text), goal = parseGoal(message.text);
+  if (loop && loop.kind !== "start") { loopAside(loop.kind, message.text); return; }
+  if (goal && goal.kind !== "set") { goalAside(goal.kind); return; }
   if (!hasAgentKey()) { composer.setText(message.text); openAiOptions(); return; }
   if (!current) {
     if (!draft.folder) { composer.setText(message.text); void pickFolder(); return; }
@@ -192,8 +199,27 @@ async function send(message: Message): Promise<void> {
     draw();
     void lookAtFolder();
   }
-  void say(current, own === "init" ? { ...message, text: INIT } : message, branch);
+  if (loop?.kind === "start") startLoop(current, loop.every, loop.prompt);
+  else if (goal?.kind === "set") setGoal(current, goal.condition);
+  else void say(current, own === "init" ? { ...message, text: INIT } : message, branch);
   conversation.toEnd();
+}
+
+/** `/loop` alone, `/loop stop`, or a loop without a prompt: nothing is sent to the agent. */
+function loopAside(kind: "status" | "stop" | "empty", text: string): void {
+  if (kind === "empty") {
+    composer.setText(text);
+    showToast(langText("Napisz, co pętla ma robić, np. /loop 10m sprawdź, czy testy przechodzą.", "Write what the loop is to do, e.g. /loop 10m check whether the tests pass."));
+    return;
+  }
+  const done = !!current && (kind === "stop" ? stopLoop(current) : tellLoop(current));
+  if (!done) showToast(langText("W tej sesji nie ma pętli. Zacznij ją przez /loop [co ile] polecenie.", "There is no loop in this session. Begin one with /loop [interval] prompt."));
+}
+
+/** `/goal` alone or `/goal clear`: nothing is sent to the agent. */
+function goalAside(kind: "status" | "clear"): void {
+  const done = !!current && (kind === "clear" ? clearGoal(current) : tellGoal(current));
+  if (!done) showToast(langText("W tej sesji nie ma celu. Ustaw go przez /goal warunek.", "There is no goal in this session. Set one with /goal condition."));
 }
 
 // ---- The list of sessions
@@ -207,6 +233,7 @@ async function erase(target: SessionHead): Promise<void> {
   const sure = await appConfirm(langText(`Usunąć sesję „${titleNow(target)}”? Rozmowa zniknie na stałe. Zmienione pliki zostają.`, `Delete the session “${titleNow(target)}”? The conversation is gone for good. The changed files stay.`), { confirmLabel: langText("Usuń", "Delete"), primaryAction: "cancel" });
   if (!sure) return;
   stopRun(target.id);
+  forgetLoops(target.id);
   await Promise.allSettled(stayingIn(target.id).map(stopCommand));
   const origin = (await openSession(target.id))?.origin;
   await deleteSession(target.id);
@@ -314,14 +341,16 @@ function toggleSide(): void {
 // The head is drawn again with every step of the agent; its buttons stay the same ones, so that no click is lost and an open menu stays open.
 const headNow = el("div", "code-head-now"), meterButton = el("button", "code-meter"), sideButton = textButton("code-choice", "", toggleSide), moreButton = iconButton("more", "", () => undefined);
 const moreMenu = menuButton(moreButton, "", () => (current ? sessionMenu(current) : []));
+const loopChips = createLoopChips();
 meterButton.type = "button";
 meterButton.addEventListener("click", showContext);
-head.append(headNow, meterButton, sideButton, moreMenu);
+head.append(headNow, loopChips.element, meterButton, sideButton, moreMenu);
 
 function drawHead(): void {
   const session = current;
   head.hidden = !session;
   page.classList.toggle("is-side-open", !!session && sideShown());
+  loopChips.draw(session);
   if (!session) return;
   const names = el("div", "code-names-now"), where = el("small", "", [basename(homeOf(session)), session.origin ? langText(`kopia na gałęzi ${session.origin.branch}`, `copy on the branch ${session.origin.branch}`) : branch].filter(Boolean).join(" · ")), count = changes.count();
   where.dataset.tooltip = session.folder;
@@ -453,6 +482,8 @@ export function initCodePage(): void {
   registerPage("code", { element: "codePage", button: "sidebarCodeTab", shown: () => void opened() });
   onSessionWork(onWork);
   onSessionsChanged(drawList);
+  installSessionLoops();
+  onLoopsChanged(id => { if (current?.id === id) drawHead(); });
   onPageChanged(() => { if (shownPage() !== "code") composer.refresh(); });
   installModels(() => { if (!knownModels().some(item => item.id === draft.choices.model)) draft.choices.model = agentModel("").id; draw(); });
   document.addEventListener("typenova:language-changed", label);

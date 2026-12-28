@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.223", date: "2026-12-28", pl: "Kod: cel, do którego agent pracuje sam, i polecenia powtarzane w pętli.", en: "Code: a goal the agent works toward by itself, and prompts repeated in a loop." },
   { version: "0.5.222", date: "2026-12-28", pl: "Kod: zadania przez #, pytania po kolei, dyktowanie i widok kontekstu.", en: "Code: tasks with #, questions one at a time, dictation and a view of the context." },
   { version: "0.5.221", date: "2026-12-28", pl: "Pliki agenta edytujesz w oknie, bez przechodzenia do edytora.", en: "Agent files are edited in a window, without going to the editor." },
   { version: "0.5.220", date: "2026-12-27", pl: "Kod: tryb Całkowicie bez pytania, pyta tylko o szkodę dla systemu.", en: "Code: a Fully without asking mode that asks only about harm to the system." },

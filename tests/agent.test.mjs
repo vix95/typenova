@@ -413,3 +413,83 @@ test("a call of a server tool left without its result is taken out of earlier an
   const continued = { role: "assistant", content: [{ type: "code_execution_tool_result", tool_use_id: "srv1", content: {} }, { type: "text", text: "Done." }] };
   assert.deepEqual(repairHistory([user("a"), paused, continued, user("b")]), [user("a"), paused, continued, user("b")]);
 });
+
+test("/loop reads the interval before or after the prompt, in English and Polish, and its own words", async () => {
+  const l = await load("loop-model");
+  const minutes = n => n * l.MINUTE_MS;
+  assert.equal(l.parseLoop("write a poem"), null);
+  assert.equal(l.parseLoop("/looping"), null);
+  assert.deepEqual(l.parseLoop("/loop"), { kind: "status" });
+  for (const word of ["stop", "OFF", "cancel", "clear", "zatrzymaj"]) assert.deepEqual(l.parseLoop(`/loop ${word}`), { kind: "stop" });
+  assert.deepEqual(l.parseLoop("/loop 5m check the build"), { kind: "start", every: minutes(5), prompt: "check the build" });
+  assert.deepEqual(l.parseLoop("/loop 2 hours look at the queue"), { kind: "start", every: minutes(120), prompt: "look at the queue" });
+  assert.deepEqual(l.parseLoop("/loop 30s ping"), { kind: "start", every: minutes(1), prompt: "ping" }, "seconds are rounded up to a minute");
+  assert.deepEqual(l.parseLoop("/loop 90 sec ping"), { kind: "start", every: minutes(2), prompt: "ping" });
+  assert.deepEqual(l.parseLoop("/loop check the deploy every 20 minutes"), { kind: "start", every: minutes(20), prompt: "check the deploy" });
+  assert.deepEqual(l.parseLoop("/loop sprawdź testy co 10 minut"), { kind: "start", every: minutes(10), prompt: "sprawdź testy" });
+  assert.deepEqual(l.parseLoop("/loop podsumuj zmiany co godzinę"), { kind: "start", every: minutes(60), prompt: "podsumuj zmiany" });
+  assert.deepEqual(l.parseLoop("/loop raport co 1 dzień"), { kind: "start", every: minutes(24 * 60), prompt: "raport" });
+  assert.deepEqual(l.parseLoop("/loop 5min tidy up"), { kind: "start", every: minutes(5), prompt: "tidy up" });
+  assert.deepEqual(l.parseLoop("/loop watch the CI and fix what breaks"), { kind: "start", every: null, prompt: "watch the CI and fix what breaks" }, "without an interval the agent chooses");
+  assert.deepEqual(l.parseLoop("/loop 5m"), { kind: "empty" });
+  assert.deepEqual(l.parseLoop("/loop every 5 minutes"), { kind: "empty" });
+});
+
+test("/goal sets, tells and takes the goal away", async () => {
+  const l = await load("loop-model");
+  assert.equal(l.parseGoal("/goals"), null);
+  assert.deepEqual(l.parseGoal("/goal"), { kind: "status" });
+  for (const word of ["clear", "stop", "off", "cancel", "wyczyść", "usuń"]) assert.deepEqual(l.parseGoal(`/goal ${word}`), { kind: "clear" });
+  assert.deepEqual(l.parseGoal("/goal  all tests pass\nand the build is green "), { kind: "set", condition: "all tests pass\nand the build is green" });
+});
+
+test("the rounds of a loop keep to the grid of the first one, and the agent's choice stays within bounds", async () => {
+  const l = await load("loop-model");
+  const every = 10 * l.MINUTE_MS;
+  assert.equal(l.nextRound(1000, every, 1000 + 3 * l.MINUTE_MS), 1000 + every, "a short round waits for its place");
+  assert.equal(l.nextRound(1000, every, 1000 + 25 * l.MINUTE_MS), 1000 + 3 * every, "a long round skips the places it missed");
+  assert.equal(l.nextRound(1000, every, 1000 + every), 1000 + 2 * every);
+  assert.equal(l.wakeMinutes(0), l.MIN_WAKE_MINUTES);
+  assert.equal(l.wakeMinutes(500), l.MAX_WAKE_MINUTES);
+  assert.equal(l.wakeMinutes(7.4), 7);
+  assert.deepEqual(l.intervalParts(45 * l.MINUTE_MS), { count: 45, unit: "minute" });
+  assert.deepEqual(l.intervalParts(120 * l.MINUTE_MS), { count: 2, unit: "hour" });
+  assert.deepEqual(l.intervalParts(48 * 60 * l.MINUTE_MS), { count: 2, unit: "day" });
+  assert.deepEqual(l.intervalParts(90 * l.MINUTE_MS), { count: 90, unit: "minute" });
+});
+
+test("the check of a goal reads the transcript without thoughts and a clear verdict only", async () => {
+  const l = await load("loop-model");
+  const transcript = l.transcriptOf([
+    { id: "1", kind: "user", text: "make the tests pass", files: [], images: 0 },
+    { id: "2", kind: "thought", text: "secret thinking" },
+    { id: "3", kind: "tool", name: "run_command", input: { command: "npm test" }, state: "done", result: "12 passing" },
+    { id: "4", kind: "text", text: "All tests pass." },
+    { id: "5", kind: "note", tone: "info", text: "Stopped." },
+  ], 10000);
+  assert.match(transcript, /^Person: make the tests pass/);
+  assert.doesNotMatch(transcript, /secret thinking/);
+  assert.match(transcript, /\[tool run_command\] npm test -> done\n12 passing/);
+  assert.match(transcript, /Agent: All tests pass\./);
+  assert.match(transcript, /\(note: Stopped\.\)$/);
+  const cut = l.transcriptOf([{ id: "1", kind: "text", text: "x".repeat(500) }, { id: "2", kind: "text", text: "the end" }], 100);
+  assert.match(cut, /^\(the earlier part is left out\)\n/);
+  assert.match(cut, /the end$/);
+  assert.match(l.judgeRequest("tests pass", "Agent: done"), /<goal>\ntests pass\n<\/goal>[\s\S]*<transcript>\nAgent: done\n<\/transcript>/);
+  assert.deepEqual(l.readVerdict('{"verdict": "met", "reason": " 12 tests passed. "}'), { state: "met", reason: "12 tests passed." });
+  assert.deepEqual(l.readVerdict('Here it is: {"verdict":"not_met","reason":"no build yet"} ok'), { state: "not_met", reason: "no build yet" });
+  assert.deepEqual(l.readVerdict('{"verdict":"impossible"}'), { state: "impossible", reason: "" });
+  assert.equal(l.readVerdict('{"verdict":"maybe","reason":"?"}'), null);
+  assert.equal(l.readVerdict("I think it is met."), null);
+  assert.match(l.loopReminder(null), /schedule_wakeup/);
+  assert.match(l.loopReminder(15 * l.MINUTE_MS), /every 15 minutes/);
+  assert.match(l.goalNotMet("tests pass", ""), /it gave no reason/);
+});
+
+test("the agent can choose the next round of a loop with a tool", async () => {
+  const t = await load("tool-specs");
+  assert.ok(t.isTool("schedule_wakeup"));
+  assert.ok(t.toolsFor(false).some(tool => tool.name === "schedule_wakeup"));
+  assert.equal(t.wrongInput("schedule_wakeup", { minutes: 5, reason: "the build runs" }), null);
+  assert.ok(t.wrongInput("schedule_wakeup", { reason: "no minutes" }));
+});

@@ -6,6 +6,7 @@ import { addEntry, askPerson, changed, setStaying, type Run } from "./agent-run"
 import { commandOutput, editFile, findFiles, OUTSIDE, readFile, readWritten, runCommand, searchText, Stopped, stopCommand, writeFile, type Change, type ReadResult } from "./agent-backend";
 import { listed, modeNote, type ProjectContext } from "./context-model";
 import { callServer, isServerOn, runHooks } from "./extras";
+import { scheduleWake } from "./loop-state";
 import { serverResult, type ExtraTool, type Hook } from "./extras-model";
 import { changeVerdict, commandVerdict, isCatastrophic, isGrave, ruleFor } from "./permission-model";
 import { rulesOf, setRules } from "./session-store";
@@ -219,6 +220,11 @@ async function carryOut(place: Workplace, name: ToolName, input: Record<string, 
     case "present_plan": return plan(place, entry);
     case "use_skill": return skill(place, input);
     case "explore": return { content: await place.helper(text(input.task), entry) };
+    case "schedule_wakeup": {
+      const result = scheduleWake(place.run.session.id, number(input.minutes) ?? 0, text(input.reason));
+      entry.result = result.content;
+      return result;
+    }
   }
 }
 

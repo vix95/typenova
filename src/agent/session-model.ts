@@ -9,7 +9,7 @@ export interface DiffSummary { added: number; removed: number }
 
 /** One thing in the conversation as it is shown. The list of them only grows; summing the conversation up for the model takes nothing away from it. */
 export type Entry =
-  | { id: string; kind: "user"; text: string; files: string[]; images: number }
+  | { id: string; kind: "user"; text: string; files: string[]; images: number; /** Sent by a /loop or a /goal. */ via?: "loop" | "goal" }
   | { id: string; kind: "text"; text: string }
   | { id: string; kind: "thought"; text: string }
   | { id: string; kind: "tool"; name: string; input: Record<string, unknown>; state: "running" | "waiting" | "done" | "failed" | "refused"; result: string; /** Of a change: the file and the lines that differ. */ path?: string; rows?: DiffRow[]; diff?: DiffSummary }

@@ -16,7 +16,8 @@ export type Ask =
   | { kind: "questions"; questions: Question[] };
 export interface Decision { allow: boolean; /** Not to be asked about again. */ always?: boolean; /** What the person wrote with it. */ note?: string; answers?: string[][]; mode?: Mode }
 
-export interface Message { text: string; images: { mediaType: string; data: string }[] }
+/** `via`: sent by a /loop or a /goal, not typed now. `reminder`: told to the model with the message and not shown. */
+export interface Message { text: string; images: { mediaType: string; data: string }[]; via?: "loop" | "goal"; reminder?: string }
 
 export interface Run {
   session: Session;
@@ -25,7 +26,7 @@ export interface Run {
   queue: Message[];
   asks: Map<string, { ask: Ask; answer: (decision: Decision) => void }>;
   /** What is going on, for the line under the conversation. */
-  step: "thinking" | "writing" | "working" | "summing" | "waiting-service";
+  step: "thinking" | "writing" | "working" | "summing" | "waiting-service" | "checking";
   since: number;
   /** A helper's part of the work: it cannot ask the person, so every question is answered with no. */
   alone?: boolean;
