@@ -2,6 +2,16 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.231] - 2026-12-28
+
+### Added
+
+- Window of all models: a heart beside a model makes it a favourite. Favourites stand at the very top of the window and of the model menu under the message field, in the order they were marked.
+
+### Changed
+
+- Code and Chat pages: the window of the effort is a slider from "Faster" to "Smarter", as in Atomic Chat, with a dot for each level of the model. It sets the level at once, with the mouse or the arrow keys, Home and End.
+
 ## [0.5.230] - 2026-12-28
 
 ### Added

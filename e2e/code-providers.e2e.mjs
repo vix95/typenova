@@ -121,6 +121,21 @@ test("Amazon Bedrock with an API key: its model is chosen in the window with a s
 
     await chooseInMenu(app, 1, "/^(Szukaj modelu|Search for a model)…$/");
     await app.waitFor(`document.querySelectorAll('.code-models-dialog .code-model-row').length === 2`, { what: "the models of Bedrock in the window" });
+    // A heart puts a model at the very top, in the window and in the menu, and a second click takes it away.
+    const second = await app.evaluate(`document.querySelectorAll('.code-models-dialog .code-model-row b')[1].textContent`);
+    await app.evaluate(`document.querySelectorAll('.code-models-dialog .code-model-heart')[1].click()`);
+    await app.waitFor(`(() => { const first = document.querySelector('.code-models-dialog .code-model-group'); return first?.dataset.group === 'favorites' && /^(Ulubione|Favourites)$/.test(first.querySelector('h3').textContent) && first.querySelector('.code-model-row b').textContent === ${JSON.stringify(second)} && document.querySelectorAll('.code-models-dialog .code-model-row').length === 3; })()`, { what: "the favourite at the top of the window" });
+    assert.equal(await app.evaluate(`document.activeElement.classList.contains('code-model-heart') && document.activeElement.getAttribute('aria-pressed') === 'true' && /^(Usuń z ulubionych|Remove from favourites): /.test(document.activeElement.getAttribute('aria-label'))`), true, "the focus stays on the heart, which tells what it does");
+    await looks(app, "model-favorites");
+    await press(app, "/^(Zamknij|Close)$/", ".code-models-dialog");
+    await app.waitFor(`!document.querySelector('.code-models-dialog')`, { what: "the window of models closed" });
+    await app.evaluate(`document.querySelectorAll('.code-bar .menu-holder > button')[1].click()`);
+    assert.equal(await app.evaluate(`document.querySelector('.code-bar .pop-menu:not([hidden]) button').textContent.includes(${JSON.stringify(second)})`), true, "the favourite stands first in the menu of the model");
+    await app.waitFor(`(() => { const b = [...document.querySelectorAll('.code-bar .pop-menu:not([hidden]) button')].find(b => /^(Szukaj modelu|Search for a model)…$/.test(b.textContent)); if (!b) return false; b.click(); return true; })()`, { what: "the window of models again" });
+    await app.waitFor(`!!document.querySelector('.code-models-dialog [data-group="favorites"]')`, { what: "the favourite kept" });
+    assert.equal(await app.evaluate(`document.querySelectorAll('.code-models-dialog').length`), 1, "one window of models at a time");
+    await app.evaluate(`document.querySelector('.code-models-dialog [data-group="favorites"] .code-model-heart').click()`);
+    await app.waitFor(`!document.querySelector('.code-models-dialog [data-group="favorites"]') && document.querySelectorAll('.code-models-dialog .code-model-row').length === 2`, { what: "the favourite taken away" });
     await app.evaluate(`(() => { const search = document.querySelector('.code-models-dialog input[type=search]'); search.value = 'llama'; search.dispatchEvent(new Event('input')); })()`);
     await app.waitFor(`document.querySelectorAll('.code-models-dialog .code-model-row').length === 1`, { what: "the search to leave one model" });
     await looks(app, "model-picker");

@@ -42,7 +42,8 @@ export function installPopMenu(button: HTMLElement, menu: HTMLElement, beforeOpe
   menu.addEventListener("keydown", event => {
     const items = itemsOf(menu), at = items.indexOf(document.activeElement as HTMLButtonElement);
     const to = { ArrowDown: (at + 1) % items.length, ArrowUp: (at - 1 + items.length) % items.length, Home: 0, End: items.length - 1 }[event.key];
-    if (to !== undefined) { event.preventDefault(); items[to]?.focus(); }
+    // A window without items (a slider) keeps the arrows, Home and End for itself.
+    if (to !== undefined && items.length) { event.preventDefault(); items[to]?.focus(); }
     else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); api.close(true); }
     else if (event.key === "Tab") api.close();
   });
@@ -52,7 +53,7 @@ export function installPopMenu(button: HTMLElement, menu: HTMLElement, beforeOpe
 export function initPopMenus(): void {
   document.addEventListener("pointerdown", event => {
     const target = event.target instanceof Element ? event.target : null;
-    if (!target?.closest(".pop-menu, [aria-haspopup='menu']")) closePopMenus();
+    if (!target?.closest(".pop-menu, [aria-haspopup='menu'], [aria-haspopup='dialog']")) closePopMenus();
   }, true);
   window.addEventListener("resize", closePopMenus);
   window.addEventListener("blur", closePopMenus);

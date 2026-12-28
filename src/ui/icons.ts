@@ -41,6 +41,8 @@ export const ICONS = {
   bookmark: svg('<path d="M4.5 2.5h7a1 1 0 0 1 1 1v10l-4.5-3-4.5 3v-10a1 1 0 0 1 1-1z"/>'),
   bookmarkFilled: svg('<path d="M4.5 2.5h7a1 1 0 0 1 1 1v10l-4.5-3-4.5 3v-10a1 1 0 0 1 1-1z" fill="currentColor"/>'),
   bookmarkAdd: svg('<path d="M4.5 2.5h7a1 1 0 0 1 1 1v10l-4.5-3-4.5 3v-10a1 1 0 0 1 1-1z"/><path d="M8 5v3.4M6.3 6.7h3.4"/>'),
+  heart: svg('<path d="M8 13.2 2.9 8.3a3 3 0 0 1 4.3-4.2l.8.8.8-.8a3 3 0 0 1 4.3 4.2z"/>'),
+  heartFilled: svg('<path d="M8 13.2 2.9 8.3a3 3 0 0 1 4.3-4.2l.8.8.8-.8a3 3 0 0 1 4.3 4.2z" fill="currentColor"/>'),
   arrowRight: svg('<path d="M3 8h9.5M9 4.5 12.5 8 9 11.5"/>'),
   copy: svg('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/>'),
   insertText: svg('<path d="M8 2.5v7M5 7l3 3 3-3M3 13h10"/>'),

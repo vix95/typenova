@@ -8,7 +8,8 @@ import { showToast } from "../ui/toast";
 import { agentModel, contextSizes, isOutsideModel, validContext, validEffort, type AgentModel } from "./agent-model";
 import type { Message } from "./agent-run";
 import { bestFiles, nameAt, type Listed } from "./context-model";
-import { openModelPicker } from "./model-picker";
+import { favoriteModels, openModelPicker } from "./model-picker";
+import { favoritesFirst } from "./favorite-model";
 import { knownModels } from "./models";
 import { MODES, type Mode } from "./permission-model";
 import { providerById, providerName } from "./provider-list";
@@ -70,10 +71,10 @@ function chooseModel(host: ComposerHost, item: AgentModel): void {
   host.setChoices({ model: item.id, effort: validEffort(item, host.choices().effort), contextSize: validContext(item, host.choices().contextSize) });
 }
 
-/** The models to choose from, `now` marked, with the windows of all models, of the providers and of the local models. */
+/** The models to choose from, the favourites first and `now` marked, with the windows of all models, of the providers and of the local models. */
 export function modelItems(now: string, choose: (item: AgentModel) => void): (MenuItem | null)[] {
-  const all = knownModels();
-  const shown = all.length <= MENU_MODELS ? all : all.filter(item => !isOutsideModel(item) || providerById(item.provider ?? "anthropic").where === "local" || item.id === now).slice(0, MENU_MODELS);
+  const favorites = favoriteModels(), all = favoritesFirst(knownModels(), favorites);
+  const shown = all.length <= MENU_MODELS ? all : all.filter(item => favorites.includes(item.id) || !isOutsideModel(item) || providerById(item.provider ?? "anthropic").where === "local" || item.id === now).slice(0, MENU_MODELS);
   const label = (item: AgentModel): string => {
     const name = isOutsideModel(item) ? `${providerName(item.provider ?? "anthropic") || langText("Własna usługa", "Own service")} · ${item.label}` : item.label;
     return item.price ? langText(`${name}: ${String(item.price.input).replace(".", ",")} $ / ${String(item.price.output).replace(".", ",")} $ za 1 mln tokenów`, `${name}: $${item.price.input} / $${item.price.output} for 1M tokens`) : name;
