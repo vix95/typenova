@@ -5,6 +5,7 @@ import type { AgentModel } from "./agent-model";
 import { knownModels } from "./models";
 import { CODE_PROVIDERS, providerById, type ProviderId } from "./provider-list";
 import { openProviders } from "./providers-dialog";
+import { openEngine } from "./engine-dialog";
 
 const tokens = (count: number): string => (count >= 1_000_000 ? `${Math.round(count / 100_000) / 10}M` : `${Math.round(count / 1000)}k`);
 
@@ -40,8 +41,9 @@ export function openModelPicker(current: string, choose: (model: AgentModel) => 
   };
   search.addEventListener("input", draw);
   const providers = textButton("", langText("Dostawcy modeli…", "Model providers…"), () => { dialog.close(); openProviders(); }, "settings");
+  const local = textButton("", langText("Modele lokalne…", "Local models…"), () => { dialog.close(); openEngine(); }, "arrowDown");
   const close = textButton("", langText("Zamknij", "Close"), () => dialog.close());
-  actions.append(providers, close);
+  actions.append(local, providers, close);
   content.append(title, search, list, actions);
   dialog.append(content);
   dialog.addEventListener("close", () => dialog.remove());

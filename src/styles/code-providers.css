@@ -19,6 +19,7 @@
 .code-provider-row > button { flex: none; }
 .code-provider-note { margin: 0; font-size: 12.5px; line-height: 1.45; }
 .code-provider-help { justify-self: start; font-size: 13px; }
+.code-provider-open { justify-self: start; }
 
 .code-models-dialog { width: min(600px, calc(100vw - 32px)); }
 .code-models-dialog .dialog-content { width: auto; }

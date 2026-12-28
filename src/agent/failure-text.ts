@@ -15,6 +15,9 @@ export function failureText(error: unknown): string {
     case "connection": return langText("Utracono połączenie z API Claude. Sprawdź internet i spróbuj ponownie.", "The connection to the Claude API was lost. Check the internet and try again.");
     case "server": return langText("API Claude jest przeciążone. Spróbuj ponownie za kilka minut.", "The Claude API is overloaded. Try again in a few minutes.");
     case "too_large": return langText("Rozmowa z załącznikami jest za duża dla API. Zacznij nową sesję albo załącz mniej obrazów.", "The conversation with its attachments is too large for the API. Begin a new session or attach fewer pictures.");
+    case "engine_missing": return langText("Silnik modeli lokalnych nie jest zainstalowany. Zainstaluj go w oknie Modele lokalne.", "The engine of the local models is not installed. Install it in the Local models window.");
+    case "engine_model": return langText("Tego modelu nie ma już na tym komputerze. Pobierz go ponownie w oknie Modele lokalne.", "This model is no longer on this computer. Download it again in the Local models window.");
+    case "engine_failed": return langText(`Nie udało się uruchomić modelu lokalnego${detail}. Zmniejsz kontekst albo liczbę warstw na karcie graficznej w jego ustawieniach.`, `The local model could not be started${detail}. Lower its context or its layers on the graphics card in its settings.`);
     case "bad_request": return /credit balance/i.test(error.message)
       ? langText("Na koncie API skończyły się środki. Doładuj je w konsoli dostawcy.", "The API account is out of credit. Top it up in the console of the provider.")
       : langText(`API odrzuciło zapytanie${detail}.`, `The API rejected the request${detail}.`);

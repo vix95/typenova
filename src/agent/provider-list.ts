@@ -2,7 +2,7 @@
 
 /** The protocol a service speaks: the Messages API, chat completions, or the Converse API of Amazon Bedrock. */
 export type ProviderKind = "anthropic" | "openai" | "bedrock";
-export type ProviderId = "anthropic" | "openai" | "openrouter" | "mistral" | "groq" | "ollama" | "lmstudio" | "llamacpp" | "custom" | "bedrock";
+export type ProviderId = "anthropic" | "openai" | "openrouter" | "mistral" | "groq" | "engine" | "ollama" | "lmstudio" | "llamacpp" | "custom" | "bedrock";
 export type BedrockAuth = "key" | "iam" | "profile";
 
 export interface CodeProvider {
@@ -32,6 +32,8 @@ export const CODE_PROVIDERS: readonly CodeProvider[] = [
   cloud("mistral", "Mistral", "https://api.mistral.ai/v1", "https://console.mistral.ai/api-keys", "Modele Mistral AI, w tym Codestral.", "The models of Mistral AI, Codestral among them."),
   cloud("groq", "Groq", "https://api.groq.com/openai/v1", "https://console.groq.com/keys", "Otwarte modele na bardzo szybkim sprzęcie.", "Open models on very fast hardware."),
   { id: "bedrock", name: "Amazon Bedrock", kind: "bedrock", where: "cloud", key: "required", url: "", ownUrl: false, keyHelp: "https://console.aws.amazon.com/bedrock/home#/api-keys", pl: "Modele w Twoim koncie AWS: Claude, Llama, Mistral, Nova i inne.", en: "Models in your AWS account: Claude, Llama, Mistral, Nova and others." },
+  // The engine of TypeNova itself: its address is the one of the server it starts, so the window gives none.
+  { id: "engine", name: "TypeNova (llama.cpp)", kind: "openai", where: "local", key: "none", url: "", ownUrl: false, keyHelp: "", pl: "Modele GGUF z Hugging Face uruchamiane przez TypeNova, bez innych programów. Rozmowa zostaje na tym komputerze.", en: "GGUF models from Hugging Face run by TypeNova, without other programs. The conversation stays on this computer." },
   local("ollama", "Ollama", "http://localhost:11434/v1", "Modele lokalne w Ollama. Rozmowa zostaje na tym komputerze.", "Local models in Ollama. The conversation stays on this computer."),
   local("lmstudio", "LM Studio", "http://localhost:1234/v1", "Modele lokalne w LM Studio. Rozmowa zostaje na tym komputerze.", "Local models in LM Studio. The conversation stays on this computer."),
   local("llamacpp", "llama.cpp", "http://127.0.0.1:8080/v1", "Serwer llama-server z llama.cpp. Rozmowa zostaje na tym komputerze.", "A llama-server of llama.cpp. The conversation stays on this computer."),

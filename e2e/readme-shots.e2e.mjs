@@ -8,6 +8,7 @@ import { ROOT, appData, exeExists, startApp, workspace, writeFiles } from "./har
 import { startFtpServer } from "./ftp-server.mjs";
 import { startFakeClaude, text, progress, tool } from "./fake-claude.mjs";
 import { call, startFakeOpenAi, words } from "./fake-providers.mjs";
+import { FAKE_SERVER_COMMAND, startFakeHub } from "./fake-engine.mjs";
 import { giveKey, idle, press, write } from "./code-steps.mjs";
 import { git } from "./helpers.mjs";
 
@@ -238,6 +239,47 @@ test("the Code page: a session with a local model, and the models of every provi
     await shot(app, "code-providers");
     await app.key("Escape", "Escape", 27);
   } finally { await app.stop(); await ollama.close(); await claude.close(); }
+});
+
+test("the Code page: local models found on Hugging Face and run by TypeNova", { skip, ...TIMEOUT }, async () => {
+  const folder = demoVault("shots-code-local");
+  const claude = await startFakeClaude(() => ({ blocks: [text("Claude is not asked in this picture.")] }));
+  const GB = 1024 ** 3, file = (path, size) => ({ path, size: Math.round(size * GB) });
+  const hub = await startFakeHub({ catalog: {
+    repos: [
+      { id: "bartowski/Llama-3.2-3B-Instruct-GGUF", downloads: 1_930_000, likes: 184 },
+      { id: "Qwen/Qwen2.5-Coder-7B-Instruct-GGUF", downloads: 412_000, likes: 1_120 },
+      { id: "unsloth/gemma-3-4b-it-GGUF", downloads: 861_000, likes: 142 },
+      { id: "bartowski/Mistral-Small-24B-Instruct-2501-GGUF", downloads: 233_000, likes: 96 },
+    ],
+    tree: { "bartowski/Llama-3.2-3B-Instruct-GGUF": [file("Llama-3.2-3B-Instruct-Q3_K_M.gguf", 1.57), file("Llama-3.2-3B-Instruct-Q4_K_M.gguf", 1.88), file("Llama-3.2-3B-Instruct-Q5_K_M.gguf", 2.16), file("Llama-3.2-3B-Instruct-Q8_0.gguf", 3.19), file("Llama-3.2-3B-Instruct-f16.gguf", 5.99)] },
+  } });
+  process.env.TYPENOVA_E2E_CLAUDE_URL = claude.url;
+  process.env.TYPENOVA_E2E_HF_URL = hub.base;
+  process.env.TYPENOVA_E2E_LLAMA_COMMAND = FAKE_SERVER_COMMAND;
+  const app = await startApp({ projects: [folder] });
+  try {
+    await prepare(app);
+    // The engine and a model as if they had been downloaded: the stand-in of the engine plays llama-server, and the model is an empty file of its size.
+    const engine = path.join(appData(), "llama", "b13747-cuda"), model = path.join(appData(), "models", "Qwen", "Qwen2.5-Coder-7B-Instruct-GGUF", "qwen2.5-coder-7b-instruct-q4_k_m.gguf");
+    fs.mkdirSync(engine, { recursive: true });
+    fs.writeFileSync(path.join(engine, "llama-server.exe"), "");
+    fs.mkdirSync(path.dirname(model), { recursive: true });
+    fs.closeSync(fs.openSync(model, "w"));
+    fs.truncateSync(model, Math.round(4.36 * GB));
+    await app.evaluate(`localStorage.setItem('typenova.agent.providers', JSON.stringify({ engine: { on: true } }))`);
+    await app.click("#sidebarCodeTab");
+    await app.evaluate(`document.querySelectorAll('.code-bar .menu-holder > button')[1].click()`);
+    await app.waitFor(`(() => { const b = [...document.querySelectorAll('.code-bar .pop-menu:not([hidden]) button')].find(b => /^(Modele lokalne|Local models)…$/.test(b.textContent)); if (!b) return false; b.click(); return true; })()`, { what: "the item of the local models" });
+    await app.waitFor(`!!document.querySelector('.code-engine-model')`, { what: "the model on this computer", timeout: 30000 });
+    await app.waitFor(`!/Sprawdzam|Checking/.test(document.querySelector('.code-engine-machine').textContent)`, { what: "the hardware", timeout: 30000 });
+    await press(app, "/^(Załaduj|Load)$/", ".code-engine-dialog");
+    await app.waitFor(`/^(Załadowany|Loaded)$/.test(document.querySelector('.code-engine-chip').textContent)`, { what: "the model to load", timeout: 30000 });
+    await app.waitFor(`document.querySelectorAll('.code-engine-repo').length === 4`, { what: "the most downloaded models" });
+    await app.evaluate(`document.querySelector('.code-engine-repo-head').click()`);
+    await app.waitFor(`document.querySelectorAll('.code-engine-file').length === 5`, { what: "the files of a model" });
+    await shot(app, "code-local-models");
+  } finally { delete process.env.TYPENOVA_E2E_HF_URL; delete process.env.TYPENOVA_E2E_LLAMA_COMMAND; await app.stop(); fs.rmSync(path.join(appData(), "models"), { recursive: true, force: true }); await hub.close(); await claude.close(); }
 });
 
 test("settings: data and configuration", { skip, ...TIMEOUT }, async () => {
