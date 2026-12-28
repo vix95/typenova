@@ -1,7 +1,7 @@
-/** What the agent may do by itself and what the person is asked about. Pure: no DOM. The rule of thumb: looking is free inside the folder of the session, changing and running depend on the mode, and what cannot be undone is always asked about. */
+/** What the agent may do by itself and what the person is asked about. Pure: no DOM. The rule of thumb: looking is free inside the folder of the session, changing and running depend on the mode, and what cannot be undone is always asked about, except in the "full" mode, which asks only about what would harm the system itself. */
 
-export type Mode = "ask" | "edits" | "plan" | "auto";
-export const MODES: readonly Mode[] = ["ask", "edits", "plan", "auto"];
+export type Mode = "ask" | "edits" | "plan" | "auto" | "full";
+export const MODES: readonly Mode[] = ["ask", "edits", "plan", "auto", "full"];
 
 export type Verdict = "allow" | "ask" | "deny";
 
@@ -65,13 +65,43 @@ const GRAVE: readonly RegExp[] = [
 ];
 export const isGrave = (command: string): boolean => GRAVE.some(pattern => pattern.test(command));
 
+/** The folders of the operating system and the programs installed in it. */
+const SYSTEM_PATH = /(?:^|["'\s=])(?:[A-Za-z]:[\\/]+(?:Windows|Program Files(?: \(x86\))?|ProgramData)(?:[\\/"'\s]|$)|%(?:SystemRoot|windir|ProgramFiles|ProgramData)%|\$env:(?:SystemRoot|windir|ProgramFiles|ProgramData)\b|\/(?:etc|usr|bin|sbin|boot|lib|lib64|System|Library)(?:[\\/"'\s]|$))/i;
+export const isSystemPath = (path: string): boolean => SYSTEM_PATH.test(path.trim()) || /(?:^|[\\/])System32(?:[\\/]|$)/i.test(path);
+
+/** What would harm the computer itself: asked about even in the "full" mode, which asks about nothing else. */
+const CATASTROPHIC: readonly RegExp[] = [
+  // A whole drive or the home folder taken away.
+  /\brm\s+(?:-\S+\s+)*(?:\/|\/\*|~|~\/|~\/\*|\$HOME\/?|[A-Za-z]:[\\/]?)(?:\s|$)/, /\b(?:Remove-Item|rmdir|rd|del|erase|ri)\b\s+(?:-\S+\s+)*["']?(?:[A-Za-z]:[\\/]?|~|\$HOME|\$env:USERPROFILE|%USERPROFILE%)["']?(?:\s|$)/i,
+  // Disks, the start of the system and its copies.
+  /\bformat(?:\.com)?\s+[A-Za-z]:/i, /\b(?:diskpart|mkfs(?:\.\w+)?|fdisk|bcdedit|bootrec)\b/i, /\bdd\b.*\bof=\/dev\//, /\b(?:Format-Volume|Clear-Disk|Initialize-Disk|Remove-Partition)\b/i, /\bcipher\s+\/w/i,
+  /\bvssadmin\b.*\bdelete\b/i, /\bwbadmin\b.*\bdelete\b/i, /\bwmic\b.*\bshadowcopy\b.*\bdelete\b/i,
+  // The registry of the machine, the protection of the system, the owners of its files.
+  /\breg(?:\.exe)?\s+delete\s+["']?HK(?:LM|EY_LOCAL_MACHINE)/i, /\bRemove-Item\b.*\bHKLM:/i, /\bSet-MpPreference\b.*-Disable/i, /\b(?:takeown|icacls)\b.*\b(?:Windows|System32)\b/i,
+  /\b(?:chmod|chown)\s+(?:-\S+\s+)*-R\s+(?:\S+\s+)?\/(?:\s|$)/,
+  // Shutting the computer down, and a process that multiplies until it stops.
+  /\b(?:shutdown|reboot|poweroff|halt|Stop-Computer|Restart-Computer)\b/i, /:\(\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:/,
+];
+/** Something that changes, moves or takes away what comes after it in a part of a command. */
+const CHANGES = /\b(?:rm|del|erase|rd|rmdir|Remove-Item|ri|mv|move|Move-Item|cp|copy|Copy-Item|Set-Content|Add-Content|Out-File|tee|chmod|chown|icacls|takeown)\b|>/i;
+
+/** A part of a command that changes something in a folder of the system (a system program that is only run is not such a change). */
+function changesSystem(command: string): boolean {
+  return command.split(/&&|\|\||[|;&]/).some(part => {
+    const found = CHANGES.exec(part);
+    return found !== null && isSystemPath(part.slice(found.index));
+  });
+}
+
+export const isCatastrophic = (command: string): boolean => CATASTROPHIC.some(pattern => pattern.test(command)) || changesSystem(command);
+
 /** Programs that run whatever they are given: allowing one of them for good would allow everything. */
 const RUNS_ANYTHING = new Set(["bash", "sh", "zsh", "cmd", "powershell", "pwsh", "node", "python", "python3", "ruby", "perl", "php", "deno", "bun", "npx", "eval", "exec", "env", "xargs", "find", "awk", "sed", "ssh", "docker", "make", "start", "git"]);
 
 /** What "always allow" would stand for: the program with its subcommand (`npm test`, `cargo build`, `npm run lint`), or the whole command when less than that would allow too much. Null when it cannot be allowed for good. */
 export function ruleFor(command: string): string | null {
   const parts = commandParts(command);
-  if (isGrave(command)) return null;
+  if (isGrave(command) || isCatastrophic(command)) return null;
   if (!parts || parts.length !== 1) return `=${command.trim()}`;
   const [program, verb, name] = parts[0];
   if (program.includes("=") || RUNS_ANYTHING.has(program.replace(/\.exe$/i, "")) || /[\\/]/.test(program)) return `=${command.trim()}`;
@@ -83,6 +113,7 @@ const fits = (rule: string, words: readonly string[]): boolean => { const wanted
 
 export function commandVerdict(command: string, mode: Mode, rules: readonly string[]): Verdict {
   if (!command.trim()) return "deny";
+  if (mode === "full") return isCatastrophic(command) ? "ask" : "allow";
   const parts = commandParts(command), grave = isGrave(command);
   if (!grave && rules.includes(`=${command.trim()}`)) return mode === "plan" ? "deny" : "allow";
   if (parts && !grave && parts.every(onlyLooks)) return "allow";
@@ -98,6 +129,7 @@ const isGuarded = (path: string): boolean => /(?:^|\/)\.claude\/|(?:^|\/)\.mcp\.
 
 export function changeVerdict(path: string, mode: Mode, outside: boolean): Verdict {
   if (isInnerGit(path) || mode === "plan") return "deny";
+  if (mode === "full") return isSystemPath(path) ? "ask" : "allow";
   if (outside || isGuarded(path)) return "ask";
   return mode === "ask" ? "ask" : "allow";
 }

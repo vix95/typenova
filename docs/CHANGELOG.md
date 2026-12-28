@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.220] - 2026-12-27
+
+### Added
+
+- The Code page has a fifth way of working, "Fully without asking": the agent changes any file, reads anywhere and runs every command without asking, destructive ones too. It asks only about what would harm the computer itself (folders of the system, whole drives, disks, the copies and registry of the system, shutting down). The former "Without asking" stays as it was.
+
 ## [0.5.219] - 2026-12-27
 
 ### Fixed

@@ -139,6 +139,7 @@ export function modeNote(mode: string): string {
     ask: "The person is asked before every change of a file and before commands that do more than look.",
     edits: "You may change files in the folder without asking. Commands that do more than look are asked about.",
     auto: "You may change files in the folder and run commands without asking; only what cannot be undone is asked about. Take care.",
+    full: "You may change any file, read anywhere and run any command without asking, destructive ones too; the person is asked only about what would harm the computer itself (folders of the system, whole drives, disks, shutting down). The person trusts you with this: work carefully, prefer what can be undone, and say plainly what you changed.",
     plan: "Planning only: do not change anything. Look around with the tools for reading and searching, then present your plan with present_plan. The person approves it or says what to change.",
   };
   return `<system-reminder>\nWay of working now: ${texts[mode] ?? texts.ask}\n</system-reminder>`;
