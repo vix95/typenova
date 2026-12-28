@@ -77,14 +77,42 @@ function questionBox(question: Question, index: number, entryId: string): { elem
   return { element: box, answers: () => [...choices.filter(choice => choice.checked).map(choice => choice.value), ...(other.value.trim() ? [other.value.trim()] : [])] };
 }
 
+/** The questions one at a time, as "1/3" with Previous and Next; the answer goes when every question has one. Enter in a question takes the next one. */
 function questionForm(entry: ToolEntry, ask: Extract<Ask, { kind: "questions" }>, answer: (decision: Decision) => void): HTMLElement {
-  const form = el("div", "code-ask"), boxes = ask.questions.map((question, index) => questionBox(question, index, entry.id));
-  const send = textButton("primary", langText("Wyślij odpowiedź", "Send the answer"), () => answer({ allow: true, answers: boxes.map(box => box.answers()) }));
-  const sync = (): void => { send.disabled = boxes.some(box => !box.answers().length); };
+  const form = el("div", "code-ask"), boxes = ask.questions.map((question, index) => questionBox(question, index, entry.id)), last = boxes.length - 1;
+  let at = 0;
+  const count = el("span", "code-ask-count");
+  const sendAll = (): void => answer({ allow: true, answers: boxes.map(box => box.answers()) });
+  const back = textButton("plain-button", langText("Wstecz", "Previous"), () => go(at - 1), "chevronLeft");
+  const next = textButton("primary", langText("Dalej", "Next"), () => go(at + 1), "chevronRight");
+  const send = textButton("primary", langText("Wyślij odpowiedź", "Send the answer"), sendAll);
+  const sync = (): void => {
+    boxes.forEach((box, index) => { box.element.hidden = index !== at; });
+    count.textContent = `${at + 1}/${boxes.length}`;
+    count.setAttribute("aria-label", langText(`Pytanie ${at + 1} z ${boxes.length}`, `Question ${at + 1} of ${boxes.length}`));
+    back.disabled = at === 0;
+    next.hidden = at === last;
+    next.disabled = !boxes[at].answers().length;
+    send.hidden = at !== last;
+    send.disabled = boxes.some(box => !box.answers().length);
+  };
+  function go(index: number): void {
+    at = Math.max(0, Math.min(last, index));
+    sync();
+    boxes[at].element.querySelector<HTMLInputElement>("input:checked, input")?.focus({ preventScroll: true });
+  }
   form.addEventListener("input", sync);
+  form.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing || !(event.target instanceof HTMLInputElement) || !boxes[at].answers().length) return;
+    event.preventDefault();
+    if (at < last) go(at + 1);
+    else if (!send.disabled) sendAll();
+  });
   sync();
   const actions = el("div", "code-ask-actions");
+  if (boxes.length > 1) actions.append(back, next);
   actions.append(send, textButton("plain-button", langText("Pomiń", "Skip"), () => answer({ allow: false })));
+  if (boxes.length > 1) actions.append(el("span", "code-ask-gap"), count);
   form.append(...boxes.map(box => box.element), actions);
   return form;
 }

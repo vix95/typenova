@@ -10,6 +10,7 @@ import { agentModel, compactAt, contextOf, costOf, plainRequest, refusedExtra, r
 import { prepareKit } from "./kit";
 import { commandShell, readContext, readFile, readWritten, Stopped, streamAnswer } from "./agent-backend";
 import { runTool, seenKey, toolEntry, type Workplace } from "./agent-tools";
+import { taskBlocks } from "./task-mention";
 import { continued, filesNamed, listed, modeNote, slashOf, summaryOf, SUMMARY_REQUEST, systemPrompt, titleOf, withArguments, type ProjectContext } from "./context-model";
 import { hooksFor, runHooks, sessionTools } from "./extras";
 import { failureText } from "./failure-text";
@@ -119,6 +120,7 @@ async function userBlocks(session: Session, context: ProjectContext, message: Me
       else blocks.push({ type: file.mediaType === "application/pdf" ? "document" : "image", source: { type: "base64", media_type: file.mediaType, data: file.data } });
     } catch { /* not a file of the folder: the words stay as they are */ }
   }
+  for (const task of taskBlocks(message.text)) blocks.push(textBlock(task));
   if (session.toldMode !== session.mode) { blocks.push(textBlock(modeNote(session.mode))); session.toldMode = session.mode; }
   blocks.push(textBlock(text.trim() || "(see above)"));
   return blocks;
