@@ -92,6 +92,7 @@
 .team-inside > .code-conversation { height: min(440px, 55vh); border: 1px solid var(--line); border-radius: 9px; }
 .team-inside .code-scroll { padding: 12px 12px 6px; }
 .team-none { margin: 12px; }
+.team-inside .code-answer-name { display: block; margin-bottom: 4px; font-weight: 700; }
 .team-log { display: grid; gap: 1px; max-height: 260px; margin: 0 0 8px; padding: 4px; overflow: hidden auto; list-style: none; border: 1px solid var(--line); border-radius: 9px; font-size: 12.5px; }
 .team-log > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding: 3px 6px; line-height: 1.4; }
 .team-log > li > time { color: var(--soft); font-variant-numeric: tabular-nums; }

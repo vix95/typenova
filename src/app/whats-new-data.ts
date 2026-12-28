@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.229", date: "2026-12-28", pl: "Kod: rozmowa członka zespołu podpisana jego pogrubionym imieniem.", en: "Code: the conversation of a team member is signed with its name in bold." },
   { version: "0.5.228", date: "2026-12-28", pl: "Kod: Mój zespół, własny zespół agentów z rolami, modelami i przepływem pracy.", en: "Code: My team, your own team of agents with roles, models and a flow of work." },
   { version: "0.5.227", date: "2026-12-28", pl: "Kod: agent czyta PDF z każdym modelem i sam robi zrzuty ekranu.", en: "Code: the agent reads PDF files with every model and takes screenshots." },
   { version: "0.5.226", date: "2026-12-28", pl: "Czat: rozmowa z dowolnym modelem, w chmurze albo lokalnym, obok strony Kod.", en: "Chat: a conversation with any model, in the cloud or local, next to the Code page." },

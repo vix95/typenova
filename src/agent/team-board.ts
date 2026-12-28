@@ -37,7 +37,7 @@ function factsOf(session: Session): HTMLElement {
 
 export function createTeamBoard(): TeamBoard {
   const element = el("aside", "code-side team-board"), summary = el("section", "code-side-part team-summary"), flow = el("section", "code-side-part"), inside = el("section", "code-side-part team-inside"), logs = el("section", "code-side-part");
-  const transcript = new ConversationView(() => undefined), insideHead = el("div", "team-inside-head"), logList = el("ol", "team-log");
+  const transcript = new ConversationView(() => undefined, () => (chosen ? memberOf(chosen)?.name ?? null : null)), insideHead = el("div", "team-inside-head"), logList = el("ol", "team-log");
   inside.append(insideHead, transcript.element);
   logs.append(el("h2"), logList, textButton("quiet-button", "", openActivity, "history"));
   element.append(summary, flow, inside, logs);
