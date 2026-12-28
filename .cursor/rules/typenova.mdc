@@ -14,6 +14,6 @@ TypeNova-specific critical rules:
 - Tooltip localization is mandatory: explicitly localize all changed tooltips and accessible names in Polish and English, checking `data-tooltip`, `title`, `aria-label`, and keyboard-focus behavior. Do not rely on automatically inferred button text.
 - Ask the user when a material requirement remains ambiguous after inspecting code and docs.
 - Run relevant checks and be precise about anything not verified.
-- Git is the version control of this repository. Create commits, branches, tags, pushes or pull requests only when the user asks for them, and never commit automatically; when a commit is wanted, propose its message.
+- Git is the version control of this repository. Create commits, branches, tags, pushes or pull requests only when the user asks for them, and never commit automatically; when a commit is wanted, propose its message. Delete the branch of a pull request as soon as it is merged, the remote and the local one.
 - Buttons always use SVG icons (`ICONS` in `src/ui/icons.ts` for buttons built in TypeScript, inline `<svg aria-hidden="true">` in `index.html`), never text characters or emoji as icons.
 - Bump the application version when handing work back (see `AGENTS.md`). A ZIP or installers only on request.

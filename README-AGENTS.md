@@ -9,7 +9,7 @@ Platform entry points are provided for common tools:
 - `.cursor/rules/typenova.mdc` — Cursor (always applied).
 - `GEMINI.md` — Gemini Code Assist / CLI.
 
-Git is the version control of this repository. Create commits, branches, tags, pushes or pull requests only when the user asks for them, and never commit automatically; when a commit is wanted, propose its message.
+Git is the version control of this repository. Create commits, branches, tags, pushes or pull requests only when the user asks for them, and never commit automatically; when a commit is wanted, propose its message. Delete the branch of a pull request as soon as it is merged, the remote and the local one.
 
 Keep these pointers aligned with `AGENTS.md`; do not create competing repositories' rules. Handoffs are changes in the working tree; a ZIP of the full project (without `.git/`) is built only on request. Buttons always use SVG icons (`ICONS` in `src/ui/icons.ts` for buttons built in TypeScript, inline `<svg aria-hidden="true">` in `index.html`), never text characters or emoji as icons.
 
