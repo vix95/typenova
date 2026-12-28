@@ -233,23 +233,28 @@
 .code-choice:is(:hover, [aria-expanded="true"], [aria-pressed="true"]) { color: var(--ink); }
 .code-choice[aria-pressed="true"] { background: var(--hover); font-weight: 500; }
 .code-bar-choices > .code-choice[aria-pressed="false"] { text-decoration: line-through; }
-/* The effort: bars that rise with it, as in Claude Code. The button has them filled up to the level in use, its window one bar for each level. */
+/* The effort: on its button, bars that rise with it, as in Claude Code, filled up to the level in use. */
 .code-effort { gap: 7px; }
 .code-effort-glyph { flex: none; width: 16px; height: 12px; fill: currentColor; }
 .code-effort-glyph > .code-effort-empty { opacity: .3; }
-.code-effort-menu { width: 380px; padding: 12px; }
-.code-effort-title { display: block; margin: 0 4px 10px; font-size: 13px; font-weight: 650; }
-.code-effort-levels { display: flex; gap: 4px; }
-.code-effort-level { display: flex; flex: 1 1 0; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; padding: 8px 4px 6px; border-radius: 7px; }
-.code-effort-level:hover { background: var(--hover); }
-.code-effort-level:focus-visible { outline-offset: -2px; background: var(--hover); }
-.code-effort-track { display: flex; align-items: flex-end; justify-content: center; height: 52px; }
-.code-effort-bar { width: min(100%, 28px); border-radius: 4px; background: var(--line); }
-.code-effort-filled .code-effort-bar { background: var(--accent); }
-.code-effort-name { padding: 2px; border-radius: 5px; color: var(--soft); font-size: 11.5px; line-height: 1.2; text-align: center; }
-.code-effort-level[aria-checked="true"] .code-effort-name { background: var(--mark); color: var(--markink); font-weight: 600; }
-.code-effort-about { min-height: 2.8em; margin: 10px 4px 6px; line-height: 1.4; }
-.code-effort-hint { margin: 0 4px; color: var(--soft); font-size: 12px; line-height: 1.4; }
+/* Its window: a slider from "Faster" to "Smarter", as in Atomic Chat. The track, its filled part and a dot for each level lie under a native range, whose own track is clear and whose knob is drawn here; the knob is 24px and runs 2px inside the ends, so a level sits at 14px + share × (width - 28px). */
+.code-effort-menu { width: 320px; padding: 14px; }
+.code-effort-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; font-size: 13px; }
+.code-effort-head > span { color: var(--soft); }
+.code-effort-head > b { font-weight: 650; }
+.code-effort-ends { display: flex; justify-content: space-between; margin-bottom: 6px; color: var(--soft); font-size: 12px; }
+.code-effort-slider { position: relative; height: 28px; }
+.code-effort-track { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; background: var(--hover); }
+.code-effort-fill { position: absolute; top: 0; bottom: 0; left: 0; width: calc(28px + var(--effort-share, 0) * (100% - 28px)); border-radius: 14px; background: var(--accent); }
+.code-effort-dot { position: absolute; top: 50%; left: calc(14px + var(--effort-at) * (100% - 28px)); width: 4px; height: 4px; border-radius: 50%; background: var(--soft); transform: translate(-50%, -50%); }
+.code-effort-dot.is-filled { background: var(--onink); }
+.code-effort-range { position: absolute; top: 0; left: 2px; width: calc(100% - 4px); height: 28px; margin: 0; background: transparent; cursor: pointer; appearance: none; }
+.code-effort-range:focus-visible { outline: none; }
+.code-effort-range::-webkit-slider-runnable-track { height: 28px; background: transparent; }
+.code-effort-range::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: 2px; border: 0; border-radius: 50%; background: var(--page); box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 35%, transparent); appearance: none; }
+.code-effort-range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--ink); outline-offset: 2px; }
+:root[data-theme="dark"] .code-effort-range::-webkit-slider-thumb { background: var(--ink); }
+.code-effort-about { margin: 12px 0 0; color: var(--soft); font-size: 12px; line-height: 1.4; }
 .code-send { display: grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 9px; }
 .code-mic { flex-basis: 28px; width: 28px; height: 28px; border-radius: 7px; }
 .code-mic[aria-pressed="true"] { background: var(--here); color: var(--hereink); }
@@ -303,9 +308,8 @@
 :root[data-contrast="high"] :is(.code-main, .code-side) { border: 1px solid var(--line); }
 :root[data-contrast="high"] .code-user { border: 1px solid var(--line); }
 :root[data-contrast="high"] .code-choice[aria-pressed="true"] { outline: 1px solid var(--ink); outline-offset: -1px; }
-:root[data-contrast="high"] .code-effort-bar { outline: 1px solid var(--ink); background: transparent; }
-:root[data-contrast="high"] .code-effort-filled .code-effort-bar { background: var(--accent); }
-:root[data-contrast="high"] .code-effort-level[aria-checked="true"] .code-effort-name { outline: 1px solid var(--ink); }
+:root[data-contrast="high"] .code-effort-track { outline: 1px solid var(--ink); outline-offset: -1px; }
+:root[data-contrast="high"] .code-effort-range::-webkit-slider-thumb { border: 2px solid var(--ink); }
 
 @media (prefers-reduced-motion: no-preference) {
   .code-session-mark[data-state="running"] { animation: code-turn 1s linear infinite; }

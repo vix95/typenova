@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.231", date: "2026-12-28", pl: "Wysiłek jako suwak Szybciej–Mądrzej i ulubione modele zawsze na górze.", en: "Effort as a Faster–Smarter slider, and favourite models always on top." },
   { version: "0.5.230", date: "2026-12-28", pl: "Strona Mój zespół, wysiłek jako słupki, własne foldery modeli i nowa ikona.", en: "A My team page, effort as bars, folders of models of your own and a new icon." },
   { version: "0.5.229", date: "2026-12-28", pl: "Kod: rozmowa członka zespołu podpisana jego pogrubionym imieniem.", en: "Code: the conversation of a team member is signed with its name in bold." },
   { version: "0.5.228", date: "2026-12-28", pl: "Kod: Mój zespół, własny zespół agentów z rolami, modelami i przepływem pracy.", en: "Code: My team, your own team of agents with roles, models and a flow of work." },

@@ -1,4 +1,4 @@
-/** The effort of the model shown as rising bars, as in Claude Code: the button under the field has them filled up to the level in use, and its window has one bar for each level the model knows, with what the level is good for. */
+/** The effort of the model. The button under the field has rising bars filled up to the level in use, as in Claude Code; its window is a slider from "Faster" to "Smarter", as in Atomic Chat, with a dot for each level the model knows. */
 import { langText } from "../i18n/language";
 import { el } from "../ui/element";
 import { installPopMenu } from "../ui/pop-menu";
@@ -40,53 +40,63 @@ function barsGlyph(count: number, at: number): SVGSVGElement {
 
 export interface EffortHost { levels: () => readonly Effort[]; current: () => Effort; choose: (effort: Effort) => void }
 
-/** The button under the field and its window. A level is chosen with a click or with the arrow keys and Enter. */
+/** The button under the field and its window. The slider sets the level at once, with the mouse or with the arrow keys. */
 export function effortPicker(host: EffortHost): { element: HTMLElement; refresh: () => void } {
   const holder = el("span", "menu-holder"), button = el("button", "code-choice code-effort"), words = el("span");
-  const menu = el("div", "pop-menu code-effort-menu"), title = el("b", "code-effort-title"), levels = el("div", "code-effort-levels"), about = el("p", "code-effort-about"), hint = el("p", "code-effort-hint");
+  const menu = el("div", "pop-menu code-effort-menu"), head = el("div", "code-effort-head"), caption = el("span"), level = el("b");
+  const ends = el("div", "code-effort-ends"), faster = el("span"), smarter = el("span");
+  const slider = el("div", "code-effort-slider"), track = el("span", "code-effort-track"), fill = el("span", "code-effort-fill"), dots = el("span", "code-effort-dots");
+  const range = el("input", "code-effort-range"), about = el("p", "code-effort-about");
   button.type = "button";
-  button.setAttribute("aria-haspopup", "menu");
+  button.setAttribute("aria-haspopup", "dialog");
   button.setAttribute("aria-expanded", "false");
   menu.hidden = true;
-  menu.setAttribute("role", "menu");
+  menu.setAttribute("role", "dialog");
+  range.type = "range";
+  range.min = "0";
+  range.step = "1";
   about.id = "codeEffortAbout";
-  menu.append(title, levels, about, hint);
+  range.setAttribute("aria-describedby", about.id);
+  head.append(caption, level);
+  ends.append(faster, smarter);
+  track.append(fill, dots);
+  slider.append(track, range);
+  menu.append(head, ends, slider, about);
   holder.append(button, menu);
 
   const label = (): string => langText("Wysiłek modelu", "Effort of the model");
-  const levelButtons = (): HTMLButtonElement[] => [...levels.querySelectorAll("button")];
+  /** Shows the level at `index` of the model's levels: the words, the filled part and the dots under it. */
+  const show = (index: number): void => {
+    const all = host.levels(), effort = all[index], share = all.length > 1 ? index / (all.length - 1) : 0;
+    level.textContent = shortName(effort);
+    about.textContent = effortAbout(effort);
+    range.value = String(index);
+    range.setAttribute("aria-valuetext", effortName(effort));
+    slider.style.setProperty("--effort-share", String(share));
+    [...dots.children].forEach((dot, at) => dot.classList.toggle("is-filled", at <= index));
+  };
   const draw = (): void => {
-    const all = host.levels(), now = all.indexOf(host.current());
-    title.textContent = label();
-    hint.textContent = langText("Większy wysiłek: staranniej, ale wolniej i drożej. Strzałki wybierają, Enter ustawia.", "More effort: more careful, but slower and dearer. The arrows choose, Enter sets.");
-    about.textContent = effortAbout(host.current());
-    levels.replaceChildren(...all.map((effort, index) => {
-      const level = el("button", "code-effort-level"), track = el("span", "code-effort-track"), bar = el("span", "code-effort-bar");
-      level.type = "button";
-      level.setAttribute("role", "menuitemradio");
-      level.setAttribute("aria-checked", String(index === now));
-      level.setAttribute("aria-label", effortName(effort));
-      level.setAttribute("aria-describedby", about.id);
-      level.classList.toggle("code-effort-filled", index <= now);
-      bar.style.height = `${Math.round(100 * (index + 1) / all.length)}%`;
-      track.append(bar);
-      level.append(track, el("span", "code-effort-name", shortName(effort)));
-      const show = (): void => { about.textContent = effortAbout(effort); };
-      level.addEventListener("pointerenter", show);
-      level.addEventListener("focus", show);
-      level.addEventListener("click", () => host.choose(effort));
-      return level;
+    const all = host.levels();
+    caption.textContent = langText("Wysiłek", "Effort");
+    faster.textContent = langText("Szybciej", "Faster");
+    smarter.textContent = langText("Mądrzej", "Smarter");
+    range.max = String(all.length - 1);
+    range.setAttribute("aria-label", label());
+    dots.replaceChildren(...all.map((_, index) => {
+      const dot = el("span", "code-effort-dot");
+      dot.style.setProperty("--effort-at", String(all.length > 1 ? index / (all.length - 1) : 0));
+      return dot;
     }));
+    show(Math.max(0, all.indexOf(host.current())));
   };
   const popMenu = installPopMenu(button, menu, draw);
-  // It opens on the level in use, not on the first one.
-  button.addEventListener("click", () => { if (popMenu.isOpen()) levelButtons().find(level => level.getAttribute("aria-checked") === "true")?.focus({ preventScroll: true }); });
-  menu.addEventListener("pointerleave", () => { about.textContent = effortAbout(host.current()); });
-  menu.addEventListener("keydown", event => {
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    const all = levelButtons(), at = all.indexOf(document.activeElement as HTMLButtonElement), step = event.key === "ArrowRight" ? 1 : -1;
-    event.preventDefault();
-    all[Math.max(0, Math.min(all.length - 1, at + step))]?.focus();
+  // The window has no buttons to take the focus, so the slider takes it.
+  button.addEventListener("click", () => { if (popMenu.isOpen()) range.focus({ preventScroll: true }); });
+  range.addEventListener("input", () => {
+    const index = Number(range.value), effort = host.levels()[index];
+    if (!effort) return;
+    show(index);
+    host.choose(effort);
   });
 
   return {
