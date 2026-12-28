@@ -7,6 +7,7 @@ import path from "node:path";
 import { ROOT, appData, exeExists, startApp, workspace, writeFiles } from "./harness.mjs";
 import { startFtpServer } from "./ftp-server.mjs";
 import { startFakeClaude, text, progress, tool } from "./fake-claude.mjs";
+import { call, startFakeOpenAi, words } from "./fake-providers.mjs";
 import { giveKey, idle, press, write } from "./code-steps.mjs";
 import { git } from "./helpers.mjs";
 
@@ -208,6 +209,35 @@ test("the Code page: a goal checked after every turn, and a loop", { skip, ...TI
     await app.waitFor(`[...document.querySelectorAll('.code-loop-chip')].some(b => b.getBoundingClientRect().height > 0)`, { what: "the chip of the loop" });
     await shot(app, "code-goal");
   } finally { await app.stop(); await claude.close(); }
+});
+
+test("the Code page: a session with a local model, and the models of every provider in one menu", { skip, ...TIMEOUT }, async () => {
+  const folder = demoVault("shots-code-providers");
+  const claude = await startFakeClaude(() => ({ blocks: [text("Claude is not asked in this picture.")] }));
+  const ollama = await startFakeOpenAi(["qwen2.5-coder:14b", "llama3.1:8b", "deepseek-r1:14b"], body => (body.messages.some(message => message.role === "tool")
+    ? { deltas: [words("The chapter in three points:\n\n- **Data**: a fixed split into training, validation and test sets.\n"), words("- **Training**: a learning rate schedule with warm-up.\n- **Stopping**: early stopping on the validation loss.")], usage: { prompt_tokens: 5200, completion_tokens: 70 } }
+    : { deltas: [words("I'll read the chapter first."), call("c1", "read_file", { path: "03-Model-Training.md" })] }));
+  process.env.TYPENOVA_E2E_CLAUDE_URL = claude.url;
+  const app = await startApp({ projects: [folder] });
+  try {
+    await prepare(app);
+    await app.evaluate(`localStorage.setItem('typenova.agent.providers', JSON.stringify({ ollama: { on: true, url: '${ollama.url}' } }))`);
+    await giveKey(app);
+    await prepare(app);
+    await app.click("#sidebarCodeTab");
+    await app.waitFor(`document.querySelector('.code-folder small')?.textContent === 'main'`, { what: "the folder with its branch", timeout: 30000 });
+    const menu = "document.querySelectorAll('.code-bar .menu-holder > button')[1]";
+    await app.evaluate(`${menu}.click()`);
+    await app.waitFor(`(() => { const b = [...document.querySelectorAll('.code-bar .pop-menu:not([hidden]) button')].find(b => /Ollama · qwen2\\.5-coder:14b/.test(b.textContent)); if (!b) return false; b.click(); return true; })()`, { what: "the local model" });
+    await press(app, "/^(Parametry|Parameters)$/", ".code-bar");
+    await app.evaluate(`(() => { const row = document.querySelector('.code-sampling-row'); row.querySelector('input[type=checkbox]').click(); row.querySelector('input[type=number]').value = '0.2'; document.querySelector('.code-sampling-dialog button[type=submit]').click(); })()`);
+    await write(app, "Sum up the training chapter in three points");
+    await idle(app);
+    await app.evaluate(`${menu}.click()`);
+    await app.waitFor(`document.querySelector('.code-bar .pop-menu:not([hidden])')`, { what: "the menu of the models" });
+    await shot(app, "code-providers");
+    await app.key("Escape", "Escape", 27);
+  } finally { await app.stop(); await ollama.close(); await claude.close(); }
 });
 
 test("settings: data and configuration", { skip, ...TIMEOUT }, async () => {

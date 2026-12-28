@@ -6,7 +6,7 @@
 import { langText } from "../i18n/language";
 import { addEntry, isRunning, setStep, type Run } from "./agent-run";
 import { askAside, goOnBy, onTurnEnd, onUsage, say, type TurnEnd } from "./agent-loop";
-import { agentModel } from "./agent-model";
+import { agentModel, isOutsideModel } from "./agent-model";
 import { goalNotMet, goalReminder, intervalParts, JUDGE_RULES, judgeRequest, LOOP_LIFETIME_MS, loopReminder, MAX_UNCLEAR_CHECKS, MINUTE_MS, nextRound, readVerdict, transcriptOf } from "./loop-model";
 import { goalOf, loopOf, loopsChanged, putGoal, putLoop, type Goal, type Loop } from "./loop-state";
 import { knownModels } from "./models";
@@ -89,9 +89,10 @@ export function tellLoop(session: Session): boolean {
 
 // ---- The goal
 
-/** The cheapest model the account has checks the goal; else the one of the session. */
+/** The cheapest Claude model of the account checks the goal of a Claude session; a session with a model of another service (perhaps one on this computer) is checked by its own model, so the transcript goes nowhere else. */
 function judgeModel(session: Session) {
-  return knownModels().find(item => /haiku/i.test(item.id)) ?? agentModel(session.model, knownModels());
+  const own = agentModel(session.model, knownModels());
+  return isOutsideModel(own) ? own : knownModels().find(item => /haiku/i.test(item.id)) ?? own;
 }
 
 /** Checks the goal and gives what the agent is to be told when it does not hold yet; null when the work stops here. */

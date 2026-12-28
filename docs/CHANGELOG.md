@@ -2,6 +2,19 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.224] - 2026-12-28
+
+### Added
+
+- Code page: model providers next to Claude. OpenAI, OpenRouter, Mistral, Groq and Amazon Bedrock in the cloud, and Ollama, LM Studio, llama.cpp or any OpenAI-compatible service on this computer, are turned on in the new "Model providers" window (from the model menu, the menu of a session or "Other providers…" when no key is set), each with its address or key and the state of its models. Their models appear in the model menu of a session, and a window with a search lists all of them.
+- Code page: Amazon Bedrock signs in with a Bedrock API key, with IAM keys (access key, secret and an optional session token, signed with SigV4) or with a profile of `~/.aws`, in a region of choice, and lists its models and inference profiles.
+- Code page: "Parameters" sets the temperature, top P and the frequency and presence penalties of a model of another provider, as far as its service takes them.
+- Code page: the activity log (in the menu of a session and in the window of providers) lists every request of the agent to a model with its provider, endpoint, status, tokens, estimated cost, time to the first token and speed, and sums them up. It keeps only numbers and the names of models, never the conversation.
+
+### Security
+
+- Keys of the providers are encrypted in the store of secrets and read by the Rust side for each request; the key of a cloud service goes only to its fixed address. A goal of a session on another provider is checked by the model of that session, so its transcript does not go to a different service.
+
 ## [0.5.223] - 2026-12-28
 
 ### Added

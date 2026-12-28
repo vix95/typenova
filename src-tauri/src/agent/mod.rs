@@ -5,6 +5,7 @@
 //! outside the folder of the session is refused unless the call says that the person allowed it, and the API key never leaves this side.
 
 pub mod api;
+pub mod aws;
 pub mod command;
 pub mod context;
 pub mod files;
@@ -13,6 +14,7 @@ pub mod kit;
 pub mod kit_files;
 pub mod kit_move;
 pub mod mcp;
+pub mod providers;
 pub mod search;
 
 use std::path::{Component, Path, PathBuf};

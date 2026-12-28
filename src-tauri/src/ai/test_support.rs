@@ -19,9 +19,15 @@ pub fn request(adapter: &str) -> ChatRequest {
 
 /// A server that answers one request with the given status line and body, and returns what it received.
 pub fn serve_once(status: &str, body: &'static str) -> (String, std::thread::JoinHandle<String>) {
+  serve_bytes_once(status, "text/event-stream", body.as_bytes().to_vec())
+}
+
+/// The same with a body of any bytes and its type.
+pub fn serve_bytes_once(status: &str, content_type: &str, body: Vec<u8>) -> (String, std::thread::JoinHandle<String>) {
   let listener = TcpListener::bind("127.0.0.1:0").unwrap();
   let address = format!("http://{}", listener.local_addr().unwrap());
   let status = status.to_string();
+  let content_type = content_type.to_string();
   let handle = std::thread::spawn(move || {
     let (mut stream, _) = listener.accept().unwrap();
     let mut received = Vec::new();
@@ -40,7 +46,8 @@ pub fn serve_once(status: &str, body: &'static str) -> (String, std::thread::Joi
         break;
       }
     }
-    write!(stream, "HTTP/1.1 {status}\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n{body}").unwrap();
+    write!(stream, "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nConnection: close\r\n\r\n").unwrap();
+    stream.write_all(&body).unwrap();
     String::from_utf8_lossy(&received).to_string()
   });
   (address, handle)

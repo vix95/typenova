@@ -20,7 +20,7 @@ import { askForName } from "../ui/name-dialog";
 import { showActionToast, showToast } from "../ui/toast";
 import { listFiles, readContext, stopCommand } from "./agent-backend";
 import { compactNow, say, tryAgain } from "./agent-loop";
-import { agentModel } from "./agent-model";
+import { agentModel, isOutsideModel } from "./agent-model";
 import { isRunning, isWaiting, onSessionWork, setStaying, stayingIn, stopAll, stopRun, type Message } from "./agent-run";
 import { createChanges, type ChangesView } from "./changes-view";
 import { createComposer, tokens, type Composer } from "./composer";
@@ -37,7 +37,10 @@ import { kitState, prepareKit } from "./kit";
 import { openKit, type KitPart } from "./kit-dialog";
 import type { KitMode } from "./kit-model";
 import { branchName } from "./extras-model";
-import { hasAgentKey, installModels, knownModels } from "./models";
+import { hasAgentKey, installModels, knownModels, modelReady } from "./models";
+import { openModelPicker } from "./model-picker";
+import { openProviders } from "./providers-dialog";
+import { openActivity } from "./activity-view";
 import { createSession, deleteSession, flushSessions, lastChoices, onSessionsChanged, openSession, rememberChoices, renameSession, rulesOf, sessionHeads, sessionsReady, setRules } from "./session-store";
 import { groupHeads, homeOf, type Choices, type Session, type SessionHead } from "./session-model";
 import { taskCommand, taskOffers } from "./task-mention";
@@ -157,10 +160,13 @@ function folderItems(): (MenuItem | null)[] {
 
 // ---- Sending
 
+/** The choices a session begins with: the search of the web is a tool of the Claude service, so a model of another service works without it. */
+const startChoices = (): Choices => ({ ...draft.choices, web: draft.choices.web && !isOutsideModel(agentModel(draft.choices.model, knownModels())) });
+
 /** A session that works in a copy of the repository, so that several can change it at once and the person's own files stay as they are. */
 async function sessionInCopy(folder: string, repo: string, text: string): Promise<Session> {
   const made = await addCopy(repo, branchName(titleOf(text), crypto.randomUUID())), inner = folder.replace(/\\/g, "/").slice(repo.replace(/[\\/]+$/, "").length).replace(/^\/+/, "");
-  const session = createSession(inner ? `${made.path}/${inner}` : made.path, { ...draft.choices });
+  const session = createSession(inner ? `${made.path}/${inner}` : made.path, startChoices());
   session.origin = { repo, copy: made.path, folder, branch: made.branch };
   return session;
 }
@@ -185,11 +191,11 @@ async function send(message: Message): Promise<void> {
   const loop = parseLoop(message.text), goal = parseGoal(message.text);
   if (loop && loop.kind !== "start") { loopAside(loop.kind, message.text); return; }
   if (goal && goal.kind !== "set") { goalAside(goal.kind); return; }
-  if (!hasAgentKey()) { composer.setText(message.text); openAiOptions(); return; }
+  if (!modelReady(choicesNow().model)) { composer.setText(message.text); if (hasAgentKey()) openModelPicker(choicesNow().model, item => setChoices({ model: item.id })); else openProviders(); return; }
   if (!current) {
     if (!draft.folder) { composer.setText(message.text); void pickFolder(); return; }
     making = true;
-    try { current = draft.copy && repository ? await sessionInCopy(draft.folder, repository, message.text) : createSession(draft.folder, { ...draft.choices }); } catch (error) {
+    try { current = draft.copy && repository ? await sessionInCopy(draft.folder, repository, message.text) : createSession(draft.folder, startChoices()); } catch (error) {
       composer.setText(message.text);
       showToast(`${langText("Nie udało się utworzyć kopii repozytorium", "The copy of the repository could not be made")}: ${String(error)}`);
       return;
@@ -284,6 +290,8 @@ function sessionMenu(session: Session): (MenuItem | null)[] {
     { label: langText("Zmień nazwę…", "Rename…"), run: () => void rename(session) },
     { label: langText("Podsumuj rozmowę i zwolnij miejsce", "Sum the conversation up and make room"), disabled: isRunning(session.id) || !session.messages.length, run: () => void compactNow(session) },
     { label: langText("Pokaż, co zajmuje kontekst…", "Show what takes up the context…"), run: showContext },
+    { label: langText("Dziennik aktywności…", "Activity log…"), run: openActivity },
+    { label: langText("Dostawcy modeli…", "Model providers…"), run: openProviders },
     { label: langText("Nowa sesja w tym folderze", "New session in this folder"), run: () => beginNew(home) },
     { label: langText("Serwery MCP i hooki…", "MCP servers and hooks…"), run: () => void showExtras(home) },
     { label: langText("Pliki agenta…", "Agent files…"), run: () => void showKit(home) },
@@ -392,7 +400,11 @@ function drawWelcome(): void {
   );
   if (hasAgentKey()) return;
   const note = el("div", "code-note is-info");
-  note.append(el("p", "", langText("Do pracy potrzebny jest klucz API Claude. Płacisz dostawcy za zużycie; klucz jest szyfrowany i zostaje na tym komputerze.", "A Claude API key is needed. You pay the provider for what is used; the key is encrypted and stays on this computer.")), textButton("primary", langText("Dodaj klucz API", "Add the API key"), () => openAiOptions()));
+  note.append(
+    el("p", "", langText("Do pracy potrzebny jest dostawca modeli: klucz API Claude, inna usługa w chmurze (OpenAI, OpenRouter, Mistral, Groq, Amazon Bedrock) albo model lokalny (Ollama, LM Studio, llama.cpp). Klucze są szyfrowane i zostają na tym komputerze.", "A provider of models is needed: a Claude API key, another cloud service (OpenAI, OpenRouter, Mistral, Groq, Amazon Bedrock) or a local model (Ollama, LM Studio, llama.cpp). Keys are encrypted and stay on this computer.")),
+    textButton("primary", langText("Dodaj klucz API Claude", "Add the Claude API key"), () => openAiOptions()),
+    textButton("", langText("Inni dostawcy…", "Other providers…"), openProviders),
+  );
   welcome.append(note);
 }
 
@@ -485,7 +497,7 @@ export function initCodePage(): void {
   installSessionLoops();
   onLoopsChanged(id => { if (current?.id === id) drawHead(); });
   onPageChanged(() => { if (shownPage() !== "code") composer.refresh(); });
-  installModels(() => { if (!knownModels().some(item => item.id === draft.choices.model)) draft.choices.model = agentModel("").id; draw(); });
+  installModels(() => { if (knownModels().length && !modelReady(draft.choices.model)) draft.choices.model = knownModels()[0].id; draw(); });
   document.addEventListener("typenova:language-changed", label);
   document.addEventListener(AI_ENABLED_EVENT, () => { if (!aiEnabled()) { stopAll(); if (shownPage() === "code") showPage(null); } });
   narrow.addEventListener("change", () => { sideOver = false; drawHead(); });

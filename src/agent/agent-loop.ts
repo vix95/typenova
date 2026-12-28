@@ -45,10 +45,10 @@ const withoutExtras = new Set<string>(), withoutThoughts = new WeakSet<object>()
 
 /** Asks the model, and again after a while when the service is busy or the line broke. `restart` takes back what a broken answer had shown. */
 async function askModel(run: Run, request: ReturnType<typeof requestBody>, onChange: (answer: Answer, index: number) => void, restart: () => void): Promise<Answer> {
-  const { signal } = run.controller, model = String(request.body.model);
+  const { signal } = run.controller, model = String(request.body.model), of = agentModel(model, knownModels());
   let asked = withoutExtras.has(model) ? plainRequest(request, true) : request;
   for (let attempt = 0; ; attempt++) {
-    try { return await streamAnswer(asked, signal, onChange); } catch (error) {
+    try { return await streamAnswer(asked, signal, onChange, of, run.session.sampling ?? {}); } catch (error) {
       const extra = error instanceof AiFailure && error.kind === "bad_request" ? refusedExtra(error.message) : null;
       if (extra === "extra" && asked === request) { withoutExtras.add(model); asked = plainRequest(request, true); restart(); continue; }
       if (extra === "thought" && !withoutThoughts.has(asked)) { asked = plainRequest(request, false); withoutThoughts.add(asked); restart(); continue; }

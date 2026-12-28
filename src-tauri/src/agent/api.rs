@@ -1,6 +1,7 @@
 //! The requests of the agent to the Claude API. The window makes the body (it keeps the conversation, the tools and the settings of the session) and reads the
 //! events of the answer; the key is read from the secret store here and goes only into the header of a request to the address of the API.
 
+use super::providers::{self, Target};
 use crate::ai::{agent, failure, failure_from_ureq, sse_data, AiFailure, Registered};
 use crate::secrets;
 use serde::Deserialize;
@@ -23,6 +24,9 @@ pub struct AgentRequest {
   pub id: String,
   pub body: Value,
   pub betas: Vec<String>,
+  /// The service; the Claude API when it is not named.
+  #[serde(default)]
+  pub provider: Option<Target>,
 }
 
 fn base() -> String {
@@ -61,9 +65,14 @@ async fn away<T: Send + 'static>(job: impl FnOnce() -> Result<T, AiFailure> + Se
 #[tauri::command]
 pub async fn agent_stream(app: AppHandle, request: AgentRequest, on_event: Channel<String>) -> Result<(), AiFailure> {
   away(move || {
-    let key = key(&app)?;
     let (_registered, cancel) = Registered::new(&request.id);
-    stream(&base(), &key, &request, &cancel, &|data| { let _ = on_event.send(data); })
+    let send = |data: String| { let _ = on_event.send(data); };
+    let secrets = |name: &str| secrets::read_secret(&app, name);
+    match request.provider.clone().unwrap_or(Target::Anthropic) {
+      Target::Anthropic => stream(&base(), &key(&app)?, &request, &cancel, &send),
+      Target::Openai { id, url } => providers::openai_stream(&id, &url, &secrets, &request.body, &cancel, &send),
+      Target::Bedrock { region, auth, profile, model } => providers::bedrock_stream(&region, &auth, &profile, &model, &secrets, &request.body, &cancel, &send),
+    }
   }).await
 }
 
@@ -75,7 +84,16 @@ fn list(base: &str, key: &str) -> Result<Value, AiFailure> {
 }
 
 #[tauri::command]
-pub async fn agent_models(app: AppHandle) -> Result<Value, AiFailure> { away(move || list(&base(), &*key(&app)?)).await }
+pub async fn agent_models(app: AppHandle, provider: Option<Target>) -> Result<Value, AiFailure> {
+  away(move || {
+    let secrets = |name: &str| secrets::read_secret(&app, name);
+    match provider.unwrap_or(Target::Anthropic) {
+      Target::Anthropic => list(&base(), &*key(&app)?),
+      Target::Openai { id, url } => providers::openai_models(&id, &url, &secrets),
+      Target::Bedrock { region, auth, profile, .. } => providers::bedrock_models(&region, &auth, &profile, &secrets),
+    }
+  }).await
+}
 
 #[cfg(test)]
 mod tests {
@@ -84,7 +102,7 @@ mod tests {
   use std::sync::Mutex;
 
   fn ask(betas: &[&str]) -> AgentRequest {
-    AgentRequest { id: "t".into(), body: json!({ "model": "claude-opus-5-5", "stream": true }), betas: betas.iter().map(|name| name.to_string()).collect() }
+    AgentRequest { id: "t".into(), body: json!({ "model": "claude-opus-5-5", "stream": true }), betas: betas.iter().map(|name| name.to_string()).collect(), provider: None }
   }
 
   #[test]

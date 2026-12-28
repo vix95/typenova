@@ -32,7 +32,7 @@ test("the agent reads, asks, changes a file, runs a command, and the person can 
   const app = await start(claude, { projects: [folder] });
   try {
     await app.click("#sidebarCodeTab");
-    await app.waitFor(`/Dodaj klucz API|Add the API key/.test(document.querySelector('.code-welcome').innerText)`, { what: "the note about the key" });
+    await app.waitFor(`/(Dodaj klucz API Claude|Add the Claude API key)[\\s\\S]*(Inni dostawcy|Other providers)/.test(document.querySelector('.code-welcome').innerText)`, { what: "the note about the key" });
     await giveKey(app);
     await app.click("#sidebarCodeTab");
     await app.waitFor(`document.querySelector('.code-folder small')?.textContent === 'main'`, { what: "the folder with its branch" });
