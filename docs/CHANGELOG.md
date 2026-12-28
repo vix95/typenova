@@ -2,6 +2,19 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.222] - 2026-12-28
+
+### Added
+
+- Code page: a task of the Tasks page is named in a message with `#` or `/task`. The list offers the open tasks that fit the letters written, the most urgent first, and the agent gets the whole task (project, stage, priority, deadline, tags and note) with the message.
+- Code page: the microphone beside the send button dictates the message, on this computer, with the same model as the dictation of the editor. `Ctrl+Alt+M` writes into the message field while the Code page is shown.
+- Code page: what takes up the context is shown in a window (a click on the meter in the head of the session, `/context`, or its menu): the rules of the program, the list of skills, the instructions, the tools, the conversation, the free room and the room kept for summing up, with a button that sums the conversation up now.
+
+### Changed
+
+- Code page: several questions of the agent come one at a time, with "1/3" and Previous and Next. The answers stay when going back, and Enter takes the next question.
+- Code page: a right click on a session in the list opens its menu where the pointer is, the same one as its button.
+
 ## [0.5.221] - 2026-12-28
 
 ### Changed

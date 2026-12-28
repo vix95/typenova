@@ -207,6 +207,32 @@ export const mostUrgent = (data: BoardData, now: number, limit: number): Task[] 
   .sort((a, b) => b.weight - a.weight || a.task.created.localeCompare(b.task.created))
   .slice(0, limit).map(item => item.task);
 
+/** How well an open task fits what was written: its title counts most, then its tags and project, then its note, then the letters of the title in their order. 0 does not fit. */
+function taskScore(data: BoardData, task: Task, query: string): number {
+  const title = task.title.toLowerCase();
+  if (title.startsWith(query)) return 6;
+  if (title.split(/[\s\-_/.,:]+/).some(word => word.startsWith(query))) return 5;
+  if (title.includes(query)) return 4;
+  const board = data.boards.find(item => item.id === task.board)?.name.toLowerCase() ?? "";
+  if (task.tags.some(tag => tag.toLowerCase().includes(query)) || board.includes(query)) return 3;
+  if (task.note.toLowerCase().includes(query)) return 2;
+  let at = 0;
+  for (const letter of query) { at = title.indexOf(letter, at) + 1; if (!at) return 0; }
+  return 1;
+}
+
+/** The open tasks that fit what was written, the best first and among equals the most urgent; with nothing written, the most urgent. */
+export function findTasks(data: BoardData, query: string, now: number, limit: number): Task[] {
+  const wanted = query.trim().toLowerCase();
+  if (!wanted) return mostUrgent(data, now, limit);
+  return data.tasks
+    .filter(task => !task.closed && !task.archived)
+    .map(task => ({ task, score: taskScore(data, task, wanted), weight: urgency(task, now) }))
+    .filter(item => item.score > 0)
+    .sort((a, b) => b.score - a.score || b.weight - a.weight)
+    .slice(0, limit).map(item => item.task);
+}
+
 /** Reads a task written in one line: "P1" sets the priority and "#tag" a tag, the rest is the title. */
 export function readQuickTask(line: string): Partial<TaskFields> & { title: string } {
   const fields: Partial<TaskFields> = {}, tags: string[] = [], title: string[] = [];

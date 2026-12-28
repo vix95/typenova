@@ -48,13 +48,34 @@ export function slashOf(text: string): { name: string; rest: string } | null {
   return match ? { name: match[1], rest: match[2] ?? "" } : null;
 }
 
-/** The word being written at the caret when it is a name to complete: a command at the beginning of the message, a file after `@`. */
-export function nameAt(text: string, caret: number): { kind: "slash" | "file"; from: number; query: string } | null {
+/** The word being written at the caret when it is a name to complete: a command at the beginning of the message, a file after `@`, a task after `#` or after `/task`. */
+export function nameAt(text: string, caret: number): { kind: "slash" | "file" | "task"; from: number; query: string } | null {
   const before = text.slice(0, caret);
+  const command = /^\/task\s+([^\n]*)$/.exec(before);
+  if (command) return { kind: "task", from: 0, query: command[1] };
   const slash = /^\/([\w:.-]*)$/.exec(before);
   if (slash) return { kind: "slash", from: 0, query: slash[1] };
+  const task = /(?:^|\s)#([^\s#[\]]*)$/.exec(before);
+  if (task) return { kind: "task", from: caret - task[1].length - 1, query: task[1] };
   const file = /(?:^|\s)@([^\s@]*)$/.exec(before);
   return file ? { kind: "file", from: caret - file[1].length - 1, query: file[1] } : null;
+}
+
+/** A task named in a message: `#[its title]`. The title has no brackets and no line breaks there. */
+export const taskToken = (title: string): string => title.replace(/[[\]\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+
+/** The titles of the tasks a message names with `#[…]`, once each. */
+export function tasksNamed(text: string): string[] {
+  return [...new Set([...text.matchAll(/(?:^|\s)#\[([^\]\n]+)\]/g)].map(match => taskToken(match[1])))].filter(Boolean);
+}
+
+export interface NamedTask { title: string; note: string; priority: number; due: string | null; tags: readonly string[]; project: string; stage: string }
+
+/** A task from the Tasks page as the model gets it with the message. */
+export function taskBlock(task: NamedTask): string {
+  const value = (text: string): string => text.replace(/"/g, "'");
+  const fields = [`project="${value(task.project)}"`, `stage="${value(task.stage)}"`, `priority="P${task.priority}"`, ...(task.due ? [`due="${task.due}"`] : []), ...(task.tags.length ? [`tags="${value(task.tags.join(", "))}"`] : [])];
+  return `<task ${fields.join(" ")}>\n${task.title}${task.note.trim() ? `\n\n${task.note.trim()}` : ""}\n</task>`;
 }
 
 /** The files a message names with `@`, once each. */
@@ -80,9 +101,9 @@ export function bestFiles(files: readonly string[], query: string, limit = 8): s
   return files.map(path => ({ path, value: score(path, wanted) })).filter(item => item.value > 0).sort((a, b) => b.value - a.value || a.path.localeCompare(b.path)).slice(0, limit).map(item => item.path);
 }
 
-/** A name for a session, from the first thing that was asked. */
+/** A name for a session, from the first thing that was asked. A task named in it is named by its title. */
 export function titleOf(text: string): string {
-  const line = text.replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/\s+/g, " ").trim();
+  const line = text.replace(/```[\s\S]*?(?:```|$)/g, " ").replace(/#\[([^\]\n]+)\]/g, "$1").replace(/\s+/g, " ").trim();
   return line.length <= 60 ? line : `${line.slice(0, 60).replace(/\s+\S*$/, "")}…`;
 }
 

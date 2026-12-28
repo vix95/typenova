@@ -15,7 +15,7 @@ import { defaultTerminalRoot } from "../terminal/terminal-store";
 import { appConfirm } from "../ui/dialogs";
 import { el, iconButton, textButton } from "../ui/element";
 import { ICONS } from "../ui/icons";
-import { menuButton, type MenuItem } from "../ui/menu-button";
+import { menuButton, openMenuAt, type MenuItem } from "../ui/menu-button";
 import { askForName } from "../ui/name-dialog";
 import { showActionToast, showToast } from "../ui/toast";
 import { listFiles, readContext, stopCommand } from "./agent-backend";
@@ -25,6 +25,7 @@ import { isRunning, isWaiting, onSessionWork, setStaying, stayingIn, stopAll, st
 import { createChanges, type ChangesView } from "./changes-view";
 import { createComposer, tokens, type Composer } from "./composer";
 import { listed, titleOf, type Listed } from "./context-model";
+import { openContextView } from "./context-view";
 import { ConversationView } from "./conversation-view";
 import { addCopy, extrasOf, removeCopy } from "./extras";
 import { openExtras } from "./extras-dialog";
@@ -35,6 +36,7 @@ import { branchName } from "./extras-model";
 import { hasAgentKey, installModels, knownModels } from "./models";
 import { createSession, deleteSession, flushSessions, lastChoices, onSessionsChanged, openSession, rememberChoices, renameSession, rulesOf, sessionHeads, sessionsReady, setRules } from "./session-store";
 import { groupHeads, homeOf, type Choices, type Session, type SessionHead } from "./session-model";
+import { taskCommand, taskOffers } from "./task-mention";
 
 const SIDE_KEY = "typenova.agent.side", LAST_KEY = "typenova.agent.last", FILES_FRESH_MS = 20_000;
 const INIT = "Get to know this project: its purpose, its structure, how it is built, run and tested, and the conventions its code follows. Then write what an agent that comes here for the first time has to know into CLAUDE.md in this folder, short and exact: the commands, the structure in a few lines, the rules that cannot be seen from a single file. If there is a CLAUDE.md already, read it and improve it. Leave out what is obvious from the names of the files.";
@@ -164,9 +166,18 @@ let making = false;
 
 async function send(message: Message): Promise<void> {
   if (making) { composer.setText(message.text); return; }
-  const own = /^\/(compact|clear|init)\s*$/.exec(message.text)?.[1];
+  const own = /^\/(compact|clear|init|context)\s*$/.exec(message.text)?.[1];
   if (own === "clear") { beginNew(); return; }
   if (own === "compact") { if (current && !isRunning(current.id)) void compactNow(current); return; }
+  if (own === "context") { showContext(); return; }
+  const task = taskCommand(message.text);
+  if (task === null) {
+    const words = message.text.trim() === "/task", none = !taskOffers("").length;
+    composer.setText(words && !none ? "/task " : message.text, words && !none);
+    showToast(none ? langText("Na stronie Zadania nie ma otwartych zadań.", "There are no open tasks on the Tasks page.") : words ? langText("Wybierz zadanie z listy albo napisz kilka liter jego tytułu.", "Choose a task from the list or write a few letters of its title.") : langText("Nie znaleziono takiego otwartego zadania. Napisz # i wybierz zadanie z listy.", "No open task like that was found. Write # and choose a task from the list."));
+    return;
+  }
+  message = { ...message, text: task };
   if (!hasAgentKey()) { composer.setText(message.text); openAiOptions(); return; }
   if (!current) {
     if (!draft.folder) { composer.setText(message.text); void pickFolder(); return; }
@@ -213,10 +224,13 @@ function sessionRow(item: SessionHead): HTMLElement {
   if (current?.id === item.id) open.setAttribute("aria-current", "true");
   open.dataset.tooltip = `${titleNow(item)}\n${item.folder}`;
   open.addEventListener("click", () => void show(item.id));
-  row.append(open, menuButton(iconButton("more", langText(`Więcej: ${titleNow(item)}`, `More: ${titleNow(item)}`), () => undefined, "icon-button code-session-more"), langText("Polecenia sesji", "Commands of the session"), () => [
+  const more = menuButton(iconButton("more", langText(`Więcej: ${titleNow(item)}`, `More: ${titleNow(item)}`), () => undefined, "icon-button code-session-more"), langText("Polecenia sesji", "Commands of the session"), () => [
     { label: langText("Zmień nazwę…", "Rename…"), run: () => void rename(item) },
     { label: langText("Usuń sesję…", "Delete the session…"), danger: true, run: () => void erase(item) },
-  ]));
+  ]);
+  // A right click on the session opens the same menu as its button.
+  row.addEventListener("contextmenu", event => openMenuAt(more, event));
+  row.append(open, more);
   return row;
 }
 
@@ -242,6 +256,7 @@ function sessionMenu(session: Session): (MenuItem | null)[] {
   return [
     { label: langText("Zmień nazwę…", "Rename…"), run: () => void rename(session) },
     { label: langText("Podsumuj rozmowę i zwolnij miejsce", "Sum the conversation up and make room"), disabled: isRunning(session.id) || !session.messages.length, run: () => void compactNow(session) },
+    { label: langText("Pokaż, co zajmuje kontekst…", "Show what takes up the context…"), run: showContext },
     { label: langText("Nowa sesja w tym folderze", "New session in this folder"), run: () => beginNew(home) },
     { label: langText("Serwery MCP i hooki…", "MCP servers and hooks…"), run: () => void showExtras(home) },
     { label: langText("Pliki agenta…", "Agent files…"), run: () => void showKit(home) },
@@ -273,18 +288,21 @@ function kitButton(folder: string): HTMLButtonElement {
   return button;
 }
 
-function meter(session: Session): HTMLElement {
-  const box = el("span", "code-meter"), bar = el("span", "code-meter-bar"), fill = el("span"), share = Math.min(1, session.context / session.contextSize);
+function drawMeter(session: Session): void {
+  const bar = el("span", "code-meter-bar"), fill = el("span"), share = Math.min(1, session.context / session.contextSize);
   const amount = Math.max(session.cost, .01).toFixed(2), little = session.cost < .01 ? "< " : "", cost = session.cost ? ` · ${little}${langText(`${amount.replace(".", ",")} $`, `$${amount}`)}` : "";
   fill.style.width = `${Math.round(share * 100)}%`;
   bar.append(fill);
-  box.append(bar, el("span", "", `${Math.round(share * 100)}%${cost}`));
-  const label = langText(`Kontekst: ${tokens(session.context)} z ${tokens(session.contextSize)} tokenów. Koszt sesji: około ${session.cost.toFixed(2)} $ (szacunek według cennika).`, `Context: ${tokens(session.context)} of ${tokens(session.contextSize)} tokens. Cost of the session: about $${session.cost.toFixed(2)} (estimated from the price list).`);
-  box.dataset.tooltip = label;
-  box.tabIndex = 0;
-  box.setAttribute("role", "img");
-  box.setAttribute("aria-label", label);
-  return box;
+  meterButton.replaceChildren(bar, el("span", "", `${Math.round(share * 100)}%${cost}`));
+  const label = langText(`Kontekst: ${tokens(session.context)} z ${tokens(session.contextSize)} tokenów. Koszt sesji: około ${session.cost.toFixed(2)} $ (szacunek według cennika). Kliknij, aby zobaczyć, co go zajmuje.`, `Context: ${tokens(session.context)} of ${tokens(session.contextSize)} tokens. Cost of the session: about $${session.cost.toFixed(2)} (estimated from the price list). Click to see what takes it up.`);
+  meterButton.dataset.tooltip = label;
+  meterButton.setAttribute("aria-label", label);
+}
+
+function showContext(): void {
+  const session = current;
+  if (!session) { showToast(langText("Kontekst ma dopiero rozpoczęta sesja.", "Only a session that has begun has a context.")); return; }
+  openContextView(session, { running: () => isRunning(session.id), compact: () => void compactNow(session) });
 }
 
 function toggleSide(): void {
@@ -294,9 +312,11 @@ function toggleSide(): void {
 }
 
 // The head is drawn again with every step of the agent; its buttons stay the same ones, so that no click is lost and an open menu stays open.
-const headNow = el("div", "code-head-now"), sideButton = textButton("code-choice", "", toggleSide), moreButton = iconButton("more", "", () => undefined);
+const headNow = el("div", "code-head-now"), meterButton = el("button", "code-meter"), sideButton = textButton("code-choice", "", toggleSide), moreButton = iconButton("more", "", () => undefined);
 const moreMenu = menuButton(moreButton, "", () => (current ? sessionMenu(current) : []));
-head.append(headNow, sideButton, moreMenu);
+meterButton.type = "button";
+meterButton.addEventListener("click", showContext);
+head.append(headNow, meterButton, sideButton, moreMenu);
 
 function drawHead(): void {
   const session = current;
@@ -306,7 +326,8 @@ function drawHead(): void {
   const names = el("div", "code-names-now"), where = el("small", "", [basename(homeOf(session)), session.origin ? langText(`kopia na gałęzi ${session.origin.branch}`, `copy on the branch ${session.origin.branch}`) : branch].filter(Boolean).join(" · ")), count = changes.count();
   where.dataset.tooltip = session.folder;
   names.append(el("h1", "", titleNow(session)), where);
-  headNow.replaceChildren(names, meter(session));
+  headNow.replaceChildren(names);
+  drawMeter(session);
   sideButton.querySelector("span")!.textContent = `${langText("Zmiany", "Changes")}${count ? ` ${count}` : ""}`;
   sideButton.setAttribute("aria-pressed", String(sideShown()));
   sideButton.dataset.tooltip = langText("Pokaż albo ukryj kroki i zmienione pliki", "Show or hide the steps and the changed files");

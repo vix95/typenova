@@ -100,6 +100,18 @@ Everything runs locally. There's no account, no sync service and no telemetry. T
 
 ![The Code page: the agent read the note and asks before it changes it, showing the difference](docs/screenshots/typenova-code.png)
 
+Name a task of the Tasks page with `#` (or `/task`): the list offers the open tasks that fit what you type, the most urgent first, and the agent gets the whole task with your message. The microphone beside the send button dictates the message on your computer, like the dictation of the editor.
+
+![The Code page: writing # offers the open tasks of the Tasks page over the message field](docs/screenshots/typenova-code-task.png)
+
+When the agent has several questions, they come one at a time, with "1/3", Previous and Next, and your answers stay when you go back. A right click on a session opens its menu.
+
+![The Code page: the second of three questions of the agent, with Previous and Next](docs/screenshots/typenova-code-questions.png)
+
+A click on the meter in the head of a session (or `/context`) shows what takes up the context: the rules, the skills, your instructions, the tools, the conversation, the room left and the room kept for summing up, and sums the conversation up when you ask.
+
+![The window of the context: a bar and a row for each part, with the number of tokens and the share](docs/screenshots/typenova-code-context.png)
+
 **An AI assistant you control.** It's off until you set it up. Pick one provider in the assistant options: Claude, OpenAI, Gemini, a model running in Ollama on your computer, or any service that speaks the OpenAI protocol (LM Studio, OpenRouter, a company gateway). **Check the connection** lists the models the service offers and says plainly what's wrong if it doesn't work. API keys are encrypted on disk (AES-256-GCM, the same way on Windows and Linux), requests are made by the Rust side so the interface never holds a key, and once saved a key is shown only by its last characters.
 
 ![The assistant options: the list of providers, the model and the connection check](docs/screenshots/typenova-ai-options.png)

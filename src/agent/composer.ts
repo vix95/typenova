@@ -1,4 +1,5 @@
 /** The field for a message to the agent, with what it works with under it: the way of working, the model, its effort and the size of the conversation. `/` offers commands and skills, `@` files of the project, and a picture can be pasted. */
+import { addDictationField } from "../dictation/dictation";
 import { langText } from "../i18n/language";
 import { appConfirm } from "../ui/dialogs";
 import { el, iconButton, textButton } from "../ui/element";
@@ -10,6 +11,7 @@ import { bestFiles, nameAt, type Listed } from "./context-model";
 import { knownModels } from "./models";
 import { MODES, type Mode } from "./permission-model";
 import type { Choices } from "./session-model";
+import { taskOffers } from "./task-mention";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024, MAX_IMAGES = 10, MAX_OFFERED = 8;
 
@@ -27,7 +29,7 @@ export interface ComposerHost {
   commands: () => readonly Listed[];
   files: () => Promise<readonly string[]>;
 }
-export interface Composer { element: HTMLElement; focus: () => void; refresh: () => void; setText: (text: string) => void; hasText: () => boolean }
+export interface Composer { element: HTMLElement; focus: () => void; refresh: () => void; /** `offer`: the list of names to complete opens for the text. */ setText: (text: string, offer?: boolean) => void; hasText: () => boolean }
 
 interface Offer { name: string; about: string; insert: string }
 
@@ -110,10 +112,13 @@ const ownCommands = (): Offer[] => [
   { name: "compact", about: langText("Podsumuj rozmowę i zwolnij miejsce", "Sum the conversation up and make room"), insert: "/compact" },
   { name: "clear", about: langText("Zacznij nową sesję w tym folderze", "Begin a new session in this folder"), insert: "/clear" },
   { name: "init", about: langText("Poznaj projekt i zapisz wskazówki w CLAUDE.md", "Get to know the project and write CLAUDE.md"), insert: "/init" },
+  { name: "task", about: langText("Wczytaj zadanie ze strony Zadania (także #)", "Load a task from the Tasks page (also #)"), insert: "/task " },
+  { name: "context", about: langText("Pokaż, co zajmuje kontekst", "Show what takes up the context"), insert: "/context" },
 ];
 
-async function offersFor(host: ComposerHost, kind: "slash" | "file", query: string): Promise<Offer[]> {
+async function offersFor(host: ComposerHost, kind: "slash" | "file" | "task", query: string): Promise<Offer[]> {
   if (kind === "file") return bestFiles(await host.files(), query, MAX_OFFERED).map(path => ({ name: path.split("/").pop() ?? path, about: path, insert: `@${path} ` }));
+  if (kind === "task") return taskOffers(query);
   const wanted = query.toLowerCase(), all = [...ownCommands(), ...host.commands().map(item => ({ name: item.name, about: item.description, insert: `/${item.name} ` }))];
   return [...all.filter(item => item.name.toLowerCase().startsWith(wanted)), ...all.filter(item => !item.name.toLowerCase().startsWith(wanted) && item.name.toLowerCase().includes(wanted))].slice(0, 40);
 }
@@ -147,7 +152,7 @@ function nameList(field: HTMLTextAreaElement, host: ComposerHost): { element: HT
       if (mine !== asked) return;
       if (!found.length) { close(); return; }
       offers = found; at = 0; from = name.from;
-      element.setAttribute("aria-label", name.kind === "file" ? langText("Pliki", "Files") : langText("Polecenia i umiejętności", "Commands and skills"));
+      element.setAttribute("aria-label", { file: langText("Pliki", "Files"), task: langText("Zadania", "Tasks"), slash: langText("Polecenia i umiejętności", "Commands and skills") }[name.kind]);
       element.replaceChildren(...found.map((offer, index) => {
         const row = el("div", "code-name");
         row.id = `codeName-${index}`;
@@ -216,6 +221,9 @@ export function createComposer(host: ComposerHost): Composer {
   picker.hidden = true;
   const names = nameList(field, host), choices = choiceButtons(host), images = pictures(() => refresh());
   const attach = iconButton("plus", "", () => picker.click(), "icon-button code-attach"), send = iconButton("chevronUp", "", () => submit(), "code-send primary"), stop = iconButton("stop", "", () => host.stop(), "code-send primary");
+  // Its words and pressed state come from the dictation, which also opens it.
+  const mic = iconButton("mic", "", () => undefined, "icon-button code-mic");
+  addDictationField(field, mic);
   const grow = (): void => { field.style.height = "auto"; field.style.height = `${Math.min(field.scrollHeight, 260)}px`; };
 
   function submit(): void {
@@ -229,7 +237,7 @@ export function createComposer(host: ComposerHost): Composer {
   }
   function refresh(): void {
     choices.refresh();
-    const running = host.running(), empty = !field.value.trim() && !images.count(), label = langText("Napisz, co zrobić. / to polecenia, @ to pliki", "Say what to do. / for commands, @ for files");
+    const running = host.running(), empty = !field.value.trim() && !images.count(), label = langText("Napisz, co zrobić. / to polecenia, @ to pliki, # to zadania", "Say what to do. / for commands, @ for files, # for tasks");
     field.placeholder = running ? langText("Dopisz coś do trwającej pracy", "Add something to the work in progress") : label;
     field.setAttribute("aria-label", langText("Wiadomość do agenta", "Message to the agent"));
     for (const [button, text] of [[attach, langText("Dodaj obraz (można też wkleić)", "Add a picture (or paste one)")], [send, langText("Wyślij (Enter)", "Send (Enter)")], [stop, langText("Przerwij (Esc)", "Stop (Esc)")]] as const) { button.dataset.tooltip = text; button.setAttribute("aria-label", text); }
@@ -250,7 +258,10 @@ export function createComposer(host: ComposerHost): Composer {
   });
   picker.addEventListener("change", () => { images.add([...picker.files ?? []]); picker.value = ""; field.focus(); });
   element.addEventListener("submit", event => { event.preventDefault(); submit(); });
-  bar.append(attach, ...choices.elements, el("span", "code-bar-gap"), send, stop);
+  const choiceRow = el("div", "code-bar-choices"), endRow = el("div", "code-bar-end");
+  choiceRow.append(attach, ...choices.elements);
+  endRow.append(mic, send, stop);
+  bar.append(choiceRow, endRow);
   element.append(names.element, images.element, field, bar, picker);
-  return { element, refresh, focus: () => field.focus({ preventScroll: true }), setText(text) { field.value = text; grow(); refresh(); }, hasText: () => !!field.value.trim() };
+  return { element, refresh, focus: () => field.focus({ preventScroll: true }), setText(text, offer = false) { field.value = text; grow(); refresh(); if (offer) { field.focus(); void names.update(); } }, hasText: () => !!field.value.trim() };
 }

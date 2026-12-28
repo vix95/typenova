@@ -207,6 +207,50 @@ test("names are completed at the caret and files are ranked by their name", asyn
   assert.deepEqual(c.bestFiles(["src/model/a.ts", "model.ts", "docs/my-model.md", "x.ts"], "model", 3), ["model.ts", "docs/my-model.md", "src/model/a.ts"]);
   assert.deepEqual(c.slashOf("/git:sync main now"), { name: "git:sync", rest: "main now" });
   assert.equal(c.titleOf("Fix   the\nbug ```code```"), "Fix the bug");
+  assert.equal(c.titleOf("#[Log in] do this"), "Log in do this");
+});
+
+test("tasks are named with # or /task, stand as #[title] and go to the model whole", async () => {
+  const c = await load("context-model");
+  assert.deepEqual(c.nameAt("#", 1), { kind: "task", from: 0, query: "" });
+  assert.deepEqual(c.nameAt("do #log", 7), { kind: "task", from: 3, query: "log" });
+  assert.deepEqual(c.nameAt("/task log in", 12), { kind: "task", from: 0, query: "log in" });
+  assert.deepEqual(c.nameAt("/task", 5), { kind: "slash", from: 0, query: "task" });
+  assert.equal(c.nameAt("issue#12", 8), null, "a # inside a word is not a task");
+  assert.equal(c.nameAt("# Title", 7), null, "a heading is not a task");
+  assert.equal(c.nameAt("see #[Log in] ", 14), null, "a task that was chosen is not offered again");
+  assert.equal(c.taskToken(" Fix [the]\nlogin  "), "Fix the login");
+  assert.deepEqual(c.tasksNamed("#[Log in] and #[Pay] then #[Log in] but not a#[x]"), ["Log in", "Pay"]);
+  assert.equal(c.taskBlock({ title: "Log in", note: " Use \"OAuth\" \n", priority: 1, due: "2026-12-30", tags: ["auth", "web"], project: "App \"X\"", stage: "Todo" }),
+    "<task project=\"App 'X'\" stage=\"Todo\" priority=\"P1\" due=\"2026-12-30\" tags=\"auth, web\">\nLog in\n\nUse \"OAuth\"\n</task>");
+  assert.equal(c.taskBlock({ title: "Pay", note: "", priority: 3, due: null, tags: [], project: "P", stage: "S" }), "<task project=\"P\" stage=\"S\" priority=\"P3\">\nPay\n</task>");
+});
+
+test("the context is split into the rules, skills, instructions, tools and the conversation, and adds up to its size", async () => {
+  const c = await load("context-model"), u = await load("context-usage");
+  const around = { folder: "/r", platform: "Windows", shell: "bash", date: "2026-12-14", branch: "main", web: false };
+  const system = c.systemPrompt({ root: "/r", instructions: [{ path: "/r/CLAUDE.md", source: "project", name: "CLAUDE.md", text: "# Rules\n\n# Skills\nnot a heading of the program" }], skills: [{ path: "s", source: "project", name: "go", text: "---\nname: go\ndescription: Goes\n---\n" }], commands: [], folders: [{ path: "/r/app/CLAUDE.md", source: "project", name: "app", text: "" }] }, around);
+  const parts = u.systemParts(system);
+  assert.equal(parts.rules + parts.skills + parts.instructions, system, "nothing is lost or counted twice");
+  assert.match(parts.rules, /^You are a coding agent[\s\S]*# Where you are/);
+  assert.match(parts.skills, /^\n\n# Skills\n[\s\S]*- go: Goes$/);
+  assert.match(parts.instructions, /^\n\n# Instructions of the person[\s\S]*not a heading of the program[\s\S]*app\/: \/r\/app\/CLAUDE.md$/);
+  assert.deepEqual(u.systemParts("only rules"), { rules: "only rules", skills: "", instructions: "" });
+
+  const size = 200_000, at = 170_000, sum = list => list.reduce((all, part) => all + part.tokens, 0), of = (list, name) => list.find(part => part.name === name).tokens;
+  const working = u.contextParts({ system, tools: [{ name: "read_file" }], used: 50_000, size, compactAt: at });
+  assert.deepEqual(working.map(part => part.name), ["rules", "skills", "instructions", "tools", "conversation", "free", "reserve"]);
+  assert.equal(sum(working), size);
+  assert.equal(of(working, "conversation"), 50_000 - sum(working.slice(0, 4)));
+  assert.equal(of(working, "free"), at - 50_000);
+  assert.equal(of(working, "reserve"), size - at);
+  const fresh = u.contextParts({ system, tools: [], used: 0, size, compactAt: at });
+  assert.equal(of(fresh, "conversation"), 0, "before the first answer there is no conversation");
+  assert.equal(of(fresh, "tools"), 0);
+  assert.equal(sum(fresh), size);
+  const over = u.contextParts({ system: "", tools: [], used: 190_000, size, compactAt: at });
+  assert.deepEqual([of(over, "conversation"), of(over, "free"), of(over, "reserve"), sum(over)], [190_000, 0, 10_000, size]);
+  assert.equal(u.estimateTokens("1234567"), 2);
 });
 
 test("the rules hold the instructions, the skills and the place, and nothing of the moment but the day", async () => {

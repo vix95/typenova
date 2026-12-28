@@ -14,6 +14,7 @@ export const ICONS = {
   fitWidth: svg('<path d="M2 8h12M5 5 2 8l3 3M11 5l3 3-3 3"/>'),
   chevronLeft: svg('<path d="m10 3-5 5 5 5"/>'),
   chevronRight: svg('<path d="m6 3 5 5-5 5"/>'),
+  mic: svg('<rect x="6" y="1.8" width="4" height="7.4" rx="2"/><path d="M3.6 7.4a4.4 4.4 0 0 0 8.8 0M8 11.8v2.4"/>'),
   check: svg('<path d="m3 8.5 3.5 3.5L13 4.5"/>'),
   blank: svg(""),
   layers: svg('<path d="M8 2 2 5.5 8 9l6-3.5L8 2zM2 8.5 8 12l6-3.5"/>'),

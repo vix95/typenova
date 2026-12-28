@@ -126,6 +126,61 @@ test("the Code page: the agent asks before it changes a note", { skip, ...TIMEOU
   } finally { await app.stop(); await claude.close(); }
 });
 
+test("the Code page: a task named with #, questions one at a time, and what takes up the context", { skip, ...TIMEOUT }, async () => {
+  const folder = demoVault("shots-code-more");
+  const claude = await startFakeClaude((_body, number) => [
+    { blocks: [text("Before I start on the task, three short questions."), tool("q1", "ask_user", { questions: [
+      { question: "How many epochs without improvement should early stopping wait?", options: ["3 epochs", "5 epochs", "10 epochs"] },
+      { question: "Which metric decides when to stop?", options: ["Validation loss", "Validation accuracy"] },
+      { question: "Where should the example go?", options: ["03-Model-Training.md", "A new note"] },
+    ] })] },
+    { blocks: [text("Thanks. I'll add early stopping with a patience of 5 epochs on the validation loss.")], usage: { input_tokens: 2400, cache_read_input_tokens: 41000, output_tokens: 600 } },
+  ][number - 1] ?? { blocks: [text("Nothing more.")] });
+  const day = days => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10), created = new Date().toISOString();
+  const task = (id, title, priority, due, tags = []) => ({ id, board: "course", stage: "todo", title, note: "", priority, due, tags, created, closed: null, archived: null });
+  const tasks = { version: 1, boards: [{ id: "course", name: "ML course", stages: [{ id: "todo", name: "Todo", closes: false }, { id: "done", name: "Done", closes: true }] }], tasks: [
+    { ...task("t1", "Add early stopping to the training chapter", 1, day(2), ["chapter-3"]), note: "Patience, the metric, and an example." },
+    task("t2", "Review the deployment checklist", 2, day(6), ["chapter-5"]),
+    task("t3", "Explain cross-validation with a figure", 2, null, ["chapter-3"]),
+    task("t4", "Proofread the chapter on data analysis", 3, null),
+  ] };
+  process.env.TYPENOVA_E2E_CLAUDE_URL = claude.url;
+  const app = await startApp({ projects: [folder] });
+  try {
+    await prepare(app);
+    fs.mkdirSync(path.join(appData(), "workspace"), { recursive: true });
+    fs.writeFileSync(path.join(appData(), "workspace", "tasks.json"), JSON.stringify(tasks));
+    await giveKey(app);
+    await prepare(app);
+    await app.click("#sidebarCodeTab");
+    await app.waitFor(`document.querySelector('.code-folder small')?.textContent === 'main'`, { what: "the folder with its branch", timeout: 30000 });
+    await app.evaluate(`document.querySelector('.code-field').focus()`);
+    await app.type("Take up #");
+    await app.waitFor(`!document.querySelector('.code-names').hidden && document.querySelectorAll('.code-names .code-name').length === 4`, { what: "the tasks offered" });
+    // The list belongs to the field: the picture is taken with the field in focus.
+    await app.evaluate(`document.querySelectorAll('.typenova-tooltip.visible, #appToast').forEach(e => e.classList.remove('visible')); true`);
+    await app.sleep(500);
+    await app.screenshot(path.join(OUT, "typenova-code-task.png"));
+    await app.key("Enter", "Enter", 13);
+    await app.type("and keep it short.");
+    await app.key("Enter", "Enter", 13);
+    await app.waitFor(`document.querySelector('.code-ask-count')?.textContent === '1/3'`, { what: "the questions", timeout: 30000 });
+    await app.evaluate(`document.querySelectorAll('.code-question')[0].querySelectorAll('input[type=radio]')[1].click()`);
+    await press(app, "/^(Dalej|Next)$/", ".code-tool.is-waiting");
+    await app.waitFor(`document.querySelector('.code-ask-count')?.textContent === '2/3'`, { what: "the second question" });
+    await shot(app, "code-questions");
+    await app.evaluate(`document.querySelectorAll('.code-question')[1].querySelector('input[type=radio]').click()`);
+    await press(app, "/^(Dalej|Next)$/", ".code-tool.is-waiting");
+    await app.evaluate(`document.querySelectorAll('.code-question')[2].querySelector('input[type=radio]').click()`);
+    await press(app, "/Wyślij odpowiedź|Send the answer/", ".code-tool.is-waiting");
+    await idle(app);
+    await app.click(".code-meter");
+    await app.waitFor(`document.querySelector('dialog.code-context')?.open`, { what: "the window of the context" });
+    await shot(app, "code-context");
+    await app.key("Escape", "Escape", 27);
+  } finally { await app.stop(); await claude.close(); }
+});
+
 test("settings: data and configuration", { skip, ...TIMEOUT }, async () => {
   const app = await startApp({ projects: [demoVault("shots-settings")] });
   try {

@@ -1,7 +1,8 @@
 /** A menu that opens under a button: one at a time, closed by a choice, by Escape or by a press anywhere else, and walked with the arrow keys. */
 const GAP_PX = 6, EDGE_PX = 8;
 
-export interface PopMenu { open: () => void; close: (focusButton?: boolean) => void; isOpen: () => boolean }
+/** `open(at)`: at a point of the window (a right click) instead of under the button. */
+export interface PopMenu { open: (at?: { x: number; y: number }) => void; close: (focusButton?: boolean) => void; isOpen: () => boolean }
 
 const openMenus = new Set<PopMenu>();
 export function closePopMenus(): void { for (const menu of [...openMenus]) menu.close(); }
@@ -19,11 +20,11 @@ export function placeUnder(element: HTMLElement, anchor: DOMRect, gap = GAP_PX):
 export function installPopMenu(button: HTMLElement, menu: HTMLElement, beforeOpen: () => void = () => undefined): PopMenu {
   const api: PopMenu = {
     isOpen: () => !menu.hidden,
-    open() {
+    open(at) {
       closePopMenus();
       beforeOpen();
       menu.hidden = false;
-      placeUnder(menu, button.getBoundingClientRect());
+      placeUnder(menu, at ? new DOMRect(at.x, at.y, 0, 0) : button.getBoundingClientRect(), at ? 2 : GAP_PX);
       button.setAttribute("aria-expanded", "true");
       openMenus.add(api);
       itemsOf(menu)[0]?.focus({ preventScroll: true });

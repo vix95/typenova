@@ -46,6 +46,21 @@ test("the most urgent tasks go by priority, deadline and waiting, and leave out 
   assert.equal(m.mostUrgent(data, NOW, 2).length, 2);
 });
 
+test("tasks are found by their title first, then by tags, project and note, and the most urgent among equals", () => {
+  let data = add(start(), "a", "todo", { title: "Fix the login", priority: 3 });
+  data = add(data, "b", "todo", { title: "Login page look", priority: 1 });
+  data = add(data, "c", "todo", { title: "Pay invoices", tags: ["login"], priority: 1 });
+  data = add(data, "d", "todo", { title: "Write notes", note: "mention the login", priority: 1 });
+  data = add(data, "e", "todo", { title: "Plan the year", priority: 2 });
+  data = add(data, "closed", "done", { title: "Login closed", priority: 1 });
+  assert.deepEqual(ids(m.findTasks(data, "login", NOW, 10)), ["b", "a", "c", "d"]);
+  assert.deepEqual(ids(m.findTasks(data, "LOG", NOW, 2)), ["b", "a"]);
+  assert.deepEqual(ids(m.findTasks(data, "praca", NOW, 10)), ["b", "c", "d", "e", "a"], "by the name of the project");
+  assert.deepEqual(ids(m.findTasks(data, "pty", NOW, 10)), ["e"], "the letters of the title in their order");
+  assert.deepEqual(ids(m.findTasks(data, "zzz", NOW, 10)), []);
+  assert.deepEqual(ids(m.findTasks(data, " ", NOW, 3)), ids(m.mostUrgent(data, NOW, 3)), "with nothing written, the most urgent");
+});
+
 test("days are counted by the calendar, whatever the hour", () => {
   const late = new Date(2026, 4, 20, 23, 50).getTime();
   assert.equal(m.daysToDue({ due: "2026-05-21" }, late), 1);

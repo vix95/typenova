@@ -1,9 +1,11 @@
 /** A button with a menu that is made when it opens, for commands that depend on the moment. */
 import { ICONS } from "./icons";
 import { el } from "./element";
-import { installPopMenu } from "./pop-menu";
+import { installPopMenu, type PopMenu } from "./pop-menu";
 
 export interface MenuItem { label: string; run: () => void; /** For a choice: whether it is the one in use. */ checked?: boolean; danger?: boolean; disabled?: boolean }
+
+const menus = new WeakMap<HTMLElement, PopMenu>();
 
 /** Gives `button` a menu. The menu is put beside the button, so it goes away with it. */
 export function menuButton(button: HTMLButtonElement, name: string, items: () => (MenuItem | null)[]): HTMLElement {
@@ -14,7 +16,7 @@ export function menuButton(button: HTMLButtonElement, name: string, items: () =>
   button.setAttribute("aria-haspopup", "menu");
   button.setAttribute("aria-expanded", "false");
   holder.append(button, menu);
-  installPopMenu(button, menu, () => { const list = items(), marked = list.some(item => item?.checked !== undefined); menu.replaceChildren(...list.map(item => {
+  menus.set(holder, installPopMenu(button, menu, () => { const list = items(), marked = list.some(item => item?.checked !== undefined); menu.replaceChildren(...list.map(item => {
     if (!item) return el("hr");
     const entry = el("button", item.danger ? "danger" : "");
     entry.type = "button";
@@ -26,6 +28,14 @@ export function menuButton(button: HTMLButtonElement, name: string, items: () =>
     entry.append(el("span", "", item.label));
     entry.addEventListener("click", item.run);
     return entry;
-  })); });
+  })); }));
   return holder;
+}
+
+/** Opens the menu of a `menuButton` where the person clicked with the right button; from the keyboard (no point) under its button. */
+export function openMenuAt(holder: HTMLElement, event: MouseEvent): void {
+  const menu = menus.get(holder);
+  if (!menu) return;
+  event.preventDefault();
+  menu.open(event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : undefined);
 }
