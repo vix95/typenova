@@ -310,6 +310,37 @@ test("the Chat page: a conversation with a model, beside the earlier chats", { s
   } finally { await app.stop(); await claude.close(); }
 });
 
+test("the Code page: My team at work, with the flow, a member that asks, and the log", { skip, ...TIMEOUT }, async () => {
+  const folder = demoVault("shots-code-team");
+  const systemOf = body => body.system.map(part => part.text).join("\n");
+  const claude = await startFakeClaude(body => {
+    const system = systemOf(body);
+    if (/You are (Thinker|Pomysłodawca)/.test(system)) return { blocks: [text("**Plan**: a new note `09-Early-Stopping.md` with the rule and a link from *Regularisation* in `03-Model-Training.md`. Check: the links of the notes.")] };
+    if (/You are (Coder|Programista)/.test(system)) return { blocks: [text("I write the note first."), tool("w1", "write_file", { path: "09-Early-Stopping.md", text: "# Early stopping\n\nStop the training when the validation loss has not improved for 5 epochs, and keep the best weights.\n\nSee [[03-Model-Training#Regularisation]].\n" })] };
+    return { blocks: [text("Looks good.\nVERDICT: PASS")] };
+  });
+  process.env.TYPENOVA_E2E_CLAUDE_URL = claude.url;
+  const app = await startApp({ projects: [folder] });
+  const item = words => app.waitFor(`(() => { const b = [...document.querySelectorAll('.pop-menu:not([hidden]) button')].find(b => ${words}.test(b.textContent)); if (!b) return false; b.click(); return true; })()`, { what: String(words) });
+  try {
+    await prepare(app);
+    await giveKey(app);
+    await prepare(app);
+    await app.click("#sidebarCodeTab");
+    await app.waitFor(`document.querySelector('.code-folder small')?.textContent === 'main'`, { what: "the folder with its branch", timeout: 30000 });
+    await press(app, "/^(Mój zespół|My team)$/", ".team-start");
+    await app.click(".team-choose");
+    await item("/(utwórz i ustaw|make and set up)/");
+    await app.click(".team-new");
+    await item("/(Pomysł → Kod → Recenzja|Idea → Code → Review)/");
+    await press(app, "/^(Gotowe|Done)$/", ".team-dialog");
+    await app.waitFor(`/(Po kolei|One after another):/.test(document.querySelector('.team-start')?.textContent ?? '')`, { what: "the team chosen" });
+    await write(app, "Explain early stopping in the notes");
+    await app.waitFor(`!!document.querySelector('.team-board .code-tool.is-waiting')`, { what: "the question of the coder", timeout: 30000 });
+    await shot(app, "code-team");
+  } finally { await app.stop(); await claude.close(); }
+});
+
 test("settings: data and configuration", { skip, ...TIMEOUT }, async () => {
   const app = await startApp({ projects: [demoVault("shots-settings")] });
   try {

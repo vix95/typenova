@@ -2,6 +2,16 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.228] - 2026-12-28
+
+### Added
+
+- Code page: "My team". A new session works as a coder or as one of the person's teams, chosen with "Coder | My team" before it begins, and the model under the message field is then the default model of the members who have none of their own.
+- Code page: the "My team" window (on the Code page, in the menu of a session and in the command palette) makes and edits teams: members with a name, a role, instructions, a model (Claude, another service or a local one, also mixed), effort, context, parameters and permissions (only read, also change files, or everything with commands). Teams are kept on this computer and go with the export of the configuration. Templates: "Idea → Code → Review" and "A lead and three specialists".
+- Code page: two flows. "One after another": each member gets what the ones before wrote, and a checking step may send the work back to an earlier step a set number of times. "A lead": one member hands parts of the work to the others, also to several at once.
+- Code page: every member works as an agent with its own conversation, model, instructions and tools, and asks for permission as the main agent does; its questions are answered on the board of the team.
+- Code page: the board of a team session shows what it does now, the time, the tokens, the cost and the send-backs, the flow with the state of each step, the conversation of any member, and the log of the run, with the activity log one click away.
+
 ## [0.5.227] - 2026-12-28
 
 ### Added

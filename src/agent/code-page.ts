@@ -45,13 +45,19 @@ import { openActivity } from "./activity-view";
 import { createSession, deleteSession, flushSessions, lastChoices, onSessionsChanged, openSession, rememberChoices, renameSession, rulesOf, sessionHeads, sessionsReady, setRules } from "./session-store";
 import { groupHeads, homeOf, type Choices, type Session, type SessionHead } from "./session-model";
 import { taskCommand, taskOffers } from "./task-mention";
+import { createTeamBoard, type TeamBoard } from "./team-board";
+import { openTeams, problemText } from "./team-dialog";
+import { newTeamState, teamProblems } from "./team-model";
+import { installTeams, onTeamWork, runTeam } from "./team-run";
+import { lastTeam, rememberTeam, teamStart } from "./team-start";
+import { teamById } from "./team-store";
 
 const SIDE_KEY = "typenova.agent.side", LAST_KEY = "typenova.agent.last", FILES_FRESH_MS = 20_000;
 const INIT = "Get to know this project: its purpose, its structure, how it is built, run and tested, and the conventions its code follows. Then write what an agent that comes here for the first time has to know into CLAUDE.md in this folder, short and exact: the commands, the structure in a few lines, the rules that cannot be seen from a single file. If there is a CLAUDE.md already, read it and improve it. Leave out what is obvious from the names of the files.";
 
 let current: Session | null = null;
-/** `copy`: the session is to work in a copy of the repository. */
-let draft: { folder: string | null; choices: Choices; copy: boolean } = { folder: null, choices: lastChoices(), copy: false };
+/** `copy`: the session is to work in a copy of the repository. `team`: the team it is to work as ("" while none is chosen), or null for a coder. */
+let draft: { folder: string | null; choices: Choices; copy: boolean; team: string | null } = { folder: null, choices: lastChoices(), copy: false, team: lastTeam() };
 let branch: string | null = null;
 /** The repository the folder is in, and how many of its servers and hooks are on, of how many. */
 let repository: string | null = null;
@@ -69,7 +75,7 @@ let sideOver = false;
 const sideShown = (): boolean => (narrow.matches ? sideOver : sideOpen);
 const unread = new Set<string>();
 
-let conversation: ConversationView, composer: Composer, changes: ChangesView;
+let conversation: ConversationView, composer: Composer, changes: ChangesView, board: TeamBoard;
 const page = el("div", "code-inner"), list = el("nav", "code-sessions"), head = el("header", "code-head"), welcome = el("div", "code-welcome");
 
 const folderNow = (): string | null => current?.folder ?? draft.folder;
@@ -126,7 +132,7 @@ async function show(id: string): Promise<void> {
 }
 
 function beginNew(folder: string | null = folderNow()): void {
-  draft = { folder: folder ?? defaultTerminalRoot(), choices: lastChoices(), copy: false };
+  draft = { folder: folder ?? defaultTerminalRoot(), choices: lastChoices(), copy: false, team: lastTeam() };
   current = null;
   draw();
   void lookAtFolder();
@@ -192,24 +198,37 @@ async function send(message: Message): Promise<void> {
   const loop = parseLoop(message.text), goal = parseGoal(message.text);
   if (loop && loop.kind !== "start") { loopAside(loop.kind, message.text); return; }
   if (goal && goal.kind !== "set") { goalAside(goal.kind); return; }
+  const asTeam = current ? !!current.team : draft.team !== null;
+  if (asTeam && (loop || goal || own)) { composer.setText(message.text); showToast(langText("W sesji zespołu nie ma /loop, /goal, /init ani /compact. Napisz zadanie dla zespołu.", "A session of a team has no /loop, /goal, /init or /compact. Write a task for the team.")); return; }
+  if (current?.team && isRunning(current.id)) { composer.setText(message.text); showToast(langText("Zespół pracuje. Poczekaj, aż skończy, albo go zatrzymaj.", "The team is at work. Wait until it has finished, or stop it.")); return; }
   if (!modelReady(choicesNow().model)) { composer.setText(message.text); if (hasAgentKey()) openModelPicker(choicesNow().model, item => setChoices({ model: item.id })); else openProviders(); return; }
   if (!current) {
     if (!draft.folder) { composer.setText(message.text); void pickFolder(); return; }
+    const team = draft.team === null ? null : teamById(draft.team), problems = team ? teamProblems(team) : [];
+    if (draft.team !== null && (!team || problems.length)) { composer.setText(message.text); showToast(team ? problems.map(problemText).join(" ") : langText("Wybierz zespół albo utwórz go w oknie Mój zespół.", "Choose a team or make one in the My team window.")); showTeams(team?.id ?? null); return; }
     making = true;
     try { current = draft.copy && repository ? await sessionInCopy(draft.folder, repository, message.text) : createSession(draft.folder, startChoices()); } catch (error) {
       composer.setText(message.text);
       showToast(`${langText("Nie udało się utworzyć kopii repozytorium", "The copy of the repository could not be made")}: ${String(error)}`);
       return;
     } finally { making = false; }
+    if (team) current.team = { ...newTeamState(structuredClone(team)), members: {} };
     if (current.origin) branch = current.origin.branch;
     rememberLast(current.id);
     draw();
     void lookAtFolder();
   }
-  if (loop?.kind === "start") startLoop(current, loop.every, loop.prompt);
+  if (current.team) void runTeam(current, message);
+  else if (loop?.kind === "start") startLoop(current, loop.every, loop.prompt);
   else if (goal?.kind === "set") setGoal(current, goal.condition);
   else void say(current, own === "init" ? { ...message, text: INIT } : message, branch);
   conversation.toEnd();
+}
+
+/** A team whose work failed is given its last task again. */
+function againTeam(session: Session): void {
+  const last = [...session.entries].reverse().find(entry => entry.kind === "user");
+  if (last?.kind === "user" && !isRunning(session.id)) void runTeam(session, { text: last.text, images: [] });
 }
 
 /** `/loop` alone, `/loop stop`, or a loop without a prompt: nothing is sent to the agent. */
@@ -293,6 +312,7 @@ function sessionMenu(session: Session): (MenuItem | null)[] {
     { label: langText("Pokaż, co zajmuje kontekst…", "Show what takes up the context…"), run: showContext },
     { label: langText("Dziennik aktywności…", "Activity log…"), run: openActivity },
     { label: langText("Dostawcy modeli…", "Model providers…"), run: openProviders },
+    { label: langText("Mój zespół…", "My team…"), run: () => showTeams(session.team?.team.id ?? null) },
     { label: langText("Nowa sesja w tym folderze", "New session in this folder"), run: () => beginNew(home) },
     { label: langText("Serwery MCP i hooki…", "MCP servers and hooks…"), run: () => void showExtras(home) },
     { label: langText("Pliki agenta…", "Agent files…"), run: () => void showKit(home) },
@@ -313,6 +333,24 @@ export function openClaudeInTerminal(folder: string | null = folderNow(), last =
 
 async function showExtras(folder: string): Promise<void> { await openExtras(folder); void lookAtFolder(); }
 async function showKit(folder: string | null, part: KitPart = "project"): Promise<void> { await openKit(folder, part); void lookAtFolder(); }
+
+/** The window of the teams. A new session in the team mode without a team takes the one that was in view, and shows what became of it. */
+function showTeams(id: string | null): void {
+  openTeams(id, shown => {
+    if (current) return;
+    if (draft.team !== null && !teamById(draft.team) && shown) setTeam(shown); else drawWelcome();
+  });
+}
+
+/** The team a new session is to work as: null for a coder. */
+function setTeam(id: string | null): void {
+  draft.team = id;
+  rememberTeam(id || null);
+  drawWelcome();
+  composer.refresh();
+}
+
+export const openTeamsWindow = (): void => showTeams(current?.team?.team.id ?? draft.team);
 
 /** The window of the agent files, for the folder of the session that is open or being begun. */
 export const openAgentFiles = (part: KitPart = "project"): Promise<void> => showKit(current ? homeOf(current) : folderNow(), part);
@@ -366,9 +404,11 @@ function drawHead(): void {
   names.append(el("h1", "", titleNow(session)), where);
   headNow.replaceChildren(names);
   drawMeter(session);
-  sideButton.querySelector("span")!.textContent = `${langText("Zmiany", "Changes")}${count ? ` ${count}` : ""}`;
+  // A session of a team has no conversation with a model of its own: its tokens and cost are on the board.
+  meterButton.hidden = !!session.team;
+  sideButton.querySelector("span")!.textContent = session.team ? langText("Zespół", "Team") : `${langText("Zmiany", "Changes")}${count ? ` ${count}` : ""}`;
   sideButton.setAttribute("aria-pressed", String(sideShown()));
-  sideButton.dataset.tooltip = langText("Pokaż albo ukryj kroki i zmienione pliki", "Show or hide the steps and the changed files");
+  sideButton.dataset.tooltip = session.team ? langText("Pokaż albo ukryj tablicę zespołu: podsumowanie, przepływ, rozmowy członków i dziennik", "Show or hide the board of the team: the summary, the flow, the conversations of the members and the log") : langText("Pokaż albo ukryj kroki i zmienione pliki", "Show or hide the steps and the changed files");
   moreButton.dataset.tooltip = langText("Więcej poleceń sesji", "More commands of the session");
   moreButton.setAttribute("aria-label", moreButton.dataset.tooltip);
   moreMenu.querySelector(".pop-menu")!.setAttribute("aria-label", langText("Polecenia sesji", "Commands of the session"));
@@ -397,6 +437,7 @@ function drawWelcome(): void {
     el("h1", "", langText("Co robimy?", "What shall we do?")),
     el("p", "", langText("Agent czyta projekt, zmienia pliki i uruchamia polecenia w wybranym folderze. Korzysta z Twoich instrukcji (CLAUDE.md), umiejętności i poleceń.", "The agent reads the project, changes files and runs commands in the folder you choose. It uses your instructions (CLAUDE.md), skills and commands.")),
     menuButton(choose, langText("Folder sesji", "Folder of the session"), folderItems),
+    teamStart({ team: () => draft.team, setTeam, openTeams: showTeams }),
     ...(folder ? [textButton("quiet-button", extras.all ? langText(`Serwery MCP i hooki: włączone ${extras.on} z ${extras.all}`, `MCP servers and hooks: ${extras.on} of ${extras.all} on`) : langText("Dodaj serwer MCP", "Add an MCP server"), () => void showExtras(folder), "settings"), kitButton(folder), claudeButtons(folder)] : []),
   );
   if (hasAgentKey()) return;
@@ -415,6 +456,8 @@ function draw(): void {
   conversation.element.hidden = !current;
   conversation.show(current);
   changes.show(current);
+  changes.element.hidden = !!current?.team;
+  board.show(current);
   drawHead();
   drawWelcome();
   drawList();
@@ -449,24 +492,29 @@ function filesChanged(): void {
 }
 
 function onWork(session: Session, entry: Parameters<Parameters<typeof onSessionWork>[0]>[1]): void {
+  // A member of a team is told of through its team (`onTeamWork`).
+  if (session.parent) return;
   tell(session);
   if (current?.id !== session.id) return;
   conversation.changed(entry);
+  if (session.team) board.changed(null);
   if (entry?.kind === "tool" && (entry.name === "edit_file" || entry.name === "write_file" || entry.name === "update_todos") && entry.state === "done") changes.show(session);
   if (entry?.kind === "tool" && (entry.name === "write_file" || entry.name === "run_command") && entry.state === "done") filesChanged();
   headFrame ||= requestAnimationFrame(() => { headFrame = 0; drawHead(); composer.refresh(); });
 }
 
 function build(): void {
-  conversation = new ConversationView(session => void tryAgain(session));
+  conversation = new ConversationView(session => void (session.team ? againTeam(session) : tryAgain(session)));
   changes = createChanges(() => drawHead());
+  board = createTeamBoard();
   composer = createComposer({
     choices: choicesNow, setChoices, isNew: () => !current, copy: () => (repository && branch ? draft.copy : null), setCopy: on => { draft.copy = on; composer.refresh(); }, running: () => !!current && isRunning(current.id), send: message => void send(message), stop: () => { if (current) stopRun(current.id); }, commands: () => commands, files: filesNow,
+    team: () => (current ? !!current.team : draft.team !== null),
   });
   const main = el("div", "code-main"), foot = el("div", "code-foot");
   foot.append(composer.element);
   main.append(head, welcome, conversation.element, foot);
-  page.append(list, main, changes.element);
+  page.append(list, main, changes.element, board.element);
   $("codePage").append(page);
   page.addEventListener("keydown", event => { if (event.key === "Escape" && current && isRunning(current.id) && !event.defaultPrevented) { event.preventDefault(); stopRun(current.id); } });
 }
@@ -495,6 +543,8 @@ export function initCodePage(): void {
   build();
   registerPage("code", { element: "codePage", button: "sidebarCodeTab", shown: () => void opened() });
   onSessionWork(onWork);
+  installTeams();
+  onTeamWork((team, member) => { tell(team); if (current?.id === team.id) { board.changed(member); conversation.changed(null); headFrame ||= requestAnimationFrame(() => { headFrame = 0; drawHead(); composer.refresh(); }); } });
   onSessionsChanged(drawList);
   installSessionLoops();
   onLoopsChanged(id => { if (current?.id === id) drawHead(); });

@@ -5,6 +5,7 @@ import { MODES, type Mode } from "./permission-model.js";
 import type { ApiMessage } from "./stream-model.js";
 import type { ExtraTool } from "./extras-model.js";
 import type { Todo } from "./tool-specs.js";
+import { ACCESSES, parseTeamState, type Access, type TeamState } from "./team-model.js";
 
 export interface DiffSummary { added: number; removed: number }
 
@@ -52,7 +53,16 @@ export interface Session {
   extras: ExtraTool[];
   /** Of a session that works in a copy of the repository: where the copy was made from. */
   origin: { repo: string; copy: string; folder: string; branch: string } | null;
+  /** Of a session of "My team": the team, its run, and the conversation of each member by its id. Null: the session is a coder. */
+  team: SessionTeam | null;
+  /** Of the conversation of a member inside a session of a team: who it is and what it is told. */
+  member: MemberPart | null;
+  /** Of the conversation of a member: the id of the session of its team. */
+  parent: string | null;
 }
+
+export interface SessionTeam extends TeamState { members: Record<string, Session> }
+export interface MemberPart { id: string; name: string; access: Access; /** Its part in the team, put after the rules of the agent. */ rules: string; lead: boolean }
 
 /** The folder the person chose, also when the work goes on in a copy of it. */
 export const homeOf = (session: Session): string => session.origin?.folder ?? session.folder;
@@ -64,7 +74,7 @@ export interface Choices { model: string; effort: Effort; contextSize: number; m
 export const defaultChoices = (): Choices => ({ model: AGENT_MODELS[0].id, effort: AGENT_MODELS[0].effort, contextSize: DEFAULT_CONTEXT, mode: "ask", web: true, sampling: {} });
 
 export const newSession = (id: string, folder: string, choices: Choices, now: number): Session => ({
-  id, title: "", named: false, folder, created: now, updated: now, ...choices, system: "", messages: [], entries: [], todos: [], context: 0, cost: 0, changes: {}, seen: {}, toldMode: null, extras: [], origin: null,
+  id, title: "", named: false, folder, created: now, updated: now, ...choices, system: "", messages: [], entries: [], todos: [], context: 0, cost: 0, changes: {}, seen: {}, toldMode: null, extras: [], origin: null, team: null, member: null, parent: null,
 });
 
 export const headOf = (session: Session): SessionHead => ({ id: session.id, title: session.title, folder: homeOf(session), created: session.created, updated: session.updated, cost: session.cost });
@@ -89,6 +99,23 @@ export function parseChoices(value: unknown): Choices {
 export function parseSession(raw: string): Session | null {
   let value: unknown;
   try { value = JSON.parse(raw); } catch { return null; }
+  return sessionOf(value);
+}
+
+function memberOf(value: unknown): MemberPart | null {
+  if (!isRecord(value) || !text(value.id)) return null;
+  return { id: text(value.id), name: text(value.name), access: ACCESSES.includes(value.access as Access) ? value.access as Access : "read", rules: text(value.rules), lead: value.lead === true };
+}
+
+function teamOf(value: unknown): SessionTeam | null {
+  const state = parseTeamState(value);
+  if (!state || !isRecord(value)) return null;
+  const members: Record<string, Session> = {};
+  for (const [id, member] of Object.entries(isRecord(value.members) ? value.members : {})) { const session = sessionOf(member); if (session?.member) members[id] = session; }
+  return { ...state, members };
+}
+
+function sessionOf(value: unknown): Session | null {
   if (!isRecord(value) || !validId(text(value.id)) || !text(value.folder) || !Array.isArray(value.messages) || !Array.isArray(value.entries)) return null;
   const entries = (value.entries as Entry[]).filter(entry => isRecord(entry) && typeof entry.id === "string").map(entry => (entry.kind === "tool" && (entry.state === "running" || entry.state === "waiting") ? { ...entry, state: "failed" as const } : entry));
   return {
@@ -96,6 +123,7 @@ export function parseSession(raw: string): Session | null {
     system: text(value.system), messages: value.messages as ApiMessage[], entries, todos: Array.isArray(value.todos) ? value.todos as Todo[] : [], context: amount(value.context), cost: amount(value.cost),
     changes: isRecord(value.changes) ? value.changes as Record<string, ChangedFile> : {}, seen: isRecord(value.seen) ? value.seen as Record<string, string> : {}, toldMode: MODES.includes(value.toldMode as Mode) ? value.toldMode as Mode : null,
     extras: Array.isArray(value.extras) ? value.extras as ExtraTool[] : [], origin: isRecord(value.origin) ? value.origin as Session["origin"] : null,
+    team: teamOf(value.team), member: memberOf(value.member), parent: text(value.parent) || null,
   };
 }
 

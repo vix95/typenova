@@ -36,7 +36,8 @@ export interface Run {
 const runs = new Map<string, Run>();
 export const runOf = (id: string): Run | undefined => runs.get(id);
 export const isRunning = (id: string): boolean => runs.has(id);
-export const isWaiting = (id: string): boolean => !!runs.get(id)?.asks.size;
+/** A session waits for the person when it asks something, or when a member of its team does. */
+export const isWaiting = (id: string): boolean => !!runs.get(id)?.asks.size || [...runs.values()].some(run => run.session.parent === id && run.asks.size > 0);
 
 /** `entry` is the one that changed; null when anything may have. */
 type Listener = (session: Session, entry: Entry | null) => void;

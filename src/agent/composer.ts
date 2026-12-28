@@ -33,6 +33,8 @@ export interface ComposerHost {
   stop: () => void;
   commands: () => readonly Listed[];
   files: () => Promise<readonly string[]>;
+  /** The session works as a team: the model chosen here is the default of its members. */
+  team?: () => boolean;
 }
 export interface Composer { element: HTMLElement; focus: () => void; refresh: () => void; /** `offer`: the list of names to complete opens for the text. */ setText: (text: string, offer?: boolean) => void; hasText: () => boolean }
 
@@ -107,7 +109,7 @@ function choiceButtons(host: ComposerHost): { elements: HTMLElement[]; refresh: 
   const of = () => agentModel(host.choices().model, knownModels());
   const all = [
     choiceButton(() => langText("Sposób pracy", "Way of working"), () => modeName(host.choices().mode), () => MODES.map(mode => ({ label: modeAbout(mode), checked: host.choices().mode === mode, run: () => void chooseMode(host, mode) }))),
-    choiceButton(() => langText("Model", "Model"), () => of().label.replace(/^Claude /, ""), () => modelItems(host.choices().model, item => chooseModel(host, item))),
+    choiceButton(() => (host.team?.() ? langText("Domyślny model członków zespołu, którzy nie mają własnego", "The default model of the members of the team who have none of their own") : langText("Model", "Model")), () => of().label.replace(/^Claude /, ""), () => modelItems(host.choices().model, item => chooseModel(host, item))),
     choiceButton(() => langText("Wysiłek modelu", "Effort of the model"), () => effortName(host.choices().effort), () => of().efforts.map(effort => ({ label: effortName(effort), checked: host.choices().effort === effort, run: () => host.setChoices({ effort }) }))),
     choiceButton(() => langText("Rozmiar kontekstu: ile rozmowy model pamięta, zanim ją podsumuje", "Size of the context: how much of the conversation the model keeps before it sums it up"), () => langText(`Kontekst ${tokens(host.choices().contextSize)}`, `Context ${tokens(host.choices().contextSize)}`), () => contextSizes(of()).map(size => ({
       label: `${tokens(size)} ${langText("tokenów", "tokens")}`, checked: host.choices().contextSize === size, run: () => host.setChoices({ contextSize: size }),
