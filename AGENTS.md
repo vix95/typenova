@@ -16,6 +16,7 @@
 ## Version control
 
 - The repository uses Git and is hosted on GitHub. Work happens on feature branches that are merged through pull requests.
+- **Delete the branch of a pull request as soon as it is merged** (the user's standing instruction): the remote branch and the local one. Only `main` stays.
 - **Never commit, stage, branch, tag, push or open a pull request unless the user asks.** Do not create automatic-commit scripts or hooks. When a commit is wanted, propose a message (imperative subject, short body) and let the user commit.
 - Do not rewrite shared history (force-push, rebase of published branches) and do not bypass hooks.
 

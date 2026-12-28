@@ -15,7 +15,7 @@ The only accent is the colour chosen in the settings (the marker, as `--accent`/
 
 Apply particular care to the preview worker's message/revision protocol, Markdown preview virtualization, theme-aware CSS tokens, keyboard-accessible menus, and Tauri filesystem scope. Do not make broad rewrites or introduce new dependencies as incidental cleanup. Ask the user if a material product requirement remains ambiguous after source/documentation inspection.
 
-Git is the version control of this repository. Create commits, branches, tags, pushes or pull requests only when the user asks for them, and never commit automatically; when a commit is wanted, propose its message.
+Git is the version control of this repository. Create commits, branches, tags, pushes or pull requests only when the user asks for them, and never commit automatically; when a commit is wanted, propose its message. Delete the branch of a pull request as soon as it is merged, the remote and the local one.
 
 Bump the application version when handing work back (see `AGENTS.md`). Build a ZIP or installers only when asked, and verify them before linking. Report only tests/builds that actually ran; disclose blocked checks.
 
