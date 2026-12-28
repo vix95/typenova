@@ -7,27 +7,34 @@ import { langText } from "../i18n/language";
 import { el, iconButton, textButton } from "../ui/element";
 import { askForName } from "../ui/name-dialog";
 import { showActionToast, showToast } from "../ui/toast";
-import { addToKit, editKitFile, exportKit, importKit, kitState, newInKit, removeFromKit, setKitDefaults } from "./kit";
+import { addToKit, exportKit, importKit, kitState, newInKit, removeFromKit, setKitDefaults } from "./kit";
+import { editKitText } from "./kit-editor";
 import { changeWay, projectFilesPart } from "./kit-move-dialog";
 import { aboutItem, extraOf, KIT_KINDS, type KitItem, type KitKind, type KitMode, type KitReport, type KitState } from "./kit-model";
 
-const KIND_TEXT: Record<KitKind, { title: () => string; note: () => string; add: () => string; fresh: () => string; ask: () => string }> = {
+const KIND_TEXT: Record<KitKind, { title: () => string; one: () => string; note: () => string; add: () => string; fresh: () => string; ask: () => string }> = {
   rules: {
-    title: () => langText("Instrukcje i reguły", "Instructions and rules"),
+    title: () => langText("Instrukcje i reguły", "Instructions and rules"), one: () => langText("Instrukcja", "Instruction"),
     note: () => langText("Agent czyta je zawsze, jak CLAUDE.md.", "The agent always reads them, like CLAUDE.md."),
     add: () => langText("Dodaj z pliku…", "Add from a file…"), fresh: () => langText("Nowa…", "New…"), ask: () => langText("Nazwa instrukcji", "Name of the instruction"),
   },
   skills: {
-    title: () => langText("Umiejętności", "Skills"),
+    title: () => langText("Umiejętności", "Skills"), one: () => langText("Umiejętność", "Skill"),
     note: () => langText("Agent sięga po nie, gdy pasują do zadania. Umiejętność to folder z plikiem SKILL.md.", "The agent uses them when they fit the task. A skill is a folder with a SKILL.md file."),
     add: () => langText("Dodaj folder…", "Add a folder…"), fresh: () => langText("Nowa…", "New…"), ask: () => langText("Nazwa umiejętności", "Name of the skill"),
   },
   commands: {
-    title: () => langText("Polecenia", "Commands"),
+    title: () => langText("Polecenia", "Commands"), one: () => langText("Polecenie", "Command"),
     note: () => langText("Wywołujesz je w wiadomości: /nazwa.", "You call them in a message: /name."),
     add: () => langText("Dodaj z pliku…", "Add from a file…"), fresh: () => langText("Nowe…", "New…"), ask: () => langText("Nazwa polecenia", "Name of the command"),
   },
 };
+
+/** The name of one of the person's files from its path: the folder of a skill, the file of an instruction or a command without `.md`. */
+function nameOf(kind: KitKind, path: string): string {
+  const parts = path.replace(/\\/g, "/").split("/");
+  return kind === "skills" ? parts[parts.length - 2] ?? "" : (parts[parts.length - 1] ?? "").replace(/\.md$/i, "");
+}
 
 const list = (names: readonly string[]): string => (names.length > 6 ? `${names.slice(0, 6).join(", ")}… (+${names.length - 6})` : names.join(", "));
 
@@ -43,6 +50,14 @@ export function reportText(report: KitReport): string {
 const failed = (error: unknown): void => showToast(String(error));
 
 interface Window { folder: string | null; dialog: HTMLDialogElement; body: HTMLElement; status: HTMLElement; draw: () => Promise<void> }
+
+/** Edits a file in its window; when it was saved the list is drawn again and the focus goes back to the button with that name. */
+function editIn(view: Window, title: string, path: string, button: string): void {
+  void editKitText({ title, path }).then(async saved => {
+    if (saved) await view.draw();
+    [...view.body.querySelectorAll<HTMLElement>("button[aria-label]")].find(found => found.getAttribute("aria-label") === button)?.focus();
+  }, failed);
+}
 
 function modeChoice(view: Window, value: KitMode, mode: KitMode, title: string, about: string): HTMLElement {
   const box = el("label", "code-kit-choice"), input = el("input"), words = el("span", "code-extra-words");
@@ -100,7 +115,7 @@ function projectPart(view: Window, state: KitState): HTMLElement[] {
       parts.push(row);
     }
   }
-  parts.push(projectFilesPart(project, file => { view.dialog.close(); void editKitFile(file.full).catch(failed); }, () => void view.draw().then(() => view.body.querySelector<HTMLElement>(".code-kit-more input")?.focus())));
+  parts.push(projectFilesPart(project, (file, label) => editIn(view, file.path, file.full, label), () => void view.draw().then(() => view.body.querySelector<HTMLElement>(".code-kit-more input")?.focus())));
   return parts;
 }
 
@@ -115,7 +130,8 @@ async function addFrom(kind: KitKind): Promise<string[]> {
 function itemRow(view: Window, item: KitItem): HTMLElement {
   const row = el("li", "code-kit-item"), words = el("span", "code-kit-words"), about = aboutItem(item);
   words.append(el("b", "", item.name), ...(about ? [el("small", "", about)] : []));
-  const edit = iconButton("edit", langText(`Edytuj: ${item.name}`, `Edit: ${item.name}`), () => { view.dialog.close(); void editKitFile(item.path).catch(failed); });
+  const label = langText(`Edytuj: ${item.name}`, `Edit: ${item.name}`);
+  const edit = iconButton("edit", label, () => editIn(view, `${KIND_TEXT[item.kind].one()}: ${item.name}`, item.path, label));
   const remove = iconButton("trash", langText(`Usuń: ${item.name}`, `Remove: ${item.name}`), () => {
     void removeFromKit(item.kind, item.name).then(kept => {
       void view.draw();
@@ -133,7 +149,16 @@ function kindPart(view: Window, kind: KitKind, items: readonly KitItem[]): HTMLE
   const add = textButton("quiet-button", text.add(), () => void addFrom(kind).then(added => { if (added.length) void view.draw(); }), "plus");
   const fresh = textButton("quiet-button", text.fresh(), () => void askForName({ title: text.ask(), label: text.ask(), validate: name => (name.trim() ? null : langText("Wpisz nazwę.", "Write a name.")), confirmLabel: langText("Utwórz", "Create") }).then(async name => {
     if (!name) return;
-    try { const path = await newInKit(kind, name); view.dialog.close(); await editKitFile(path); } catch (error) { failed(error); }
+    try {
+      const path = await newInKit(kind, name), shown = nameOf(kind, path);
+      await view.draw();
+      // A new file that was never saved is not kept: it goes to the bin of the data like a removed one.
+      const saved = await editKitText({ title: `${text.one()}: ${shown}`, path });
+      if (!saved) await removeFromKit(kind, shown);
+      await view.draw();
+      const label = langText(`Edytuj: ${shown}`, `Edit: ${shown}`), head = view.body.querySelector(`#codeKit-${kind}`)?.parentElement;
+      (saved ? [...view.body.querySelectorAll<HTMLElement>("button[aria-label]")].find(found => found.getAttribute("aria-label") === label) : head?.querySelector<HTMLElement>("button:last-of-type"))?.focus();
+    } catch (error) { failed(error); }
   }), "edit");
   head.append(title, add, fresh);
   const rows = el("ul", "code-kit-list");

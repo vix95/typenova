@@ -102,8 +102,8 @@ function moreSwitch(project: KitProject, groups: ReturnType<typeof groupProjectF
   return row;
 }
 
-/** The agent files the project has now, by what they are for, each one opened with a click. Only files an agent follows or uses: not the rest of .claude. */
-export function projectFilesPart(project: KitProject, open: (file: KitFile) => void, changed: () => void = () => undefined): HTMLElement {
+/** The agent files the project has now, by what they are for, each one edited with a click. Only files an agent follows or uses: not the rest of .claude. */
+export function projectFilesPart(project: KitProject, open: (file: KitFile, label: string) => void, changed: () => void = () => undefined): HTMLElement {
   const box = el("section", "code-kit-project-files");
   const groups = groupProjectFiles(project.files);
   const count = KIT_FILE_GROUPS.reduce((sum, key) => sum + groups[key].length, 0);
@@ -123,7 +123,8 @@ export function projectFilesPart(project: KitProject, open: (file: KitFile) => v
         entry.files.length > 1 ? langText(`${entry.files.length} plików`, `${entry.files.length} files`) : "",
       ].filter(Boolean).join(" · ");
       words.append(el("b", "", entry.name), el("small", "", where));
-      row.append(words, iconButton("edit", langText(`Otwórz: ${entry.name}`, `Open: ${entry.name}`), () => open(file)));
+      const label = langText(`Edytuj: ${entry.name}`, `Edit: ${entry.name}`);
+      row.append(words, iconButton("edit", label, () => open(file, label)));
       list.append(row);
     }
     box.append(el("h4", "", `${GROUP_TEXT[key].title()} (${groups[key].length})`), el("p", "muted code-kit-group-about", GROUP_TEXT[key].about()), list);

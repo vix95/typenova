@@ -56,6 +56,8 @@ export function initGlobalBindings(): void {
     if (mod && event.shiftKey && key === "p") { event.preventDefault(); event.stopPropagation(); openCommandPalette(); return; }
     if (event.shiftKey && !event.altKey && key === "b") { event.preventDefault(); event.stopPropagation(); toggleSidebar(); return; }
     if (event.key === ",") { event.preventDefault(); event.stopPropagation(); openSettings(); return; }
+    // A window that saves its own text (data-own-save) gets Ctrl+S itself, instead of the document behind it.
+    if (mod && key === "s" && projectTarget?.closest("[data-own-save]")) return;
     if (mod && key === "s") { event.preventDefault(); event.stopPropagation(); if (event.shiftKey) void saveDocumentAs(); else void saveDocument(); return; }
     if (mod && key === "o") { event.preventDefault(); event.stopPropagation(); void openDocument(); return; }
     if (mod && key === "n") { event.preventDefault(); event.stopPropagation(); ($("menuNew") as HTMLButtonElement).click(); return; }

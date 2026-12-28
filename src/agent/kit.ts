@@ -1,7 +1,5 @@
 /** The contact with the person's own files for agents and with the way a project keeps its agent files (`src-tauri/src/agent/kit*.rs`). */
 import { Channel, invoke } from "@tauri-apps/api/core";
-import { openTextInTab } from "../documents/file-actions";
-import { loadTextFile } from "../filesystem/text-io";
 import type { KitKind, KitMode, KitPlan, KitReport, KitState } from "./kit-model";
 
 export const kitState = (folder: string | null): Promise<KitState> => invoke("agent_kit_state", { root: folder });
@@ -24,9 +22,3 @@ export const newInKit = (kind: KitKind, name: string): Promise<string> => invoke
 export const removeFromKit = (kind: KitKind, name: string): Promise<string> => invoke("agent_kit_remove", { kind, name });
 export const exportKit = (target: string): Promise<string> => invoke("agent_kit_export", { target });
 export const importKit = (from: string): Promise<KitReport> => invoke("agent_kit_import", { from });
-
-/** Opens one of the person's files in the editor. */
-export async function editKitFile(path: string): Promise<void> {
-  const loaded = await loadTextFile(path);
-  openTextInTab(path, loaded.text, loaded);
-}
