@@ -114,6 +114,8 @@ const ownCommands = (): Offer[] => [
   { name: "init", about: langText("Poznaj projekt i zapisz wskazówki w CLAUDE.md", "Get to know the project and write CLAUDE.md"), insert: "/init" },
   { name: "task", about: langText("Wczytaj zadanie ze strony Zadania (także #)", "Load a task from the Tasks page (also #)"), insert: "/task " },
   { name: "context", about: langText("Pokaż, co zajmuje kontekst", "Show what takes up the context"), insert: "/context" },
+  { name: "loop", about: langText("Powtarzaj polecenie, np. /loop 10m sprawdź testy", "Repeat a prompt, e.g. /loop 10m check the tests"), insert: "/loop " },
+  { name: "goal", about: langText("Pracuj, aż warunek będzie spełniony", "Work until a condition holds"), insert: "/goal " },
 ];
 
 async function offersFor(host: ComposerHost, kind: "slash" | "file" | "task", query: string): Promise<Offer[]> {

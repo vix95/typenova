@@ -112,6 +112,10 @@ A click on the meter in the head of a session (or `/context`) shows what takes u
 
 ![The window of the context: a bar and a row for each part, with the number of tokens and the share](docs/screenshots/typenova-code-context.png)
 
+`/goal` and a condition set a goal: the agent works toward it, and after every turn a separate, cheaper check reads the transcript and says whether it holds. Until it does, the agent is told what is missing and goes on; it stops when the goal is reached, when it cannot be reached without you, or when you stop it. `/loop` repeats a prompt: at a fixed interval (`/loop 10m check the tests`, or `... every 2 hours`), or, without one, at times the agent chooses after each round. A chip in the head of the session shows the goal and the loop, with a menu to see how they go or to end them (also `/goal clear` and `/loop stop`). Both belong to the session and end with the program, so nothing is sent by itself after a restart.
+
+![The Code page: a goal reached after a second turn, and a loop with the time of its next round in the head of the session](docs/screenshots/typenova-code-goal.png)
+
 **An AI assistant you control.** It's off until you set it up. Pick one provider in the assistant options: Claude, OpenAI, Gemini, a model running in Ollama on your computer, or any service that speaks the OpenAI protocol (LM Studio, OpenRouter, a company gateway). **Check the connection** lists the models the service offers and says plainly what's wrong if it doesn't work. API keys are encrypted on disk (AES-256-GCM, the same way on Windows and Linux), requests are made by the Rust side so the interface never holds a key, and once saved a key is shown only by its last characters.
 
 ![The assistant options: the list of providers, the model and the connection check](docs/screenshots/typenova-ai-options.png)

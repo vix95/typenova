@@ -129,7 +129,7 @@ export function requestBody(parts: RequestParts): { body: Record<string, unknown
     stream: true,
     cache_control: { type: "ephemeral" },
     system: [{ type: "text", text: parts.system, cache_control: { type: "ephemeral" } }],
-    tools: parts.tools,
+    ...(parts.tools.length ? { tools: parts.tools } : {}),
     messages: parts.messages,
     // A thought that does not fit the conversation any more (a newer version of the program has other tools) is left out instead of failing the request.
     thinking: { type: "adaptive", display: of.tellsProgress ? "updates" : "summarized", block_binding: { prefix_mismatch_behavior: "drop_block" } },

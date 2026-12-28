@@ -26,8 +26,13 @@ const MAX_PAUSES = 10, MAX_CUT = 2, MAX_HELD = 5, HELPER_ROUNDS = 40;
 const modelOf = (session: Session): AgentModel => agentModel(session.model, knownModels());
 const textBlock = (text: string): Block => ({ type: "text", text });
 
+/** Who wants to know what every answer of a session has used (the tokens of a goal). */
+const usageListeners = new Set<(session: Session, usage: Answer["usage"]) => void>();
+export const onUsage = (listener: (session: Session, usage: Answer["usage"]) => void): void => { usageListeners.add(listener); };
+
 function count(session: Session, of: AgentModel, answer: Answer): void {
   session.cost += costOf(answer.model && answer.model !== of.id ? agentModel(answer.model, [...knownModels(), of]) : of, answer.usage);
+  for (const listener of usageListeners) listener(session, answer.usage);
 }
 
 const pause = (ms: number, signal: AbortSignal): Promise<void> => new Promise((resolve, reject) => {
@@ -122,13 +127,14 @@ async function userBlocks(session: Session, context: ProjectContext, message: Me
   }
   for (const task of taskBlocks(message.text)) blocks.push(textBlock(task));
   if (session.toldMode !== session.mode) { blocks.push(textBlock(modeNote(session.mode))); session.toldMode = session.mode; }
+  if (message.reminder) blocks.push(textBlock(message.reminder));
   blocks.push(textBlock(text.trim() || "(see above)"));
   return blocks;
 }
 
 function showMessage(session: Session, message: Message): void {
   if (!session.title && !session.named) session.title = titleOf(message.text) || langText("Obraz", "Picture");
-  addEntry<Entry>(session, { kind: "user", text: message.text, files: filesNamed(message.text), images: message.images.length } as Entry);
+  addEntry<Entry>(session, { kind: "user", text: message.text, files: filesNamed(message.text), images: message.images.length, ...(message.via ? { via: message.via } : {}) } as Entry);
 }
 
 /** The rules of the session, put together once. */
@@ -267,18 +273,26 @@ async function step(run: Run, place: Workplace, state: { pauses: number; cut: nu
   return true;
 }
 
-/** Runs `work` as the work of a session and tells the person how it ended when it did not end well. */
-async function during(session: Session, work: (run: Run) => Promise<void>): Promise<void> {
+/** How a turn of the agent ended: it finished, the person stopped it, or it failed. */
+export type TurnEnd = "done" | "stopped" | "failed";
+const turnListeners = new Set<(session: Session, end: TurnEnd) => void>();
+/** Told after every turn of the agent, when the session is free again (not after summing up on request). */
+export const onTurnEnd = (listener: (session: Session, end: TurnEnd) => void): void => { turnListeners.add(listener); };
+
+/** Runs `work` as the work of a session and tells the person how it ended when it did not end well. `work` gives false when no turn of the agent took place. */
+async function during(session: Session, work: (run: Run) => Promise<boolean | void>): Promise<void> {
   if (runOf(session.id)) return;
   const run = beginRun(session);
+  let end: TurnEnd | null = "done";
   changed(session);
-  try { await work(run); } catch (error) {
-    if (error instanceof Stopped) addEntry<Entry>(session, { kind: "note", tone: "info", text: langText("Przerwano.", "Stopped.") } as Entry);
-    else { console.warn("The agent stopped", error); addEntry<Entry>(session, { kind: "note", tone: "error", text: failureText(error), again: true } as Entry); }
+  try { if (await work(run) === false) end = null; } catch (error) {
+    if (error instanceof Stopped) { end = "stopped"; addEntry<Entry>(session, { kind: "note", tone: "info", text: langText("Przerwano.", "Stopped.") } as Entry); }
+    else { end = "failed"; console.warn("The agent stopped", error); addEntry<Entry>(session, { kind: "note", tone: "error", text: failureText(error), again: true } as Entry); }
   } finally {
     session.updated = Date.now();
     endRun(run);
   }
+  if (end) for (const listener of turnListeners) listener(session, end);
 }
 
 async function turn(run: Run, context: ProjectContext, hooks: Workplace["hooks"]): Promise<void> {
@@ -289,7 +303,7 @@ async function turn(run: Run, context: ProjectContext, hooks: Workplace["hooks"]
 /** Messages that are shown and did not get into the conversation yet (the folder could not be read): trying again begins with them. */
 const unsent = new Map<string, { message: Message; branch: string | null }>();
 
-async function begin(run: Run): Promise<void> {
+async function begin(run: Run): Promise<boolean | void> {
   const { session } = run, waiting = unsent.get(session.id);
   // Copies of the person's own files left in the project by earlier versions are taken away before the files are read.
   await prepareKit(session.folder).catch(() => null);
@@ -299,7 +313,7 @@ async function begin(run: Run): Promise<void> {
     if (sent.refused !== null) {
       unsent.delete(session.id);
       addEntry<Entry>(session, { kind: "note", tone: "error", text: langText(`Hook zatrzymał tę wiadomość: ${sent.refused}`, `A hook stopped this message: ${sent.refused}`) } as Entry);
-      return;
+      return false;
     }
     await prepare(session, context, waiting.branch);
     const said = [start?.context, sent.context].filter(Boolean).join("\n");
@@ -323,4 +337,26 @@ export function say(session: Session, message: Message, branch: string | null): 
 export const tryAgain = (session: Session): Promise<void> => during(session, begin);
 
 /** Sums the conversation up because the person asked for it. */
-export const compactNow = (session: Session): Promise<void> => during(session, run => (session.messages.length ? sumUp(run, false) : Promise.resolve()));
+export const compactNow = (session: Session): Promise<void> => during(session, async run => { if (session.messages.length) await sumUp(run, false); return false; });
+
+// ---- Work that goes on by itself (a goal)
+
+/** Asks the model once within a run, outside of the conversation and without tools; what it costs counts for the session. */
+export async function askAside(run: Run, of: AgentModel, system: string, text: string): Promise<string> {
+  const answer = await askModel(run, requestBody({ model: of, effort: "low", system, tools: [], messages: [{ role: "user", content: [textBlock(text)] }], maxTokens: 4000 }), () => undefined, () => undefined);
+  count(run.session, of, answer);
+  return answerText(answer);
+}
+
+/** Goes on without the person: `first` runs within the same work (a check) and gives what the model is to be told, or null to stop there. The words are not shown. */
+export const goOnBy = (session: Session, first: (run: Run) => Promise<string | null>): Promise<void> => during(session, async run => {
+  const told = await first(run);
+  if (told === null) return false;
+  await prepareKit(session.folder).catch(() => null);
+  const [context, hooks] = await Promise.all([readContext(session.folder), hooksFor(session)]);
+  const blocks = [...openCalls(session.messages), ...(session.toldMode !== session.mode ? [textBlock(modeNote(session.mode))] : []), textBlock(told)];
+  session.toldMode = session.mode;
+  session.messages.push({ role: "user", content: blocks });
+  await turn(run, context, hooks);
+  return true;
+});

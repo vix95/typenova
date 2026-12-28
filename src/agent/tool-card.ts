@@ -5,6 +5,7 @@ import { ICONS, type IconName } from "../ui/icons";
 import { answerAsk, askOf, setStaying, stays, type Ask, type Decision } from "./agent-run";
 import { stopCommand } from "./agent-backend";
 import { diffCount, diffTable, drawAnswer } from "./answer-view";
+import { wakeMinutes } from "./loop-model";
 import { shortPath, type Session, type ToolEntry } from "./session-model";
 import type { Question, Todo } from "./tool-specs";
 
@@ -28,6 +29,7 @@ function wordsOf(entry: ToolEntry, session: Session): { icon: IconName; verb: st
     case "use_skill": return { icon: "bookmark", verb: langText("Czyta umiejętność", "Reads the skill"), target: text(input.name) };
     case "explore": return { icon: "search", verb: langText("Pomocnik sprawdza", "A helper looks into"), target: text(input.task).split("\n")[0] };
     case "present_plan": return { icon: "note", verb: langText("Plan", "Plan"), target: "" };
+    case "schedule_wakeup": { const minutes = wakeMinutes(typeof input.minutes === "number" ? input.minutes : 0); return { icon: "history", verb: langText(`Następna runda pętli za ${minutes} min`, `Next round of the loop in ${minutes} min`), target: text(input.reason) }; }
     case "web_search": return { icon: "search", verb: langText("Szuka w internecie", "Searches the web for"), target: text(input.query) };
     case "web_fetch": return { icon: "arrowRight", verb: langText("Czyta stronę", "Reads the page"), target: text(input.url) };
     default: { const extra = session.extras.find(item => item.name === entry.name); return { icon: "play", verb: extra ? `${extra.server}: ${extra.tool}` : entry.name, target: "" }; }
