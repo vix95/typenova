@@ -96,6 +96,10 @@ Everything runs locally. There's no account, no sync service and no telemetry. T
 
 ![The list of all highlights next to the note they are in](docs/screenshots/typenova-highlights.png)
 
+**A chat with any model.** The **Chat** page, just above Code in the side panel, is a plain conversation with the model you choose: Claude, another cloud provider, or a local model on your computer, the same ones the Code page uses. Answers come as Markdown with tables and code, and you can attach pictures, dictate, set the parameters of the model and give a chat its own instructions. Copy an answer, ask for it again, try again after a failure or stop it with Esc, and switch the model in the middle of a chat. Chats are kept on your computer, listed with a search, and can be renamed, copied as Markdown or deleted. The chat has no access to your files.
+
+![The Chat page: an answer with a table and a block of code, the thoughts of the model opened, and the earlier chats on the left](docs/screenshots/typenova-chat.png)
+
 **A coding agent in your project.** The **Code** page works with Claude through the API, with your own key, or with another provider of models: choose a folder or a repository, say what to do, and watch it read, change files and run commands. You see every change as a difference and every command before it happens, and decide how much it may do by itself. Keep as many sessions as you like, switch the model, its effort and the size of the context at any time, and let it use the instructions, skills and commands your project already has (`CLAUDE.md`, `.claude/`). Add tools with MCP servers, run your own hooks, and give a session its own copy of the repository, so that several can work at once.
 
 ![The Code page: the agent read the note and asks before it changes it, showing the difference](docs/screenshots/typenova-code.png)

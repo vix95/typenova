@@ -282,6 +282,34 @@ test("the Code page: local models found on Hugging Face and run by TypeNova", { 
   } finally { delete process.env.TYPENOVA_E2E_HF_URL; delete process.env.TYPENOVA_E2E_LLAMA_COMMAND; await app.stop(); fs.rmSync(path.join(appData(), "models"), { recursive: true, force: true }); await hub.close(); await claude.close(); }
 });
 
+test("the Chat page: a conversation with a model, beside the earlier chats", { skip, ...TIMEOUT }, async () => {
+  const claude = await startFakeClaude(body => {
+    const last = body.messages.at(-1).content.at(-1).text;
+    if (/talk/.test(last)) return { blocks: [text("1. **One click back**: rolling back without fear\n2. Small releases, quiet nights\n3. The log that saved the Friday")] };
+    return { blocks: [progress("A short comparison with a table and an example."), text("Both bring the work of one branch into another. They differ in the history they leave.\n\n| | Merge | Rebase |\n|---|---|---|\n| History | Kept as it happened | Rewritten as a straight line |\n| New commit | A merge commit | None, the commits are copied |\n| Safe on a shared branch | Yes | No, only on your own |\n\nA typical way: rebase your own branch on `main`, then merge it.\n\n```bash\ngit switch feature\ngit rebase main\ngit switch main\ngit merge --ff-only feature\n```")] };
+  });
+  process.env.TYPENOVA_E2E_CLAUDE_URL = claude.url;
+  const app = await startApp({ projects: [demoVault("shots-chat")] });
+  try {
+    await prepare(app);
+    await giveKey(app);
+    await prepare(app);
+    const say = async message => {
+      await app.waitFor(`document.querySelector('#chatPage .chat-field')?.getBoundingClientRect().height > 0`, { what: "the message field" });
+      await app.evaluate(`document.querySelector('#chatPage .chat-field').focus()`);
+      await app.type(message);
+      await app.key("Enter", "Enter", 13);
+      await app.waitFor(`document.querySelectorAll('#chatPage .chat-turn').length > 0 && !document.querySelector('#chatPage .chat-status')`, { what: "the answer", timeout: 30000 });
+    };
+    await app.click("#sidebarChatTab");
+    await say("Three titles for a talk about safe releases");
+    await press(app, "/^(Nowy czat|New chat)$/", "#chatPage .chat-list");
+    await say("What is the difference between a merge and a rebase?");
+    await app.evaluate(`document.querySelector('#chatPage .chat-thought').open = true`);
+    await shot(app, "chat");
+  } finally { await app.stop(); await claude.close(); }
+});
+
 test("settings: data and configuration", { skip, ...TIMEOUT }, async () => {
   const app = await startApp({ projects: [demoVault("shots-settings")] });
   try {

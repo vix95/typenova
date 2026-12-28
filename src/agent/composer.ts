@@ -49,10 +49,10 @@ const modeAbout = (mode: Mode): string => ({
   plan: langText("Tylko planuj, niczego nie zmieniaj", "Only plan, change nothing"), auto: langText("Bez pytania, poza tym, czego nie da się cofnąć", "Without asking, except for what cannot be undone"),
   full: langText("Całkowicie bez pytania, także o polecenia niszczące, poza szkodą dla systemu", "Fully without asking, destructive commands too, except harm to the system"),
 })[mode];
-const effortName = (effort: Effort): string => ({ low: langText("Mały wysiłek", "Low effort"), medium: langText("Średni wysiłek", "Medium effort"), high: langText("Duży wysiłek", "High effort"), xhigh: langText("Bardzo duży wysiłek", "Very high effort"), max: langText("Największy wysiłek", "Greatest effort") })[effort];
+export const effortName = (effort: Effort): string => ({ low: langText("Mały wysiłek", "Low effort"), medium: langText("Średni wysiłek", "Medium effort"), high: langText("Duży wysiłek", "High effort"), xhigh: langText("Bardzo duży wysiłek", "Very high effort"), max: langText("Największy wysiłek", "Greatest effort") })[effort];
 export const tokens = (count: number): string => (count >= 1_000_000 ? langText(`${count / 1_000_000} mln`, `${count / 1_000_000}M`) : langText(`${Math.round(count / 1000)} tys.`, `${Math.round(count / 1000)}k`));
 
-function choiceButton(title: () => string, value: () => string, items: () => (MenuItem | null)[]): { element: HTMLElement; refresh: () => void } {
+export function choiceButton(title: () => string, value: () => string, items: () => (MenuItem | null)[]): { element: HTMLElement; refresh: () => void } {
   const button = el("button", "code-choice"), words = el("span");
   button.type = "button";
   button.append(words);
@@ -67,17 +67,18 @@ function chooseModel(host: ComposerHost, item: AgentModel): void {
   host.setChoices({ model: item.id, effort: validEffort(item, host.choices().effort), contextSize: validContext(item, host.choices().contextSize) });
 }
 
-function modelItems(host: ComposerHost): (MenuItem | null)[] {
-  const all = knownModels(), now = host.choices().model;
+/** The models to choose from, `now` marked, with the windows of all models, of the providers and of the local models. */
+export function modelItems(now: string, choose: (item: AgentModel) => void): (MenuItem | null)[] {
+  const all = knownModels();
   const shown = all.length <= MENU_MODELS ? all : all.filter(item => !isOutsideModel(item) || providerById(item.provider ?? "anthropic").where === "local" || item.id === now).slice(0, MENU_MODELS);
   const label = (item: AgentModel): string => {
     const name = isOutsideModel(item) ? `${providerName(item.provider ?? "anthropic") || langText("Własna usługa", "Own service")} · ${item.label}` : item.label;
     return item.price ? langText(`${name}: ${String(item.price.input).replace(".", ",")} $ / ${String(item.price.output).replace(".", ",")} $ za 1 mln tokenów`, `${name}: $${item.price.input} / $${item.price.output} for 1M tokens`) : name;
   };
   return [
-    ...shown.map(item => ({ label: label(item), checked: item.id === now, run: () => chooseModel(host, item) })),
+    ...shown.map(item => ({ label: label(item), checked: item.id === now, run: () => choose(item) })),
     null,
-    { label: all.length > shown.length ? langText(`Wszystkie modele (${all.length})…`, `All models (${all.length})…`) : langText("Szukaj modelu…", "Search for a model…"), run: () => openModelPicker(now, item => chooseModel(host, item)) },
+    { label: all.length > shown.length ? langText(`Wszystkie modele (${all.length})…`, `All models (${all.length})…`) : langText("Szukaj modelu…", "Search for a model…"), run: () => openModelPicker(now, choose) },
     { label: langText("Dostawcy modeli…", "Model providers…"), run: openProviders },
     { label: langText("Modele lokalne…", "Local models…"), run: openEngine },
   ];
@@ -106,7 +107,7 @@ function choiceButtons(host: ComposerHost): { elements: HTMLElement[]; refresh: 
   const of = () => agentModel(host.choices().model, knownModels());
   const all = [
     choiceButton(() => langText("Sposób pracy", "Way of working"), () => modeName(host.choices().mode), () => MODES.map(mode => ({ label: modeAbout(mode), checked: host.choices().mode === mode, run: () => void chooseMode(host, mode) }))),
-    choiceButton(() => langText("Model", "Model"), () => of().label.replace(/^Claude /, ""), () => modelItems(host)),
+    choiceButton(() => langText("Model", "Model"), () => of().label.replace(/^Claude /, ""), () => modelItems(host.choices().model, item => chooseModel(host, item))),
     choiceButton(() => langText("Wysiłek modelu", "Effort of the model"), () => effortName(host.choices().effort), () => of().efforts.map(effort => ({ label: effortName(effort), checked: host.choices().effort === effort, run: () => host.setChoices({ effort }) }))),
     choiceButton(() => langText("Rozmiar kontekstu: ile rozmowy model pamięta, zanim ją podsumuje", "Size of the context: how much of the conversation the model keeps before it sums it up"), () => langText(`Kontekst ${tokens(host.choices().contextSize)}`, `Context ${tokens(host.choices().contextSize)}`), () => contextSizes(of()).map(size => ({
       label: `${tokens(size)} ${langText("tokenów", "tokens")}`, checked: host.choices().contextSize === size, run: () => host.setChoices({ contextSize: size }),
@@ -215,7 +216,8 @@ function nameList(field: HTMLTextAreaElement, host: ComposerHost): { element: HT
 
 // ---- Pictures
 
-function pictures(onChange: () => void): { element: HTMLElement; add: (files: Iterable<File>) => void; take: () => Message["images"]; count: () => number } {
+/** The pictures attached to a message, shown over its field. */
+export function pictures(onChange: () => void): { element: HTMLElement; add: (files: Iterable<File>) => void; take: () => Message["images"]; count: () => number } {
   const element = el("div", "code-pictures");
   element.hidden = true;
   let list: { mediaType: string; data: string; name: string }[] = [];

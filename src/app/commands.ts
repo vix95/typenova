@@ -43,6 +43,7 @@ import { readFullscreen, refreshPreview } from "../preview/preview-commands";
 import { goToMisspelling, openSpellSuggestionsAtCaret, toggleSpellChecking } from "../spelling/spell-commands";
 import { openSpellWordsDialog } from "../spelling/spell-options";
 import { openAgentFiles, openClaudeInTerminal, openCode } from "../agent/code-page";
+import { openChatPage } from "../agent/chat-page";
 import { closeActiveTerminal, newTerminal, openTerminalSettings, renameActiveTerminal, restartActiveTerminal, showTerminalHistory, splitActiveTerminal, toggleSideMode, toggleTerminalFullscreen, toggleTerminalPanel } from "../terminal/terminal-panel";
 import { showToast } from "../ui/toast";
 import { showBookmarksPanel } from "./bookmark-sidebar";
@@ -147,6 +148,8 @@ export const commands: readonly Command[] = [
   { pl: "Panel: Dokument (spis treści)", en: "Side panel: Document (table of contents)", run: () => openSidebarTab("document") },
   { pl: "Panel: Zmiany", en: "Side panel: Changes", run: () => showGitPanel() },
   { pl: "Mapa powiązań", en: "Map of links", run: () => showGraph(true) },
+  { pl: "Czat: rozmowa z modelem", en: "Chat: talk with a model", ai: true, run: () => openChatPage() },
+  { pl: "Czat: nowy czat", en: "Chat: new chat", ai: true, run: () => openChatPage(true) },
   { pl: "Kod: praca z agentem", en: "Code: work with the agent", ai: true, run: () => openCode() },
   { pl: "Kod: nowa sesja agenta", en: "Code: new session of the agent", ai: true, run: () => openCode(true) },
   { pl: "Kod: pliki agenta (instrukcje, umiejętności, polecenia)…", en: "Code: agent files (instructions, skills, commands)…", ai: true, run: () => void openAgentFiles() },

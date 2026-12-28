@@ -25,7 +25,7 @@ function markdown(): MarkdownIt {
 }
 
 /** `src/a.ts` or `src/a.ts:12` in the code of an answer opens the file there, when the project has it. */
-function linkPlaces(root: HTMLElement, session: Session, files: ReadonlySet<string>): void {
+function linkPlaces(root: HTMLElement, session: Pick<Session, "folder">, files: ReadonlySet<string>): void {
   for (const code of root.querySelectorAll<HTMLElement>("code")) {
     const match = /^([\w@./\\ -]+\.[A-Za-z0-9]{1,8})(?::(\d+)(?:[-:]\d+)?)?$/.exec(code.textContent ?? ""), path = match?.[1].replace(/\\/g, "/").replace(/^\.\//, "");
     if (!match || !path || code.closest("pre, a") || !files.has(path.toLowerCase())) continue;
@@ -40,7 +40,7 @@ function linkPlaces(root: HTMLElement, session: Session, files: ReadonlySet<stri
 }
 
 /** Draws an answer into `root`. `whole`: it has come to its end, so its blocks of code get their buttons. */
-export function drawAnswer(root: HTMLElement, text: string, session: Session, files: ReadonlySet<string>, whole: boolean): void {
+export function drawAnswer(root: HTMLElement, text: string, session: Pick<Session, "folder">, files: ReadonlySet<string>, whole: boolean): void {
   root.innerHTML = markdown().render(text);
   for (const link of root.querySelectorAll<HTMLAnchorElement>("a[href]")) if (!/^(?:https?:|mailto:)/i.test(link.getAttribute("href") ?? "")) link.removeAttribute("href");
   for (const box of root.querySelectorAll<HTMLInputElement>("input[type=checkbox]")) box.disabled = true;

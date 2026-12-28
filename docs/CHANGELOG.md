@@ -2,6 +2,19 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.226] - 2026-12-28
+
+### Added
+
+- Chat page: a conversation with a model of any provider (Claude, another cloud service or a local model, the same ones as on the Code page), without a folder and without tools. Its button comes before Code in the side panel, and the right panel of the assistant stays as it is.
+- Chat page: answers as Markdown with tables and code, the thoughts of the model on request, pictures attached or pasted, dictation, the effort and the parameters of the model, and instructions of a chat that the model keeps to in every answer.
+- Chat page: an answer can be copied, asked for again or stopped with Esc, a failed one tried again, and the model changed in the middle of a chat. Only the newest part of a long chat that fits the model is sent.
+- Chat page: chats are kept on this computer, listed with a search, and can be renamed, copied as Markdown or deleted. Every request is in the activity log, and a chat answered while another one is in view says so.
+
+### Changed
+
+- Code page: the requests of the agent are asked again by the same code as those of the chat (`ask-model.ts`), with no change in behaviour.
+
 ## [0.5.225] - 2026-12-28
 
 ### Added

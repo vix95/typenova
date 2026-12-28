@@ -23,8 +23,8 @@ const NOT_SETTINGS = new Set([PENDING_KEY, "typenova.recoveryHandled"]);
 
 export const settingKept = (key: string): boolean => key.startsWith("typenova.") && !SECRET.test(key) && !NOT_SETTINGS.has(key);
 
-/** Data stores that are not configuration (conversations with the agent are large and private to their sessions). */
-export const DATA_LEFT_OUT = new Set(["agent-sessions"]);
+/** Data stores that are not configuration (conversations with the agent and the chats are large and private, and their files stay behind). */
+export const DATA_LEFT_OUT = new Set(["agent-sessions", "chat-sessions"]);
 
 export function makeConfig(app: string, now: Date, entries: readonly [string, string][], data: Record<string, unknown>): ConfigFile {
   const settings: Record<string, string> = {};

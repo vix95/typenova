@@ -6,9 +6,10 @@
 import { AiFailure } from "../ai/ai-client";
 import { langText } from "../i18n/language";
 import { addEntry, beginRun, changed, dropEntries, endRun, runOf, setStep, type Message, type Run } from "./agent-run";
-import { agentModel, compactAt, contextOf, costOf, plainRequest, refusedExtra, requestBody, type AgentModel } from "./agent-model";
+import { agentModel, compactAt, contextOf, costOf, requestBody, type AgentModel } from "./agent-model";
+import { askWithRetry } from "./ask-model";
 import { prepareKit } from "./kit";
-import { commandShell, readContext, readFile, readWritten, Stopped, streamAnswer } from "./agent-backend";
+import { commandShell, readContext, readFile, readWritten, Stopped } from "./agent-backend";
 import { runTool, seenKey, toolEntry, type Workplace } from "./agent-tools";
 import { taskBlocks } from "./task-mention";
 import { continued, filesNamed, listed, modeNote, slashOf, summaryOf, SUMMARY_REQUEST, systemPrompt, titleOf, withArguments, type ProjectContext } from "./context-model";
@@ -19,8 +20,6 @@ import type { Entry, Session, ToolEntry } from "./session-model";
 import { answerText, keptBlocks, openCalls, repairHistory, stoppedBlocks, toolCalls, type Answer, type ApiMessage, type Block, type ToolCall } from "./stream-model";
 import { helperTools, runsBeside, toolsFor } from "./tool-specs";
 
-/** How long to wait before the service is asked again when it is busy. */
-const WAITS_MS = [2000, 5000, 12_000, 30_000, 60_000];
 const MAX_PAUSES = 10, MAX_CUT = 2, MAX_HELD = 5, HELPER_ROUNDS = 40;
 
 const modelOf = (session: Session): AgentModel => agentModel(session.model, knownModels());
@@ -35,32 +34,13 @@ function count(session: Session, of: AgentModel, answer: Answer): void {
   for (const listener of usageListeners) listener(session, answer.usage);
 }
 
-const pause = (ms: number, signal: AbortSignal): Promise<void> => new Promise((resolve, reject) => {
-  const timer = window.setTimeout(resolve, ms);
-  signal.addEventListener("abort", () => { window.clearTimeout(timer); reject(new Stopped(null)); }, { once: true });
-});
-
-/** Models for which the service did not take the extras of a request, since the program started. */
-const withoutExtras = new Set<string>(), withoutThoughts = new WeakSet<object>();
-
 /** Asks the model, and again after a while when the service is busy or the line broke. `restart` takes back what a broken answer had shown. */
-async function askModel(run: Run, request: ReturnType<typeof requestBody>, onChange: (answer: Answer, index: number) => void, restart: () => void): Promise<Answer> {
-  const { signal } = run.controller, model = String(request.body.model), of = agentModel(model, knownModels());
-  let asked = withoutExtras.has(model) ? plainRequest(request, true) : request;
-  for (let attempt = 0; ; attempt++) {
-    try { return await streamAnswer(asked, signal, onChange, of, run.session.sampling ?? {}); } catch (error) {
-      const extra = error instanceof AiFailure && error.kind === "bad_request" ? refusedExtra(error.message) : null;
-      if (extra === "extra" && asked === request) { withoutExtras.add(model); asked = plainRequest(request, true); restart(); continue; }
-      if (extra === "thought" && !withoutThoughts.has(asked)) { asked = plainRequest(request, false); withoutThoughts.add(asked); restart(); continue; }
-      const passing = error instanceof AiFailure && ["rate_limit", "server", "connection"].includes(error.kind);
-      if (!passing || attempt >= WAITS_MS.length) throw error;
-      restart();
-      const step = run.step;
-      setStep(run, "waiting-service");
-      await pause(WAITS_MS[attempt] * (.8 + Math.random() * .4), signal);
-      setStep(run, step);
-    }
-  }
+function askModel(run: Run, request: ReturnType<typeof requestBody>, onChange: (answer: Answer, index: number) => void, restart: () => void): Promise<Answer> {
+  let step = run.step;
+  const waiting = (on: boolean): void => {
+    if (on) { step = run.step; setStep(run, "waiting-service"); } else setStep(run, step);
+  };
+  return askWithRetry(request, { signal: run.controller.signal, of: agentModel(String(request.body.model), knownModels()), sampling: run.session.sampling ?? {}, onChange, restart, waiting });
 }
 
 // ---- Showing an answer while it comes
