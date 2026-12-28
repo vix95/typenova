@@ -80,8 +80,8 @@ import { initHighlights } from "./editor/highlights";
 import { initTerminals } from "./terminal/terminal-panel";
 import { initStartPage } from "./start/start-page";
 import { initCodePage } from "./agent/code-page";
-// Boot sequence. The order below is the original top-level execution order of the pre-0.5.113 monolithic main.ts; event-listener registration order is behaviour.
-// DOM scaffolding
+import { initChatPage } from "./agent/chat-page";
+// Boot sequence. The order below is the original top-level execution order of the pre-0.5.113 monolithic main.ts; event-listener registration order is behaviour. First the DOM scaffolding.
 initWorkspaceDom();
 // Editor
 initEditorView();
@@ -106,7 +106,6 @@ initTabs();
 initTabInteractions();
 initTabDropTarget();
 initGroups();
-
 // Preview
 initPreviewObservers();
 initPreviewContextMenu();
@@ -169,6 +168,7 @@ initGlobalBindings();
 initTerminals();
 initStartPage();
 initCodePage();
+initChatPage();
 // The way the document is shown comes after the terminals, which may take the place of the editor
 initViewMode();
 initWriterMode();
