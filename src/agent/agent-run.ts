@@ -12,6 +12,7 @@ export type Ask =
   | { kind: "command"; command: string; rule: string | null; grave: boolean }
   | { kind: "outside"; path: string }
   | { kind: "server"; server: string; tool: string }
+  | { kind: "screen"; monitor: number | null }
   | { kind: "plan" }
   | { kind: "questions"; questions: Question[] };
 export interface Decision { allow: boolean; /** Not to be asked about again. */ always?: boolean; /** What the person wrote with it. */ note?: string; answers?: string[][]; mode?: Mode }

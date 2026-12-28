@@ -116,6 +116,12 @@ export const commandOutput = (id: string): Promise<CommandResult> => invoke("age
 export const stopCommand = (id: string): Promise<void> => invoke("agent_run_stop", { id });
 export const commandShell = (): Promise<{ kind: string; path: string }> => invoke("agent_shell");
 
+// ---- The screen
+
+export interface Screenshot { mediaType: string; data: string; width: number; height: number; monitors: number }
+/** A picture of one monitor (from 1), or of all of them together with null. */
+export const takeScreenshot = (monitor: number | null): Promise<Screenshot> => invoke("agent_screenshot", { monitor });
+
 // ---- What is written down for an agent
 
 export const readContext = (root: string): Promise<ProjectContext> => invoke("agent_context", { root });

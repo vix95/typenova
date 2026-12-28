@@ -15,6 +15,7 @@ pub mod kit_files;
 pub mod kit_move;
 pub mod mcp;
 pub mod providers;
+pub mod screen;
 pub mod search;
 
 use std::path::{Component, Path, PathBuf};

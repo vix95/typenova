@@ -111,8 +111,9 @@ async function erase(target: ChatHead): Promise<void> {
   const sure = await appConfirm(langText(`Usunąć czat „${titleNow(target)}”? Rozmowa zniknie na stałe.`, `Delete the chat “${titleNow(target)}”? The conversation is gone for good.`), { confirmLabel: langText("Usuń", "Delete"), primaryAction: "cancel" });
   if (!sure) return;
   stopChat(target.id);
-  await deleteChat(target.id);
+  // A new chat begins before the file is gone, so the deleted one is not shown meanwhile.
   if (current?.id === target.id) beginNew();
+  await deleteChat(target.id);
 }
 
 async function copyChat(chat: Chat): Promise<void> {
