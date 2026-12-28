@@ -1,6 +1,7 @@
 /** The tools the agent has: how they are described to the model, and the check of what it asks for (the service passes the input on as it is written, so nothing runs before it fits its description). Pure: no DOM. */
+import { memberMay, type Access } from "./team-model.js";
 
-export type ToolName = "read_file" | "write_file" | "edit_file" | "find_files" | "search_text" | "run_command" | "command_output" | "stop_command" | "update_todos" | "ask_user" | "use_skill" | "explore" | "present_plan" | "schedule_wakeup" | "take_screenshot";
+export type ToolName = "read_file" | "write_file" | "edit_file" | "find_files" | "search_text" | "run_command" | "command_output" | "stop_command" | "update_todos" | "ask_user" | "use_skill" | "explore" | "present_plan" | "schedule_wakeup" | "take_screenshot" | "delegate";
 
 type Kind = "string" | "integer" | "boolean" | "strings" | "todos" | "questions";
 interface Field { kind: Kind; about: string; required?: true }
@@ -70,6 +71,10 @@ const SPECS: Record<ToolName, Spec> = {
     about: "Only in a round of a /loop without a fixed interval: chooses when the next round begins, counted from the end of this one. Without it the loop ends after this round.",
     fields: { minutes: { kind: "integer", about: "Minutes to wait, 1 to 60.", required: true }, reason: { kind: "string", about: "Why this time, in a few words in the language of the person; it is shown to them." } },
   },
+  delegate: {
+    about: "Only for the lead of a team: hands a part of the work to another member of the team and gives what it wrote when it is done. Several calls in one go work at once. The member knows only what you tell it here and the task of the person.",
+    fields: { member: { kind: "string", about: "The name of the member, as in the list of the team.", required: true }, task: { kind: "string", about: "What the member is to do, with everything it needs to know and what its answer should contain.", required: true } },
+  },
 };
 
 const TODO_SCHEMA = { type: "array", items: { type: "object", properties: { text: { type: "string" }, state: { type: "string", enum: ["open", "now", "done"] } }, required: ["text", "state"] } };
@@ -93,7 +98,13 @@ const definition = (name: ToolName): Record<string, unknown> => {
 const WEB = [{ type: "web_search_20260318", name: "web_search", max_uses: 8 }, { type: "web_fetch_20260318", name: "web_fetch", max_uses: 8 }];
 
 /** All tools of a session. The list is the same from its first request to its last: the thoughts of the model are tied to it, and so is the cache. */
-export const toolsFor = (web: boolean, extras: readonly { definition: unknown }[] = []): unknown[] => [...(Object.keys(SPECS) as ToolName[]).map(definition), ...(web ? WEB : []), ...extras.map(extra => extra.definition)];
+export const toolsFor = (web: boolean, extras: readonly { definition: unknown }[] = []): unknown[] => [...(Object.keys(SPECS) as ToolName[]).filter(name => name !== "delegate").map(definition), ...(web ? WEB : []), ...extras.map(extra => extra.definition)];
+
+/** The tools of a member of a team: what its access allows, and `delegate` for the one who leads. */
+export function memberTools(web: boolean, extras: readonly { definition: unknown }[], access: Access, lead: boolean): unknown[] {
+  const own = (Object.keys(SPECS) as ToolName[]).filter(name => (name === "delegate" ? lead : memberMay(access, name, false)));
+  return [...own.map(definition), ...(web ? WEB : []), ...extras.filter(() => memberMay(access, "", true)).map(extra => extra.definition)];
+}
 
 /** What a helper may use. */
 export const LOOKING_TOOLS: readonly ToolName[] = ["read_file", "find_files", "search_text"];
@@ -101,7 +112,7 @@ export const helperTools = (): unknown[] => LOOKING_TOOLS.map(definition);
 
 export const isTool = (name: string): name is ToolName => Object.hasOwn(SPECS, name);
 /** Tools that change nothing and ask nobody: several of them may run side by side. */
-export const runsBeside = (name: string): boolean => (LOOKING_TOOLS as readonly string[]).includes(name) || name === "explore" || name === "command_output" || name === "use_skill";
+export const runsBeside = (name: string): boolean => (LOOKING_TOOLS as readonly string[]).includes(name) || name === "explore" || name === "command_output" || name === "use_skill" || name === "delegate";
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === "string");

@@ -16,6 +16,7 @@ import { rulesOf, setRules } from "./session-store";
 import { countRows, diffRows, homeOf, shortPath, type Session, type ToolEntry } from "./session-model";
 import type { Block, ToolCall } from "./stream-model";
 import { isTool, questionsOf, wrongInput, type Todo, type ToolName } from "./tool-specs";
+import { memberMay } from "./team-model";
 
 export interface ToolResult { content: string | Block[]; failed?: boolean }
 export interface Workplace { run: Run; context: ProjectContext; hooks: readonly Hook[]; /** Hands a question to a helper that only reads. */ helper: (task: string, entry: ToolEntry) => Promise<string> }
@@ -227,6 +228,16 @@ async function serverTool(place: Workplace, extra: ExtraTool, input: Record<stri
 
 // ---- All together
 
+/** Who carries out `delegate`: the run of a team sets it. */
+type Delegate = (run: Run, member: string, task: string, entry: ToolEntry) => Promise<ToolResult>;
+let delegateTo: Delegate | null = null;
+export const setDelegate = (handler: Delegate): void => { delegateTo = handler; };
+
+function delegate(run: Run, member: string, task: string, entry: ToolEntry): Promise<ToolResult> {
+  if (!run.session.member?.lead || !delegateTo || run.alone) return Promise.resolve(failed("Only the lead of a team can hand work to its members."));
+  return delegateTo(run, member, task, entry);
+}
+
 async function carryOut(place: Workplace, name: ToolName, input: Record<string, unknown>, entry: ToolEntry): Promise<ToolResult> {
   switch (name) {
     case "read_file": case "find_files": case "search_text": return look(place, name, input, entry);
@@ -239,6 +250,7 @@ async function carryOut(place: Workplace, name: ToolName, input: Record<string, 
     case "use_skill": return skill(place, input);
     case "explore": return { content: await place.helper(text(input.task), entry) };
     case "take_screenshot": return screen(place, input, entry);
+    case "delegate": return delegate(place.run, text(input.member), text(input.task), entry);
     case "schedule_wakeup": {
       const result = scheduleWake(place.run.session.id, number(input.minutes) ?? 0, text(input.reason));
       entry.result = result.content;
@@ -248,8 +260,10 @@ async function carryOut(place: Workplace, name: ToolName, input: Record<string, 
 }
 
 async function known(place: Workplace, call: ToolCall, entry: ToolEntry): Promise<ToolResult> {
+  const { member } = place.run.session, extra = place.run.alone ? undefined : place.run.session.extras.find(item => item.name === call.name);
+  // The tools of a member were chosen by its access; this holds also when a model asks for one it was not given.
+  if (member && call.name !== "delegate" && !memberMay(member.access, call.name, !!extra && !isTool(call.name))) return failed(`${call.name} is not yours to use in this team. Do what your part allows, and say in your account what someone else has to do.`);
   if (isTool(call.name)) return carryOut(place, call.name, call.input, entry);
-  const extra = place.run.alone ? undefined : place.run.session.extras.find(item => item.name === call.name);
   return extra ? serverTool(place, extra, call.input, entry) : failed(`There is no tool ${call.name}.`);
 }
 

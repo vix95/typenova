@@ -19,12 +19,14 @@ import { failureText } from "./failure-text";
 import { knownModels } from "./models";
 import type { Entry, Session, ToolEntry } from "./session-model";
 import { answerText, keptBlocks, openCalls, repairHistory, stoppedBlocks, toolCalls, type Answer, type ApiMessage, type Block, type ToolCall } from "./stream-model";
-import { helperTools, runsBeside, toolsFor } from "./tool-specs";
+import { helperTools, memberTools, runsBeside, toolsFor } from "./tool-specs";
 
 const MAX_PAUSES = 10, MAX_CUT = 2, MAX_HELD = 5, HELPER_ROUNDS = 40;
 
 const modelOf = (session: Session): AgentModel => agentModel(session.model, knownModels());
 const textBlock = (text: string): Block => ({ type: "text", text });
+/** The tools of a session: a member of a team has only what its access allows. */
+const toolsOf = (session: Session): unknown[] => (session.member ? memberTools(session.web, session.extras, session.member.access, session.member.lead) : toolsFor(session.web, session.extras));
 
 /** Who wants to know what every answer of a session has used (the tokens of a goal). */
 const usageListeners = new Set<(session: Session, usage: Answer["usage"]) => void>();
@@ -128,6 +130,7 @@ async function prepare(session: Session, context: ProjectContext, branch: string
     folder: session.folder, platform: navigator.userAgent.includes("Windows") ? "Windows" : navigator.userAgent.includes("Mac") ? "macOS" : "Linux",
     shell: shell.kind === "powershell" ? "PowerShell" : shell.kind, date: new Date().toISOString().slice(0, 10), branch, web: session.web,
   });
+  if (session.member) session.system += `\n\n${session.member.rules}`;
 }
 
 // ---- Summing up
@@ -137,7 +140,7 @@ async function sumUp(run: Run, working: boolean): Promise<void> {
   const { session } = run, of = modelOf(session), before = session.context;
   setStep(run, "summing");
   const messages: ApiMessage[] = [...repairHistory(session.messages), { role: "user", content: [...openCalls(session.messages), textBlock(SUMMARY_REQUEST)] }];
-  const request = requestBody({ model: of, effort: "low", system: session.system, tools: toolsFor(session.web, session.extras), messages, maxTokens: 24_000 });
+  const request = requestBody({ model: of, effort: "low", system: session.system, tools: toolsOf(session), messages, maxTokens: 24_000 });
   const answer = await askModel(run, request, () => undefined, () => undefined), summary = summaryOf(answerText(answer));
   count(session, of, answer);
   if (!summary) throw new AiFailure("api", langText("Nie udało się podsumować rozmowy.", "The conversation could not be summed up."));
@@ -221,7 +224,7 @@ async function step(run: Run, place: Workplace, state: { pauses: number; cut: nu
   if (session.context >= compactAt(of, session.contextSize)) await sumUp(run, true);
   setStep(run, "thinking");
   const display = new Display(session, of.tellsProgress);
-  const request = requestBody({ model: of, effort: session.effort, system: session.system, tools: toolsFor(session.web, session.extras), messages: session.messages, container: state.container });
+  const request = requestBody({ model: of, effort: session.effort, system: session.system, tools: toolsOf(session), messages: session.messages, container: state.container });
   let answer: Answer;
   try { answer = await askModel(run, request, (partial, index) => { display.show(partial, index); if (index >= 0) setStep(run, "writing"); }, () => display.takeBack()); } catch (error) {
     if (error instanceof Stopped && error.answer) { const kept = stoppedBlocks(error.answer); if (kept.length) session.messages.push({ role: "assistant", content: kept }); }
@@ -313,6 +316,9 @@ export function say(session: Session, message: Message, branch: string | null): 
   unsent.set(session.id, { message, branch });
   return during(session, begin);
 }
+
+/** Runs the work of a team as the work of its session: it shows as at work, can be stopped, and a failure is told in it. */
+export const workOn = during;
 
 /** Goes on after a failure, with the conversation as it is. */
 export const tryAgain = (session: Session): Promise<void> => during(session, begin);

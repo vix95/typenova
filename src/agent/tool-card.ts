@@ -30,6 +30,7 @@ function wordsOf(entry: ToolEntry, session: Session): { icon: IconName; verb: st
     case "explore": return { icon: "search", verb: langText("Pomocnik sprawdza", "A helper looks into"), target: text(input.task).split("\n")[0] };
     case "present_plan": return { icon: "note", verb: langText("Plan", "Plan"), target: "" };
     case "take_screenshot": return { icon: "image", verb: text(input.why) || langText("Robi zrzut ekranu", "Takes a screenshot"), target: typeof input.monitor === "number" ? `monitor ${input.monitor}` : langText("cały ekran", "the whole screen") };
+    case "delegate": return { icon: "team", verb: langText(`Przekazuje: ${text(input.member)}`, `Hands to ${text(input.member)}`), target: text(input.task).split("\n")[0] };
     case "schedule_wakeup": { const minutes = wakeMinutes(typeof input.minutes === "number" ? input.minutes : 0); return { icon: "history", verb: langText(`Następna runda pętli za ${minutes} min`, `Next round of the loop in ${minutes} min`), target: text(input.reason) }; }
     case "web_search": return { icon: "search", verb: langText("Szuka w internecie", "Searches the web for"), target: text(input.query) };
     case "web_fetch": return { icon: "arrowRight", verb: langText("Czyta stronę", "Reads the page"), target: text(input.url) };
