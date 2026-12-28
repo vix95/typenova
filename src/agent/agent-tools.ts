@@ -3,12 +3,15 @@ import { documentState } from "../documents/document-state";
 import { sameSessionPath } from "../documents/session";
 import { langText } from "../i18n/language";
 import { addEntry, askPerson, changed, setStaying, type Run } from "./agent-run";
-import { commandOutput, editFile, findFiles, OUTSIDE, readFile, readWritten, runCommand, searchText, Stopped, stopCommand, writeFile, type Change, type ReadResult } from "./agent-backend";
+import { commandOutput, editFile, findFiles, OUTSIDE, readFile, readWritten, runCommand, searchText, Stopped, stopCommand, takeScreenshot, writeFile, type Change, type ReadResult } from "./agent-backend";
 import { listed, modeNote, type ProjectContext } from "./context-model";
+import { agentModel } from "./agent-model";
 import { callServer, isServerOn, runHooks } from "./extras";
 import { scheduleWake } from "./loop-state";
+import { mediaBlock, shrinkPicture } from "./media";
+import { knownModels } from "./models";
 import { serverResult, type ExtraTool, type Hook } from "./extras-model";
-import { changeVerdict, commandVerdict, isCatastrophic, isGrave, ruleFor } from "./permission-model";
+import { changeVerdict, commandVerdict, isCatastrophic, isGrave, ruleFor, SCREEN_RULE, screenVerdict } from "./permission-model";
 import { rulesOf, setRules } from "./session-store";
 import { countRows, diffRows, homeOf, shortPath, type Session, type ToolEntry } from "./session-model";
 import type { Block, ToolCall } from "./stream-model";
@@ -48,9 +51,9 @@ function ofSkill(place: Workplace, path: string): boolean {
 
 // ---- Looking
 
-function readContent(session: Session, path: string, result: ReadResult): ToolResult {
+async function readContent(session: Session, path: string, result: ReadResult): Promise<ToolResult> {
   if (result.kind === "folder") return { content: result.names.join("\n") || "(empty folder)" };
-  if (result.kind === "media") return { content: [{ type: result.mediaType === "application/pdf" ? "document" : "image", source: { type: "base64", media_type: result.mediaType, data: result.data } }] };
+  if (result.kind === "media") return { content: [await mediaBlock(agentModel(session.model, knownModels()), path, result.mediaType, result.data)] };
   session.seen[seenKey(session.folder, path)] = result.stamp;
   if (!result.total) return { content: "(empty file)" };
   return { content: result.to < result.total || result.from > 1 ? `${result.text}\n(lines ${result.from}-${result.to} of ${result.total})` : result.text };
@@ -62,7 +65,7 @@ async function look(place: Workplace, name: ToolName, input: Record<string, unkn
     const result = await mayLeave(run, entry, path, ofSkill(place, path), outside => readFile(folder, path, outside, number(input.offset), number(input.limit)));
     if (!result) return refused(`reading ${path}`);
     entry.result = result.kind === "text" ? langText(`${result.to - result.from + 1} wierszy`, `${result.to - result.from + 1} lines`) : result.kind === "folder" ? langText(`${result.names.length} pozycji`, `${result.names.length} items`) : result.mediaType;
-    return readContent(run.session, path, result);
+    return await readContent(run.session, path, result);
   }
   const trusted = path !== "" && ofSkill(place, `${path}/x`);
   if (name === "find_files") {
@@ -165,6 +168,21 @@ async function stayingCommand(place: Workplace, name: ToolName, id: string, entr
   return { content: `${result.output.trimEnd() || "(no output)"}\n(${result.running ? "still running" : `ended, exit code ${result.code ?? "unknown"}`})` };
 }
 
+// ---- The screen
+
+async function screen(place: Workplace, input: Record<string, unknown>, entry: ToolEntry): Promise<ToolResult> {
+  const { run } = place, home = homeOf(run.session), monitor = number(input.monitor) ?? null;
+  if (screenVerdict(run.session.mode, rulesOf(home)) === "ask") {
+    const decision = await askPerson(run, entry, { kind: "screen", monitor });
+    if (!decision.allow) return refused("the screenshot", decision.note);
+    if (decision.always) setRules(home, [...rulesOf(home), SCREEN_RULE]);
+  }
+  const shot = await takeScreenshot(monitor), picture = await shrinkPicture(shot.mediaType, shot.data);
+  entry.result = `${shot.width} × ${shot.height}`;
+  const about = `A screenshot of ${monitor ? `monitor ${monitor}` : "all monitors together"} (${shot.monitors} in all), ${shot.width} × ${shot.height} pixels${picture.width && picture.width !== shot.width ? `, shown to you as ${picture.width} × ${picture.height}` : ""}.`;
+  return { content: [{ type: "image", source: { type: "base64", media_type: picture.mediaType, data: picture.data } }, { type: "text", text: about }] };
+}
+
 // ---- The person
 
 async function ask(place: Workplace, input: Record<string, unknown>, entry: ToolEntry): Promise<ToolResult> {
@@ -220,6 +238,7 @@ async function carryOut(place: Workplace, name: ToolName, input: Record<string, 
     case "present_plan": return plan(place, entry);
     case "use_skill": return skill(place, input);
     case "explore": return { content: await place.helper(text(input.task), entry) };
+    case "take_screenshot": return screen(place, input, entry);
     case "schedule_wakeup": {
       const result = scheduleWake(place.run.session.id, number(input.minutes) ?? 0, text(input.reason));
       entry.result = result.content;

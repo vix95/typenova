@@ -9,6 +9,7 @@ import { addEntry, beginRun, changed, dropEntries, endRun, runOf, setStep, type 
 import { agentModel, compactAt, contextOf, costOf, requestBody, type AgentModel } from "./agent-model";
 import { askWithRetry } from "./ask-model";
 import { prepareKit } from "./kit";
+import { mediaBlock } from "./media";
 import { commandShell, readContext, readFile, readWritten, Stopped } from "./agent-backend";
 import { runTool, seenKey, toolEntry, type Workplace } from "./agent-tools";
 import { taskBlocks } from "./task-mention";
@@ -102,7 +103,7 @@ async function userBlocks(session: Session, context: ProjectContext, message: Me
       const file = await readFile(session.folder, path, false);
       if (file.kind === "text") { session.seen[seenKey(session.folder, path)] = file.stamp; blocks.push(textBlock(`<file path="${path}">\n${file.text}</file>`)); }
       else if (file.kind === "folder") blocks.push(textBlock(`<folder path="${path}">\n${file.names.join("\n")}\n</folder>`));
-      else blocks.push({ type: file.mediaType === "application/pdf" ? "document" : "image", source: { type: "base64", media_type: file.mediaType, data: file.data } });
+      else blocks.push(await mediaBlock(modelOf(session), path, file.mediaType, file.data));
     } catch { /* not a file of the folder: the words stay as they are */ }
   }
   for (const task of taskBlocks(message.text)) blocks.push(textBlock(task));

@@ -18,7 +18,12 @@ async function keptName(path: string): Promise<string> {
 }
 
 async function readPages(path: string): Promise<string[]> {
-  const [pdfjs, data] = await Promise.all([loadPdfJs(), readFile(path)]);
+  return pagesOf(await readFile(path));
+}
+
+/** The text of every page of a PDF given as its bytes, up to the limits. */
+export async function pagesOf(data: Uint8Array): Promise<string[]> {
+  const pdfjs = await loadPdfJs();
   const task = pdfjs.getDocument({ data, isEvalSupported: false }), pages: string[] = [];
   try {
     const pdf = await task.promise;

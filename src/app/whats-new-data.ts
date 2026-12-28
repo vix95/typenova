@@ -10,6 +10,7 @@ export interface NewsEntry {
 
 /** The entries shown; add the new version at the top and the list keeps the last five. */
 const ENTRIES: readonly NewsEntry[] = [
+  { version: "0.5.227", date: "2026-12-28", pl: "Kod: agent czyta PDF z każdym modelem i sam robi zrzuty ekranu.", en: "Code: the agent reads PDF files with every model and takes screenshots." },
   { version: "0.5.226", date: "2026-12-28", pl: "Czat: rozmowa z dowolnym modelem, w chmurze albo lokalnym, obok strony Kod.", en: "Chat: a conversation with any model, in the cloud or local, next to the Code page." },
   { version: "0.5.225", date: "2026-12-28", pl: "Kod: modele lokalne z Hugging Face uruchamiane przez TypeNova, bez innych programów.", en: "Code: local models from Hugging Face run by TypeNova, without other programs." },
   { version: "0.5.224", date: "2026-12-28", pl: "Kod: modele OpenAI, OpenRouter, Mistral, Groq, Bedrock i lokalne oraz dziennik aktywności.", en: "Code: OpenAI, OpenRouter, Mistral, Groq, Bedrock and local models, and an activity log." },

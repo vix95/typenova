@@ -1,6 +1,6 @@
 /** The tools the agent has: how they are described to the model, and the check of what it asks for (the service passes the input on as it is written, so nothing runs before it fits its description). Pure: no DOM. */
 
-export type ToolName = "read_file" | "write_file" | "edit_file" | "find_files" | "search_text" | "run_command" | "command_output" | "stop_command" | "update_todos" | "ask_user" | "use_skill" | "explore" | "present_plan" | "schedule_wakeup";
+export type ToolName = "read_file" | "write_file" | "edit_file" | "find_files" | "search_text" | "run_command" | "command_output" | "stop_command" | "update_todos" | "ask_user" | "use_skill" | "explore" | "present_plan" | "schedule_wakeup" | "take_screenshot";
 
 type Kind = "string" | "integer" | "boolean" | "strings" | "todos" | "questions";
 interface Field { kind: Kind; about: string; required?: true }
@@ -62,6 +62,10 @@ const SPECS: Record<ToolName, Spec> = {
     fields: { task: { kind: "string", about: "What to find out, with everything the helper needs to know and what the answer should contain.", required: true } },
   },
   present_plan: { about: "Shows your plan to the person for approval. Only while the way of working is planning. The plan says what will be changed, where and how it will be checked, so that it can be judged without the conversation.", fields: { plan: { kind: "string", about: "The plan, as Markdown.", required: true } } },
+  take_screenshot: {
+    about: "Takes a picture of the screen of the person's computer and shows it to you: all monitors together, or one of them. Use it to see a program or a page you started, or what the person points to. The person may be asked first.",
+    fields: { monitor: { kind: "integer", about: "The monitor, counted from 1; all of them together when it is left out." }, why: { kind: "string", about: "What you want to see, in a few words in the language of the person; it is shown to them.", required: true } },
+  },
   schedule_wakeup: {
     about: "Only in a round of a /loop without a fixed interval: chooses when the next round begins, counted from the end of this one. Without it the loop ends after this round.",
     fields: { minutes: { kind: "integer", about: "Minutes to wait, 1 to 60.", required: true }, reason: { kind: "string", about: "Why this time, in a few words in the language of the person; it is shown to them." } },

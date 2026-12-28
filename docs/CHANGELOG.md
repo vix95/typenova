@@ -2,6 +2,17 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.227] - 2026-12-28
+
+### Added
+
+- Code page: the agent reads PDF files with every provider. A Claude model gets the file itself, another cloud service, Amazon Bedrock or a local model gets the text of each page, also for a file named with `@`. A scanned PDF without text is said to be one.
+- Code page: the agent can take a screenshot of one monitor or of all (`take_screenshot`). It asks first, unless the session works without asking, and the question can allow screenshots in the folder for good. A picture larger than 1568 pixels on a side is made smaller before it is sent.
+
+### Fixed
+
+- Chat page: a deleted chat that was open no longer stays in view for a moment before the new chat begins.
+
 ## [0.5.226] - 2026-12-28
 
 ### Added

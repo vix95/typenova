@@ -123,6 +123,12 @@ export function commandVerdict(command: string, mode: Mode, rules: readonly stri
   return parts?.every(words => onlyLooks(words) || rules.some(rule => fits(rule, words))) ? "allow" : "ask";
 }
 
+/** The rule of a folder that allows pictures of the screen without a question. */
+export const SCREEN_RULE = "screen:take";
+
+/** A picture of the screen may show anything of the person's, so it is asked for, unless the way of working is without questions or the folder allows it. */
+export const screenVerdict = (mode: Mode, rules: readonly string[]): Verdict => (mode === "auto" || mode === "full" || rules.includes(SCREEN_RULE) ? "allow" : "ask");
+
 /** The inside of a repository is changed by git only; what tells an agent what it may do is not changed without a question. */
 export const isInnerGit = (path: string): boolean => path.replace(/\\/g, "/").split("/").some(part => part.toLowerCase() === ".git");
 const isGuarded = (path: string): boolean => /(?:^|\/)\.claude\/|(?:^|\/)\.mcp\.json$|(?:^|\/)\.(?:env|npmrc|netrc|bashrc|zshrc|profile|gitconfig)(?:\.|$)/i.test(path.replace(/\\/g, "/"));

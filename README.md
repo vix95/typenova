@@ -110,6 +110,8 @@ Name a task of the Tasks page with `#` (or `/task`): the list offers the open ta
 
 When the agent has several questions, they come one at a time, with "1/3", Previous and Next, and your answers stay when you go back. A right click on a session opens its menu.
 
+The agent reads pictures and PDF files of the project, with every provider: a Claude model gets the file itself, another service or a local model gets the text of the PDF. It can also take a screenshot, of one monitor or of all, to see what a program looks like: it asks first, unless the session works without asking, and "Always allow screenshots in this folder" spares the question next time. A large screenshot is made smaller before it is sent.
+
 ![The Code page: the second of three questions of the agent, with Previous and Next](docs/screenshots/typenova-code-questions.png)
 
 A click on the meter in the head of a session (or `/context`) shows what takes up the context: the rules, the skills, your instructions, the tools, the conversation, the room left and the room kept for summing up, and sums the conversation up when you ask.
