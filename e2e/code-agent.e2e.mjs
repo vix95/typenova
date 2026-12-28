@@ -148,8 +148,15 @@ test("the model, the effort and the size of the context are chosen, and a long c
     await app.evaluate(`document.documentElement.dataset.theme = 'dark'; delete document.documentElement.dataset.contrast`);
     await app.key("ArrowRight", "ArrowRight", 39);
     await app.waitFor(`/Duży|High/.test(document.querySelector('.code-bar .code-effort').getAttribute('aria-label')) && document.querySelectorAll('.code-bar .code-effort .code-effort-empty').length === 2 && /Myśli dłużej|Thinks longer/.test(document.querySelector('.code-effort-about').textContent)`, { what: "the arrow sets a higher effort at once and the bars rise" });
+    assert.equal(await app.evaluate(`document.querySelector('.code-effort-slider').classList.contains('is-ultra')`), false, "a middle level keeps the marker");
+    // The greatest level is "ultra": a rainbow, with no dots and no border of the native range on it.
+    await app.key("End", "End", 35);
+    await app.waitFor(`/Największy|Greatest/.test(document.querySelector('.code-bar .code-effort').getAttribute('aria-label')) && document.querySelector('.code-effort-slider').classList.contains('is-ultra') && getComputedStyle(document.querySelector('.code-effort-fill'), '::before').opacity === '1'`, { what: "End sets the greatest effort, shown as a rainbow" });
+    const ultra = await app.evaluate(`(() => { const slider = document.querySelector('.code-effort-slider'); return { dots: [...slider.querySelectorAll('.code-effort-dot')].map(dot => getComputedStyle(dot).opacity), border: getComputedStyle(slider.querySelector('.code-effort-range')).borderTopWidth }; })()`);
+    assert.deepEqual(ultra, { dots: ["0", "0", "0", "0", "0"], border: "0px" }, "no dark dots and no border lie on the rainbow");
+    await shot(app, "effort-ultra");
     await app.key("Home", "Home", 36);
-    await app.waitFor(`/Mały|Low/.test(document.querySelector('.code-bar .code-effort').getAttribute('aria-label'))`, { what: "Home sets the lowest effort" });
+    await app.waitFor(`/Mały|Low/.test(document.querySelector('.code-bar .code-effort').getAttribute('aria-label')) && !document.querySelector('.code-effort-slider').classList.contains('is-ultra')`, { what: "Home sets the lowest effort and the rainbow goes" });
     await app.key("Escape", "Escape", 27);
     await app.waitFor(`document.querySelector('.code-effort-menu').hidden && document.activeElement?.classList.contains('code-effort')`, { what: "Escape closes the window and gives the focus back" });
     await app.evaluate(`document.querySelectorAll('.code-bar .menu-holder > button')[3].click()`);

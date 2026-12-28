@@ -237,18 +237,24 @@
 .code-effort { gap: 7px; }
 .code-effort-glyph { flex: none; width: 16px; height: 12px; fill: currentColor; }
 .code-effort-glyph > .code-effort-empty { opacity: .3; }
-/* Its window: a slider from "Faster" to "Smarter", as in Atomic Chat. The track, its filled part and a dot for each level lie under a native range, whose own track is clear and whose knob is drawn here; the knob is 24px and runs 2px inside the ends, so a level sits at 14px + share × (width - 28px). */
+/* Its window: a slider from "Faster" to "Smarter", as in Atomic Chat. The track, its filled part and a dot for each level lie under a native range, whose own track is clear, without the border every input has, and whose knob is drawn here; the knob is 24px and runs 2px inside the ends, so a level sits at 14px + share × (width - 28px). The dots show only the levels above the one in use. */
 .code-effort-menu { width: 320px; padding: 14px; }
 .code-effort-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; font-size: 13px; }
 .code-effort-head > span { color: var(--soft); }
 .code-effort-head > b { font-weight: 650; }
 .code-effort-ends { display: flex; justify-content: space-between; margin-bottom: 6px; color: var(--soft); font-size: 12px; }
-.code-effort-slider { position: relative; height: 28px; }
+.code-effort-slider { --effort-rainbow: linear-gradient(90deg, var(--effort-ultra-1), var(--effort-ultra-2), var(--effort-ultra-3), var(--effort-ultra-4), var(--effort-ultra-3), var(--effort-ultra-2), var(--effort-ultra-1)); position: relative; height: 28px; }
 .code-effort-track { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; background: var(--hover); }
 .code-effort-fill { position: absolute; top: 0; bottom: 0; left: 0; width: calc(28px + var(--effort-share, 0) * (100% - 28px)); border-radius: 14px; background: var(--accent); }
 .code-effort-dot { position: absolute; top: 50%; left: calc(14px + var(--effort-at) * (100% - 28px)); width: 4px; height: 4px; border-radius: 50%; background: var(--soft); transform: translate(-50%, -50%); }
-.code-effort-dot.is-filled { background: var(--onink); }
-.code-effort-range { position: absolute; top: 0; left: 2px; width: calc(100% - 4px); height: 28px; margin: 0; background: transparent; cursor: pointer; appearance: none; }
+.code-effort-dot.is-filled { opacity: 0; }
+/* The greatest level of the model is "ultra": the filled part turns into a rainbow, and a blurred copy of it glows under the slider, behind the words of the window.
+   The rainbow is twice as wide as the slider and goes from blue to orange and back, so moving it by its whole width loops without a seam (the motion is under prefers-reduced-motion below). */
+.code-effort-fill::before, .code-effort-slider::before { content: ""; position: absolute; border-radius: 14px; background: var(--effort-rainbow) 0 0 / 200% 100%; opacity: 0; }
+.code-effort-fill::before { inset: 0; }
+.code-effort-slider::before { z-index: -1; inset: 3px 6px; filter: blur(10px) opacity(.6); }
+.code-effort-slider.is-ultra::before, .code-effort-slider.is-ultra .code-effort-fill::before { opacity: 1; }
+.code-effort-range { position: absolute; top: 0; left: 2px; width: calc(100% - 4px); height: 28px; margin: 0; border: 0; background: transparent; cursor: pointer; appearance: none; }
 .code-effort-range:focus-visible { outline: none; }
 .code-effort-range::-webkit-slider-runnable-track { height: 28px; background: transparent; }
 .code-effort-range::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: 2px; border: 0; border-radius: 50%; background: var(--page); box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 35%, transparent); appearance: none; }
@@ -314,8 +320,14 @@
 @media (prefers-reduced-motion: no-preference) {
   .code-session-mark[data-state="running"] { animation: code-turn 1s linear infinite; }
   .code-pulse { animation: code-pulse 1.4s ease-in-out infinite; }
+  /* The rainbow of the greatest effort fades in, flows toward "Smarter" with its glow in step, and the glow breathes. Below that level both are hidden and stand still. */
+  .code-effort-fill::before, .code-effort-slider::before { transition: opacity .35s ease; animation: code-effort-flow 7s linear infinite paused; }
+  .code-effort-slider::before { animation: code-effort-flow 7s linear infinite paused, code-effort-glow 1.8s ease-in-out infinite alternate paused; }
+  .code-effort-slider.is-ultra::before, .code-effort-slider.is-ultra .code-effort-fill::before { animation-play-state: running; }
   @keyframes code-turn { to { transform: rotate(1turn); } }
   @keyframes code-pulse { 50% { opacity: .25; } }
+  @keyframes code-effort-flow { to { background-position: -200% 0; } }
+  @keyframes code-effort-glow { from { filter: blur(9px) opacity(.3); } to { filter: blur(12px) opacity(.9); } }
 }
 
 /* The agent files a project has, and moving them after the person agreed (kit-move-dialog.ts). */

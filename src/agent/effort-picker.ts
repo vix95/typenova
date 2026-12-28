@@ -1,4 +1,4 @@
-/** The effort of the model. The button under the field has rising bars filled up to the level in use, as in Claude Code; its window is a slider from "Faster" to "Smarter", as in Atomic Chat, with a dot for each level the model knows. */
+/** The effort of the model. The button under the field has rising bars filled up to the level in use, as in Claude Code; its window is a slider from "Faster" to "Smarter", as in Atomic Chat, with a dot for each level the model knows, which turns into a moving rainbow at the greatest level ("ultra"). */
 import { langText } from "../i18n/language";
 import { el } from "../ui/element";
 import { installPopMenu } from "../ui/pop-menu";
@@ -65,7 +65,7 @@ export function effortPicker(host: EffortHost): { element: HTMLElement; refresh:
   holder.append(button, menu);
 
   const label = (): string => langText("Wysiłek modelu", "Effort of the model");
-  /** Shows the level at `index` of the model's levels: the words, the filled part and the dots under it. */
+  /** Shows the level at `index` of the model's levels: the words, the filled part, the dots above it and the rainbow of the greatest level. */
   const show = (index: number): void => {
     const all = host.levels(), effort = all[index], share = all.length > 1 ? index / (all.length - 1) : 0;
     level.textContent = shortName(effort);
@@ -73,6 +73,7 @@ export function effortPicker(host: EffortHost): { element: HTMLElement; refresh:
     range.value = String(index);
     range.setAttribute("aria-valuetext", effortName(effort));
     slider.style.setProperty("--effort-share", String(share));
+    slider.classList.toggle("is-ultra", all.length > 1 && index === all.length - 1);
     [...dots.children].forEach((dot, at) => dot.classList.toggle("is-filled", at <= index));
   };
   const draw = (): void => {

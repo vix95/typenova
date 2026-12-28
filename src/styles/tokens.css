@@ -3,7 +3,7 @@
  * One colour says one thing: the marker (--mark) is only ever "you are here"; a whole row in use has a light wash of it (--here). Every other file takes its colours from here and has none of its own.
  * The marker is the accent the person chooses in the settings, and it is the only accent: links, focus rings, active lines and buttons that lead take it too, as --accent
  * (the marker deep enough to be read on the page). No part has a blue or any accent of its own; the colours that mean a kind of thing (syntax, added and deleted,
- * callouts, highlights, groups of the map, the terminal palette, sticky notes) are not accents and stay as they are.
+ * callouts, highlights, groups of the map, the terminal palette, sticky notes, the rainbow of the greatest effort) are not accents and stay as they are.
  */
 :root {
   color-scheme: light;
@@ -12,6 +12,8 @@
   --mark: var(--marker-yellow); --markink: #191c1c; --chg: #a8660a; --code: #f6f7f7; --pop: #fff; --onink: #fff;
   --ui-added: #24784a; --ui-deleted: #b3372f; --ui-info: #2f62b5; --ui-special: #7c3f96;
   --syn-keyword: #8c2f6b; --syn-string: #24784a; --syn-number: #6d3fa5; --syn-name: #2f62b5; --syn-type: #12685a; --syn-comment: #3b7d23;
+  /* The greatest effort of a model is "ultra": a rainbow from blue to orange, as in Atomic Chat, in every look. */
+  --effort-ultra-1: #2f7dff; --effort-ultra-2: #8a5cff; --effort-ultra-3: #ef3fb5; --effort-ultra-4: #ff6a3d;
   --ui-shadow-popover: 0 6px 22px rgb(20 32 30 / .16);
   --ui-scrim: rgb(20 32 30 / .28);
 }

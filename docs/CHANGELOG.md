@@ -2,6 +2,16 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.232] - 2026-12-28
+
+### Changed
+
+- Code and Chat pages: at the greatest effort of the model the slider turns into a rainbow from blue to orange, as in Atomic Chat, that flows toward "Smarter" with a breathing glow. It stands still when the system asks for less motion.
+
+### Fixed
+
+- Window of the effort: the slider no longer shows the thin border every input has, and no dark dots lie on its filled part. The dots mark only the levels above the one in use.
+
 ## [0.5.231] - 2026-12-28
 
 ### Added
