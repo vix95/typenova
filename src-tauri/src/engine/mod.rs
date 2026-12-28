@@ -5,6 +5,7 @@
 mod fetch;
 mod hardware;
 mod hub;
+mod places;
 mod runtime;
 mod server;
 
@@ -86,10 +87,42 @@ pub async fn engine_remove(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn engine_hub_search(words: String) -> Result<Value, String> { away(move || hub::search(&words)).await }
+pub async fn engine_hub_search(words: String, sort: String) -> Result<Value, String> { away(move || hub::search(&words, &sort)).await }
 
 #[tauri::command]
 pub async fn engine_hub_files(repo: String) -> Result<Vec<hub::HubFile>, String> { away(move || hub::files(&repo)).await }
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Folders {
+  /// The folder of the downloads the person chose; none for the one in the data of TypeNova.
+  main: Option<String>,
+  /// The one in the data of TypeNova.
+  default: String,
+  /// The folders of the person's own, only read.
+  extra: Vec<String>,
+}
+
+fn folders_of(data: &std::path::Path) -> Folders {
+  let places = places::read(data);
+  Folders { main: places.main, default: places::default_folder(data).to_string_lossy().to_string(), extra: places.extra }
+}
+
+#[tauri::command]
+pub async fn engine_folders(app: AppHandle) -> Result<Folders, String> {
+  let data = data(&app)?;
+  away(move || Ok(folders_of(&data))).await
+}
+
+/// Keeps the folders of the models: the main one (none for the one in the data of TypeNova) and the person's own.
+#[tauri::command]
+pub async fn engine_set_folders(app: AppHandle, main: Option<String>, extra: Vec<String>) -> Result<Folders, String> {
+  let data = data(&app)?;
+  away(move || {
+    places::save(&data, &places::Places { main, extra })?;
+    Ok(folders_of(&data))
+  }).await
+}
 
 /// Downloads a model; true when it is there, false when the person cancelled (what came stays to be continued).
 #[tauri::command]

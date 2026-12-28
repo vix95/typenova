@@ -5,7 +5,7 @@ import { appConfirm } from "../ui/dialogs";
 import { el, iconButton, textButton } from "../ui/element";
 import { menuButton, type MenuItem } from "../ui/menu-button";
 import { showToast } from "../ui/toast";
-import { agentModel, contextSizes, isOutsideModel, validContext, validEffort, type AgentModel, type Effort } from "./agent-model";
+import { agentModel, contextSizes, isOutsideModel, validContext, validEffort, type AgentModel } from "./agent-model";
 import type { Message } from "./agent-run";
 import { bestFiles, nameAt, type Listed } from "./context-model";
 import { openModelPicker } from "./model-picker";
@@ -14,6 +14,7 @@ import { MODES, type Mode } from "./permission-model";
 import { providerById, providerName } from "./provider-list";
 import { openProviders } from "./providers-dialog";
 import { openEngine } from "./engine-dialog";
+import { effortPicker } from "./effort-picker";
 import { openSampling, samplingTaken, samplingWords } from "./sampling-dialog";
 import type { Choices } from "./session-model";
 import { taskOffers } from "./task-mention";
@@ -51,7 +52,7 @@ const modeAbout = (mode: Mode): string => ({
   plan: langText("Tylko planuj, niczego nie zmieniaj", "Only plan, change nothing"), auto: langText("Bez pytania, poza tym, czego nie da się cofnąć", "Without asking, except for what cannot be undone"),
   full: langText("Całkowicie bez pytania, także o polecenia niszczące, poza szkodą dla systemu", "Fully without asking, destructive commands too, except harm to the system"),
 })[mode];
-export const effortName = (effort: Effort): string => ({ low: langText("Mały wysiłek", "Low effort"), medium: langText("Średni wysiłek", "Medium effort"), high: langText("Duży wysiłek", "High effort"), xhigh: langText("Bardzo duży wysiłek", "Very high effort"), max: langText("Największy wysiłek", "Greatest effort") })[effort];
+export { effortName } from "./effort-picker";
 export const tokens = (count: number): string => (count >= 1_000_000 ? langText(`${count / 1_000_000} mln`, `${count / 1_000_000}M`) : langText(`${Math.round(count / 1000)} tys.`, `${Math.round(count / 1000)}k`));
 
 export function choiceButton(title: () => string, value: () => string, items: () => (MenuItem | null)[]): { element: HTMLElement; refresh: () => void } {
@@ -110,7 +111,7 @@ function choiceButtons(host: ComposerHost): { elements: HTMLElement[]; refresh: 
   const all = [
     choiceButton(() => langText("Sposób pracy", "Way of working"), () => modeName(host.choices().mode), () => MODES.map(mode => ({ label: modeAbout(mode), checked: host.choices().mode === mode, run: () => void chooseMode(host, mode) }))),
     choiceButton(() => (host.team?.() ? langText("Domyślny model członków zespołu, którzy nie mają własnego", "The default model of the members of the team who have none of their own") : langText("Model", "Model")), () => of().label.replace(/^Claude /, ""), () => modelItems(host.choices().model, item => chooseModel(host, item))),
-    choiceButton(() => langText("Wysiłek modelu", "Effort of the model"), () => effortName(host.choices().effort), () => of().efforts.map(effort => ({ label: effortName(effort), checked: host.choices().effort === effort, run: () => host.setChoices({ effort }) }))),
+    effortPicker({ levels: () => of().efforts, current: () => host.choices().effort, choose: effort => host.setChoices({ effort }) }),
     choiceButton(() => langText("Rozmiar kontekstu: ile rozmowy model pamięta, zanim ją podsumuje", "Size of the context: how much of the conversation the model keeps before it sums it up"), () => langText(`Kontekst ${tokens(host.choices().contextSize)}`, `Context ${tokens(host.choices().contextSize)}`), () => contextSizes(of()).map(size => ({
       label: `${tokens(size)} ${langText("tokenów", "tokens")}`, checked: host.choices().contextSize === size, run: () => host.setChoices({ contextSize: size }),
     }))),

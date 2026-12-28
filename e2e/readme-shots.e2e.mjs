@@ -278,6 +278,9 @@ test("the Code page: local models found on Hugging Face and run by TypeNova", { 
     await app.waitFor(`document.querySelectorAll('.code-engine-repo').length === 4`, { what: "the most downloaded models" });
     await app.evaluate(`document.querySelector('.code-engine-repo-head').click()`);
     await app.waitFor(`document.querySelectorAll('.code-engine-file').length === 5`, { what: "the files of a model" });
+    // The files of the model are the subject; the folders above would show the path of the person's data.
+    await app.evaluate(`document.querySelector('.code-engine-sorts').parentElement.scrollIntoView({ block: "start" })`);
+    await app.sleep(200);
     await shot(app, "code-local-models");
   } finally { delete process.env.TYPENOVA_E2E_HF_URL; delete process.env.TYPENOVA_E2E_LLAMA_COMMAND; await app.stop(); fs.rmSync(path.join(appData(), "models"), { recursive: true, force: true }); await hub.close(); await claude.close(); }
 });
@@ -310,7 +313,7 @@ test("the Chat page: a conversation with a model, beside the earlier chats", { s
   } finally { await app.stop(); await claude.close(); }
 });
 
-test("the Code page: My team at work, with the flow, a member that asks, and the log", { skip, ...TIMEOUT }, async () => {
+test("the page My team at work, with the flow, a member that asks, and the log", { skip, ...TIMEOUT }, async () => {
   const folder = demoVault("shots-code-team");
   const systemOf = body => body.system.map(part => part.text).join("\n");
   const claude = await startFakeClaude(body => {
@@ -326,9 +329,8 @@ test("the Code page: My team at work, with the flow, a member that asks, and the
     await prepare(app);
     await giveKey(app);
     await prepare(app);
-    await app.click("#sidebarCodeTab");
+    await app.click("#sidebarTeamTab");
     await app.waitFor(`document.querySelector('.code-folder small')?.textContent === 'main'`, { what: "the folder with its branch", timeout: 30000 });
-    await press(app, "/^(Mój zespół|My team)$/", ".team-start");
     await app.click(".team-choose");
     await item("/(utwórz i ustaw|make and set up)/");
     await app.click(".team-new");

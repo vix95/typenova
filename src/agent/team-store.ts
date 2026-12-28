@@ -16,3 +16,6 @@ export function saveTeam(team: Team): void {
 }
 
 export const deleteTeam = (id: string): void => store.set(store.get().filter(team => team.id !== id));
+
+/** Puts back the teams as they were: "Cancel" of the window of the teams. */
+export const restoreTeams = (list: readonly Team[]): void => store.set(structuredClone([...list]));

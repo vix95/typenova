@@ -4,10 +4,29 @@ export type Variant = "cpu" | "vulkan" | "cuda";
 export interface Gpu { name: string; memory: number; nvidia: boolean; driver: string }
 export interface Hardware { cpu: string; threads: number; memory: number; gpus: Gpu[]; recommended: Variant }
 export interface ModelSettings { context: number; gpuLayers: number | null; threads: number | null }
-export interface LocalModel { id: string; repo: string; file: string; size: number; settings: ModelSettings }
+/** `folder` is the folder the model was found in, `own` whether it is a folder of TypeNova (a model of a folder of the person's own is not removed). */
+export interface LocalModel { id: string; repo: string; file: string; size: number; settings: ModelSettings; folder: string; own: boolean }
 export interface EngineState { build: string; variants: { id: Variant; size: number }[]; installed: Variant | null; models: LocalModel[]; loaded: { id: string; ready: boolean } | null }
 export interface HubRepo { id: string; downloads: number; likes: number }
 export interface HubFile { path: string; size: number; sha256: string }
+/** The orders of the search of the hub. */
+export type HubSort = "trendingScore" | "downloads" | "likes";
+export const HUB_SORTS: readonly HubSort[] = ["trendingScore", "downloads", "likes"];
+export const isHubSort = (value: unknown): value is HubSort => HUB_SORTS.includes(value as HubSort);
+/** The folders of the models: `main` the one of the downloads the person chose (null for `default`, the one in the data of TypeNova), `extra` their own. */
+export interface ModelFolders { main: string | null; default: string; extra: string[] }
+/** At most this many folders of the person's own (as `places.rs` allows). */
+export const MAX_EXTRA_FOLDERS = 10;
+
+const sameFolder = (a: string, b: string): boolean => a.replace(/[\\/]+$/, "").toLowerCase() === b.replace(/[\\/]+$/, "").toLowerCase();
+
+/** The folders after the main one changed: the main one leaves the person's own, and a folder of downloads chosen before stays searched among them. */
+export function withMain(now: ModelFolders, main: string | null): { main: string | null; extra: string[] } {
+  const extra = now.extra.filter(folder => !main || !sameFolder(folder, main));
+  const before = now.main;
+  const keepBefore = before !== null && (!main || !sameFolder(before, main)) && !extra.some(folder => sameFolder(folder, before)) && extra.length < MAX_EXTRA_FOLDERS;
+  return { main, extra: keepBefore ? [...extra, before] : extra };
+}
 
 type Json = Record<string, unknown>;
 const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value);

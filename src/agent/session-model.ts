@@ -68,7 +68,7 @@ export interface MemberPart { id: string; name: string; access: Access; /** Its 
 export const homeOf = (session: Session): string => session.origin?.folder ?? session.folder;
 
 /** What the list of sessions shows without opening them. */
-export interface SessionHead { id: string; title: string; folder: string; created: number; updated: number; cost: number }
+export interface SessionHead { id: string; title: string; folder: string; created: number; updated: number; cost: number; /** A session of "My team". Not known yet (undefined) in a list kept before 0.5.230. */ team?: boolean }
 
 export interface Choices { model: string; effort: Effort; contextSize: number; mode: Mode; web: boolean; sampling: Sampling }
 export const defaultChoices = (): Choices => ({ model: AGENT_MODELS[0].id, effort: AGENT_MODELS[0].effort, contextSize: DEFAULT_CONTEXT, mode: "ask", web: true, sampling: {} });
@@ -77,7 +77,7 @@ export const newSession = (id: string, folder: string, choices: Choices, now: nu
   id, title: "", named: false, folder, created: now, updated: now, ...choices, system: "", messages: [], entries: [], todos: [], context: 0, cost: 0, changes: {}, seen: {}, toldMode: null, extras: [], origin: null, team: null, member: null, parent: null,
 });
 
-export const headOf = (session: Session): SessionHead => ({ id: session.id, title: session.title, folder: homeOf(session), created: session.created, updated: session.updated, cost: session.cost });
+export const headOf = (session: Session): SessionHead => ({ id: session.id, title: session.title, folder: homeOf(session), created: session.created, updated: session.updated, cost: session.cost, team: !!session.team });
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -131,7 +131,7 @@ export function parseHeads(raw: string): SessionHead[] {
   try {
     const value: unknown = JSON.parse(raw);
     if (!Array.isArray(value)) return [];
-    return value.filter(isRecord).filter(item => validId(text(item.id)) && text(item.folder)).map(item => ({ id: text(item.id), title: text(item.title), folder: text(item.folder), created: amount(item.created), updated: amount(item.updated), cost: amount(item.cost) }));
+    return value.filter(isRecord).filter(item => validId(text(item.id)) && text(item.folder)).map(item => ({ id: text(item.id), title: text(item.title), folder: text(item.folder), created: amount(item.created), updated: amount(item.updated), cost: amount(item.cost), ...(typeof item.team === "boolean" ? { team: item.team } : {}) }));
   } catch { return []; }
 }
 

@@ -1,4 +1,4 @@
-/** The "Code" page: the sessions of the agent on the left, the conversation in the middle, and beside it the steps and the changed files. Several sessions may be at work at once; the list shows which, and which wait for the person. */
+/** The "Code" and "My team" pages: the sessions of the agent (or of the teams) on the left, the conversation in the middle, and beside it the steps and the changed files, or the board of the team. Several sessions may be at work at once; the list shows which, and which wait for the person. The two pages are one view, moved into the one in use (`code-kind.ts`). */
 import { open as chooseFolder } from "@tauri-apps/plugin-dialog";
 import { AI_ENABLED_EVENT, aiEnabled } from "../ai/ai-enabled";
 import { openAiOptions } from "../ai/ai-options";
@@ -42,7 +42,7 @@ import { openModelPicker } from "./model-picker";
 import { openProviders } from "./providers-dialog";
 import { openEngine } from "./engine-dialog";
 import { openActivity } from "./activity-view";
-import { createSession, deleteSession, flushSessions, lastChoices, onSessionsChanged, openSession, rememberChoices, renameSession, rulesOf, sessionHeads, sessionsReady, setRules } from "./session-store";
+import { createSession, deleteSession, flushSessions, lastChoices, learnKinds, onSessionsChanged, openSession, rememberChoices, renameSession, rulesOf, sessionHeads, sessionsReady, setRules } from "./session-store";
 import { groupHeads, homeOf, type Choices, type Session, type SessionHead } from "./session-model";
 import { taskCommand, taskOffers } from "./task-mention";
 import { createTeamBoard, type TeamBoard } from "./team-board";
@@ -50,14 +50,19 @@ import { openTeams, problemText } from "./team-dialog";
 import { newTeamState, teamProblems } from "./team-model";
 import { installTeams, onTeamWork, runTeam } from "./team-run";
 import { lastTeam, rememberTeam, teamStart } from "./team-start";
-import { teamById } from "./team-store";
+import { teamById, teams } from "./team-store";
+import { CODE_KINDS, drawCounts, kindOf, kindTexts, lastKey, PLACES, type CodeKind } from "./code-kind";
 
-const SIDE_KEY = "typenova.agent.side", LAST_KEY = "typenova.agent.last", FILES_FRESH_MS = 20_000;
+const SIDE_KEY = "typenova.agent.side", FILES_FRESH_MS = 20_000;
 const INIT = "Get to know this project: its purpose, its structure, how it is built, run and tested, and the conventions its code follows. Then write what an agent that comes here for the first time has to know into CLAUDE.md in this folder, short and exact: the commands, the structure in a few lines, the rules that cannot be seen from a single file. If there is a CLAUDE.md already, read it and improve it. Leave out what is obvious from the names of the files.";
 
 let current: Session | null = null;
+/** The page in use: "Code" for the sessions of the coder, "My team" for those of the teams. */
+let kind: CodeKind = "code";
+/** The team a new session on "My team" begins with: the last one chosen, else the first. "" while there is none. */
+const draftTeam = (): string | null => (kind === "team" ? lastTeam() ?? teams()[0]?.id ?? "" : null);
 /** `copy`: the session is to work in a copy of the repository. `team`: the team it is to work as ("" while none is chosen), or null for a coder. */
-let draft: { folder: string | null; choices: Choices; copy: boolean; team: string | null } = { folder: null, choices: lastChoices(), copy: false, team: lastTeam() };
+let draft: { folder: string | null; choices: Choices; copy: boolean; team: string | null } = { folder: null, choices: lastChoices(), copy: false, team: null };
 let branch: string | null = null;
 /** The repository the folder is in, and how many of its servers and hooks are on, of how many. */
 let repository: string | null = null;
@@ -118,7 +123,7 @@ function filesNow(): Promise<string[]> {
 
 // ---- Choosing what is shown
 
-const rememberLast = (id: string): void => { try { localStorage.setItem(LAST_KEY, id); } catch { /* it is just not remembered */ } };
+const rememberLast = (id: string): void => { try { localStorage.setItem(lastKey(kind), id); } catch { /* it is just not remembered */ } };
 
 async function show(id: string): Promise<void> {
   const session = await openSession(id);
@@ -132,7 +137,7 @@ async function show(id: string): Promise<void> {
 }
 
 function beginNew(folder: string | null = folderNow()): void {
-  draft = { folder: folder ?? defaultTerminalRoot(), choices: lastChoices(), copy: false, team: lastTeam() };
+  draft = { folder: folder ?? defaultTerminalRoot(), choices: lastChoices(), copy: false, team: draftTeam() };
   current = null;
   draw();
   void lookAtFolder();
@@ -250,12 +255,15 @@ function goalAside(kind: "status" | "clear"): void {
 
 // ---- The list of sessions
 
-async function rename(target: SessionHead): Promise<void> {
+/** A session of the list, or the one in view. */
+type Named = Pick<SessionHead, "id" | "title" | "folder">;
+
+async function rename(target: Named): Promise<void> {
   const name = await askForName({ title: langText("Nazwa sesji", "Name of the session"), label: langText("Nazwa", "Name"), initialValue: target.title, confirmLabel: langText("Zapisz", "Save"), validate: value => (value ? null : langText("Wpisz nazwę.", "Write a name.")) });
   if (name) { await renameSession(target.id, name); drawHead(); }
 }
 
-async function erase(target: SessionHead): Promise<void> {
+async function erase(target: Named): Promise<void> {
   const sure = await appConfirm(langText(`Usunąć sesję „${titleNow(target)}”? Rozmowa zniknie na stałe. Zmienione pliki zostają.`, `Delete the session “${titleNow(target)}”? The conversation is gone for good. The changed files stay.`), { confirmLabel: langText("Usuń", "Delete"), primaryAction: "cancel" });
   if (!sure) return;
   stopRun(target.id);
@@ -292,14 +300,12 @@ function drawList(): void {
   window.clearTimeout(listTimer);
   // An open menu belongs to a row that would go: the list waits until it is closed.
   if (list.querySelector(".pop-menu:not([hidden])")) { listTimer = window.setTimeout(drawList, 250); return; }
-  const top = list.scrollTop, groups = groupHeads(sessionHeads());
-  list.setAttribute("aria-label", langText("Sesje agenta", "Sessions of the agent"));
+  const top = list.scrollTop, groups = groupHeads(sessionHeads().filter(item => kindOf(item) === kind));
+  list.setAttribute("aria-label", kindTexts(kind).list);
   list.replaceChildren(textButton("plain-button code-new", langText("Nowa sesja", "New session"), () => beginNew(), "plus"), ...groups.flatMap(group => [el("div", "side-label", basename(group.folder)), ...group.heads.map(sessionRow)]));
   if (!groups.length) list.append(el("p", "muted code-none", langText("Tu pojawią się Twoje sesje.", "Your sessions will appear here.")));
   list.scrollTop = top;
-  const waits = sessionHeads().filter(item => isWaiting(item.id)).length, works = sessionHeads().filter(item => isRunning(item.id)).length, badge = $("codeCount");
-  badge.textContent = waits ? langText("czeka", "waits") : works ? String(works) : "";
-  badge.classList.toggle("is-waiting", waits > 0);
+  drawCounts(sessionHeads(), isWaiting, isRunning);
 }
 
 // ---- The head of the conversation
@@ -434,11 +440,11 @@ function drawWelcome(): void {
   if (folder) choose.dataset.tooltip = folder;
   choose.insertAdjacentHTML("beforeend", ICONS.chevronDown);
   welcome.replaceChildren(
-    el("h1", "", langText("Co robimy?", "What shall we do?")),
-    el("p", "", langText("Agent czyta projekt, zmienia pliki i uruchamia polecenia w wybranym folderze. Korzysta z Twoich instrukcji (CLAUDE.md), umiejętności i poleceń.", "The agent reads the project, changes files and runs commands in the folder you choose. It uses your instructions (CLAUDE.md), skills and commands.")),
+    el("h1", "", kindTexts(kind).welcome),
+    el("p", "", kindTexts(kind).about),
     menuButton(choose, langText("Folder sesji", "Folder of the session"), folderItems),
-    teamStart({ team: () => draft.team, setTeam, openTeams: showTeams }),
-    ...(folder ? [textButton("quiet-button", extras.all ? langText(`Serwery MCP i hooki: włączone ${extras.on} z ${extras.all}`, `MCP servers and hooks: ${extras.on} of ${extras.all} on`) : langText("Dodaj serwer MCP", "Add an MCP server"), () => void showExtras(folder), "settings"), kitButton(folder), claudeButtons(folder)] : []),
+    ...(kind === "team" ? [teamStart({ team: () => draft.team ?? "", setTeam, openTeams: showTeams })] : []),
+    ...(folder ? [textButton("quiet-button", extras.all ? langText(`Serwery MCP i hooki: włączone ${extras.on} z ${extras.all}`, `MCP servers and hooks: ${extras.on} of ${extras.all} on`) : langText("Dodaj serwer MCP", "Add an MCP server"), () => void showExtras(folder), "settings"), kitButton(folder), ...(kind === "code" ? [claudeButtons(folder)] : [])] : []),
   );
   if (hasAgentKey()) return;
   const note = el("div", "code-note is-info");
@@ -472,10 +478,11 @@ function tell(session: Session): void {
   const state = isWaiting(session.id) ? "waiting" : isRunning(session.id) ? "running" : "", last = before.get(session.id) ?? "";
   if (state === last) return;
   before.set(session.id, state);
-  const inView = shownPage() === "code" && current?.id === session.id;
+  const inView = shownPage() === kindOf(session) && current?.id === session.id;
   if (!inView && (state === "waiting" || (!state && last))) {
     if (!state) unread.add(session.id);
-    showActionToast(state ? langText(`Agent czeka na Twoją decyzję: ${titleNow(session)}`, `The agent waits for your decision: ${titleNow(session)}`) : langText(`Agent skończył: ${titleNow(session)}`, `The agent has finished: ${titleNow(session)}`), langText("Pokaż", "Show"), () => { showPage("code"); void show(session.id); });
+    const texts = kindTexts(kindOf(session));
+    showActionToast(state ? texts.waits(titleNow(session)) : texts.finished(titleNow(session)), langText("Pokaż", "Show"), () => reveal(session.id, kindOf(session)));
   }
   drawList();
   if (current?.id !== session.id) return;
@@ -515,19 +522,40 @@ function build(): void {
   foot.append(composer.element);
   main.append(head, welcome, conversation.element, foot);
   page.append(list, main, changes.element, board.element);
-  $("codePage").append(page);
   page.addEventListener("keydown", event => { if (event.key === "Escape" && current && isRunning(current.id) && !event.defaultPrevented) { event.preventDefault(); stopRun(current.id); } });
 }
 
-function label(): void { $("codePage").setAttribute("aria-label", langText("Kod: praca z agentem", "Code: working with the agent")); draw(); }
+function label(): void {
+  for (const of of CODE_KINDS) $(PLACES[of].element).setAttribute("aria-label", kindTexts(of).page);
+  draw();
+}
 
-/** The page is opened: the session that was shown last, or a new one. */
-async function opened(): Promise<void> {
-  if (!current && !draft.folder) {
+const onOurPage = (): boolean => shownPage() === "code" || shownPage() === "team";
+
+/** A session to show once its page is open: the "Show" of a message. */
+let wanted: string | null = null;
+
+/** Shows a session on its own page. */
+function reveal(id: string, of: CodeKind): void {
+  if (shownPage() === of) { void show(id); return; }
+  wanted = id;
+  showPage(of);
+}
+
+/** A page is opened: the view moves into it, with the session that was shown last on that page, or a new one. */
+async function opened(of: CodeKind): Promise<void> {
+  const moved = of !== kind;
+  kind = of;
+  $(PLACES[of].element).append(page);
+  if (moved) { current = null; draft.team = draftTeam(); }
+  const want = wanted;
+  wanted = null;
+  if (want) { await show(want); return; }
+  if (!current && (moved || !draft.folder)) {
     await sessionsReady;
-    const last = localStorage.getItem(LAST_KEY);
-    if (last && sessionHeads().some(item => item.id === last)) { await show(last); return; }
-    draft.folder = defaultTerminalRoot();
+    const last = localStorage.getItem(lastKey(of));
+    if (last && sessionHeads().some(item => item.id === last && kindOf(item) === of)) { await show(last); return; }
+    draft.folder ||= defaultTerminalRoot();
   }
   if (current) unread.delete(current.id);
   draw();
@@ -536,22 +564,24 @@ async function opened(): Promise<void> {
 }
 
 export function openCode(newOne = false): void { if (!aiEnabled()) return; showPage("code"); if (newOne) beginNew(); }
+export function openTeamPage(newOne = false): void { if (!aiEnabled()) return; showPage("team"); if (newOne) beginNew(); }
 
 export function initCodePage(): void {
   // A window with one document taken out of the main one has only that document.
-  if (isDetachedWindow) { $("sidebarCodeTab").hidden = true; return; }
+  if (isDetachedWindow) { for (const of of CODE_KINDS) $(PLACES[of].button).hidden = true; return; }
   build();
-  registerPage("code", { element: "codePage", button: "sidebarCodeTab", shown: () => void opened() });
+  for (const of of CODE_KINDS) registerPage(of, { element: PLACES[of].element, button: PLACES[of].button, shown: () => void opened(of) });
+  void learnKinds();
   onSessionWork(onWork);
   installTeams();
   onTeamWork((team, member) => { tell(team); if (current?.id === team.id) { board.changed(member); conversation.changed(null); headFrame ||= requestAnimationFrame(() => { headFrame = 0; drawHead(); composer.refresh(); }); } });
   onSessionsChanged(drawList);
   installSessionLoops();
   onLoopsChanged(id => { if (current?.id === id) drawHead(); });
-  onPageChanged(() => { if (shownPage() !== "code") composer.refresh(); });
+  onPageChanged(() => { if (!onOurPage()) composer.refresh(); });
   installModels(() => { if (knownModels().length && !modelReady(draft.choices.model)) draft.choices.model = knownModels()[0].id; draw(); });
   document.addEventListener("typenova:language-changed", label);
-  document.addEventListener(AI_ENABLED_EVENT, () => { if (!aiEnabled()) { stopAll(); if (shownPage() === "code") showPage(null); } });
+  document.addEventListener(AI_ENABLED_EVENT, () => { if (!aiEnabled()) { stopAll(); if (onOurPage()) showPage(null); } });
   narrow.addEventListener("change", () => { sideOver = false; drawHead(); });
   window.addEventListener("beforeunload", flushSessions);
   label();

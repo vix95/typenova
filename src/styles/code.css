@@ -23,7 +23,7 @@
 .code-session-mark[data-state="running"] { border: 1.6px solid var(--soft); border-top-color: transparent; }
 .code-session-mark[data-state="waiting"] { width: 10px; height: 10px; background: var(--chg); }
 .code-session-mark[data-state="unread"] { width: 6px; height: 6px; background: var(--ink); }
-#codeCount.is-waiting { color: var(--chg); font-weight: 600; }
+#codeCount.is-waiting, #teamCount.is-waiting { color: var(--chg); font-weight: 600; }
 
 /* ---- The conversation ---- */
 .code-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -233,6 +233,23 @@
 .code-choice:is(:hover, [aria-expanded="true"], [aria-pressed="true"]) { color: var(--ink); }
 .code-choice[aria-pressed="true"] { background: var(--hover); font-weight: 500; }
 .code-bar-choices > .code-choice[aria-pressed="false"] { text-decoration: line-through; }
+/* The effort: bars that rise with it, as in Claude Code. The button has them filled up to the level in use, its window one bar for each level. */
+.code-effort { gap: 7px; }
+.code-effort-glyph { flex: none; width: 16px; height: 12px; fill: currentColor; }
+.code-effort-glyph > .code-effort-empty { opacity: .3; }
+.code-effort-menu { width: 380px; padding: 12px; }
+.code-effort-title { display: block; margin: 0 4px 10px; font-size: 13px; font-weight: 650; }
+.code-effort-levels { display: flex; gap: 4px; }
+.code-effort-level { display: flex; flex: 1 1 0; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; padding: 8px 4px 6px; border-radius: 7px; }
+.code-effort-level:hover { background: var(--hover); }
+.code-effort-level:focus-visible { outline-offset: -2px; background: var(--hover); }
+.code-effort-track { display: flex; align-items: flex-end; justify-content: center; height: 52px; }
+.code-effort-bar { width: min(100%, 28px); border-radius: 4px; background: var(--line); }
+.code-effort-filled .code-effort-bar { background: var(--accent); }
+.code-effort-name { padding: 2px; border-radius: 5px; color: var(--soft); font-size: 11.5px; line-height: 1.2; text-align: center; }
+.code-effort-level[aria-checked="true"] .code-effort-name { background: var(--mark); color: var(--markink); font-weight: 600; }
+.code-effort-about { min-height: 2.8em; margin: 10px 4px 6px; line-height: 1.4; }
+.code-effort-hint { margin: 0 4px; color: var(--soft); font-size: 12px; line-height: 1.4; }
 .code-send { display: grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 9px; }
 .code-mic { flex-basis: 28px; width: 28px; height: 28px; border-radius: 7px; }
 .code-mic[aria-pressed="true"] { background: var(--here); color: var(--hereink); }
@@ -286,6 +303,9 @@
 :root[data-contrast="high"] :is(.code-main, .code-side) { border: 1px solid var(--line); }
 :root[data-contrast="high"] .code-user { border: 1px solid var(--line); }
 :root[data-contrast="high"] .code-choice[aria-pressed="true"] { outline: 1px solid var(--ink); outline-offset: -1px; }
+:root[data-contrast="high"] .code-effort-bar { outline: 1px solid var(--ink); background: transparent; }
+:root[data-contrast="high"] .code-effort-filled .code-effort-bar { background: var(--accent); }
+:root[data-contrast="high"] .code-effort-level[aria-checked="true"] .code-effort-name { outline: 1px solid var(--ink); }
 
 @media (prefers-reduced-motion: no-preference) {
   .code-session-mark[data-state="running"] { animation: code-turn 1s linear infinite; }

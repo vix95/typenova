@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { appData, exeExists, workspace } from "./harness.mjs";
+import { answerFileDialog, appData, exeExists, workspace } from "./harness.mjs";
 import { ignorableProblem } from "./helpers.mjs";
 import { conversation, idle, press, project, shot, start, write } from "./code-steps.mjs";
 import { startFakeClaude, text } from "./fake-claude.mjs";
@@ -41,6 +41,14 @@ test("a local model is found, downloaded with the engine, paused and continued, 
     await app.waitFor(`!/Sprawdzam|Checking/.test(document.querySelector('${DIALOG} .code-engine-machine').textContent)`, { timeout: 30000, what: "the hardware" });
     assert.match(await app.text(`${DIALOG} .code-engine-state`), /nie jest jeszcze zainstalowany|is not installed yet/);
     await app.waitFor(`document.querySelectorAll('${DIALOG} .code-engine-repo').length === 2`, { what: "the most downloaded repositories, without the gated one" });
+    assert.equal(hub.sorts[0], "downloads", "the most downloaded at first");
+    const sortButton = sort => `document.querySelector('${DIALOG} .code-engine-sorts [data-sort="${sort}"]')`;
+    assert.equal(await app.evaluate(`${sortButton("downloads")}.getAttribute('aria-pressed')`), "true");
+    await app.evaluate(`${sortButton("likes")}.click()`);
+    await app.waitFor(`/(lubiane|liked)$/.test(document.querySelector('${DIALOG} .code-engine-discover h3').textContent)`, { what: "the most liked" });
+    assert.equal(hub.sorts.at(-1), "likes");
+    assert.deepEqual(await app.evaluate(`[...document.querySelectorAll('${DIALOG} .code-engine-sorts button')].map(b => b.getAttribute('aria-pressed'))`), ["false", "false", "true"]);
+    assert.equal(await app.evaluate(`localStorage.getItem('typenova.engine.sort')`), "likes", "the order stays for the next time");
 
     await app.evaluate(`(() => { const input = document.querySelector('${DIALOG} .code-engine-search input'); input.value = 'tiny'; input.form.requestSubmit(); })()`);
     await app.waitFor(`document.querySelectorAll('${DIALOG} .code-engine-repo').length === 1`, { what: "the search" });
@@ -105,6 +113,43 @@ test("a local model is found, downloaded with the engine, paused and continued, 
     await app.click("#appPromptConfirm");
     await app.waitFor(`document.querySelectorAll('${DIALOG} .code-engine-model').length === 0`, { what: "the model to go" });
     assert.ok(!fs.existsSync(path.join(appData(), "models", "typenova-test")), "its file and folders are gone");
+
+    // Folders of the person's own: any layout is found, only read, and never removed; the folder of the downloads may be another one.
+    const mine = path.join(work, "my-models"), loose = path.join(mine, "old", "mine-Q4_K_M.gguf"), big = path.join(work, "big-disk");
+    fs.mkdirSync(path.dirname(loose), { recursive: true });
+    fs.mkdirSync(big, { recursive: true });
+    fs.writeFileSync(loose, "GGUF");
+    answerFileDialog("open", mine);
+    await press(app, "/^(Dodaj folder|Add a folder)…$/", DIALOG);
+    await app.waitFor(`document.querySelectorAll('${DIALOG} .code-engine-model').length === 1 && document.querySelectorAll('${DIALOG} .code-engine-folder').length === 1`, { what: "the folder in the list and its model" });
+    const ownModel = `[...document.querySelectorAll('${DIALOG} .code-engine-model')].find(row => row.querySelector('b')?.textContent === 'mine-Q4_K_M')`;
+    assert.ok((await app.evaluate(`${ownModel}.querySelector('small').textContent`)).includes(mine), "the folder it is in");
+    assert.equal(await app.evaluate(`${ownModel}.querySelector('[aria-label^="Usuń"], [aria-label^="Remove"]').hidden`), true, "not removed by TypeNova");
+    answerFileDialog("open", big);
+    await press(app, "/^(Zmień|Change)…$/", DIALOG);
+    await app.waitFor(`document.querySelector('${DIALOG} .code-engine-folders .code-engine-row .code-engine-path').textContent === ${JSON.stringify(big)}`, { what: "the new folder of the downloads" });
+    await looks(app, "engine-folders");
+    await press(app, "/^(Domyślny|Default)$/", DIALOG);
+    await app.waitFor(`/(domyślny|default)\\)$/.test(document.querySelector('${DIALOG} .code-engine-folders .code-engine-row .code-engine-path').textContent)`, { what: "the default folder again" });
+    assert.ok(await app.evaluate(`[...document.querySelectorAll('${DIALOG} .code-engine-folder code')].some(c => c.textContent === ${JSON.stringify(big)})`), "the folder chosen before stays searched");
+    for (const folder of [mine, big]) {
+      const drop = `document.querySelector('${DIALOG} .code-engine-folder [aria-label$=${JSON.stringify(`: ${folder}`).replace(/\\/g, "\\\\")}]')`;
+      await app.evaluate(`${drop}.click()`);
+      await app.waitFor(`!${drop}`, { what: `${folder} out of the list` });
+    }
+    assert.equal(await app.evaluate(`document.querySelectorAll('${DIALOG} .code-engine-model').length`), 0, "its model is not offered any more");
+    assert.ok(fs.existsSync(loose), "the file in the folder of the person's own stays");
+
+    // Both windows are in the settings of the program too, in the AI section.
+    await press(app, "/^(Gotowe|Done)$/", DIALOG);
+    await app.key(",", "Comma", 188, 2);
+    await app.waitFor(`document.getElementById('settingsDialog').open`, { what: "the settings" });
+    await app.evaluate(`document.querySelector('.settings-nav [data-section="ai"]').click()`);
+    await app.evaluate(`document.getElementById('aiLocalModels').click()`);
+    await app.waitFor(`!!document.querySelector('${DIALOG}[open]')`, { what: "the local models from the settings" });
+    await press(app, "/^(Gotowe|Done)$/", DIALOG);
+    await app.evaluate(`document.getElementById('aiAgentProviders').click()`);
+    await app.waitFor(`!!document.querySelector('.code-providers-dialog[open]')`, { what: "the providers from the settings" });
     assert.deepEqual(app.problems.filter(line => !ignorableProblem(line)), [], "nothing in the console");
   } finally { delete process.env.TYPENOVA_E2E_HF_URL; await app.stop(); await engine.close(); await hub.close(); await claude.close(); }
 });

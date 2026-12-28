@@ -4,7 +4,8 @@ import { langText } from "../i18n/language";
 import { el, iconButton, textButton } from "../ui/element";
 import { agentModel, validEffort, type AgentModel } from "./agent-model";
 import type { ChatChoices, ChatImage } from "./chat-model";
-import { choiceButton, effortName, modelItems, pictures } from "./composer";
+import { choiceButton, modelItems, pictures } from "./composer";
+import { effortPicker } from "./effort-picker";
 import { knownModels } from "./models";
 import { openSampling, samplingTaken, samplingWords } from "./sampling-dialog";
 
@@ -46,7 +47,7 @@ function choices(host: ChatComposerHost): { elements: HTMLElement[]; refresh: ()
   const of = (): AgentModel => agentModel(host.choices().model, knownModels());
   const choose = (item: AgentModel): void => host.setChoices({ model: item.id, effort: validEffort(item, host.choices().effort) });
   const model = choiceButton(() => langText("Model", "Model"), () => of().label.replace(/^Claude /, ""), () => modelItems(host.choices().model, choose));
-  const effort = choiceButton(() => langText("Wysiłek modelu", "Effort of the model"), () => effortName(host.choices().effort), () => of().efforts.map(level => ({ label: effortName(level), checked: host.choices().effort === level, run: () => host.setChoices({ effort: level }) })));
+  const effort = effortPicker({ levels: () => of().efforts, current: () => host.choices().effort, choose: level => host.setChoices({ effort: level }) });
   const sampling = textButton("code-choice", "", () => openSampling(of(), host.choices().sampling, next => host.setChoices({ sampling: next })));
   const rules = textButton("code-choice", "", () => openInstructions(host.instructions(), text => host.setInstructions(text)));
   const label = (button: HTMLButtonElement, words: string, about: string): void => {

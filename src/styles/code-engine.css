@@ -1,4 +1,4 @@
-/* The local models of the Code page: the window (engine-dialog.ts), the models to discover (engine-discover.ts) and the settings of a model (engine-settings-dialog.ts). */
+/* The local models of the Code page: the window (engine-dialog.ts), the folders of the models (engine-folders.ts), the models to discover (engine-discover.ts) and the settings of a model (engine-settings-dialog.ts). */
 
 .code-engine-dialog { width: min(820px, calc(100vw - 32px)); }
 .code-engine-dialog .dialog-content { width: auto; max-height: min(88vh, 960px); overflow: auto; }
@@ -15,10 +15,10 @@
 
 .code-engine-models, .code-engine-repos { display: grid; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; }
 .code-engine-repos { max-height: min(44vh, 460px); overflow: auto; }
-.code-engine-models > p, .code-engine-repos > p, .code-engine-files > p { margin: 10px 8px; }
-.code-engine-model, .code-engine-file { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 8px 6px 10px; border-radius: 7px; }
-.code-engine-model:hover, .code-engine-file:hover { background: var(--hover); }
-.code-engine-model > button, .code-engine-file > button { flex: none; }
+.code-engine-dialog :is(.code-engine-models, .code-engine-repos, .code-engine-files) > p { margin: 10px 8px; }
+.code-engine-model, .code-engine-file, .code-engine-folder { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 8px 6px 10px; border-radius: 7px; }
+.code-engine-model:hover, .code-engine-file:hover, .code-engine-folder:hover { background: var(--hover); }
+.code-engine-model > button, .code-engine-file > button, .code-engine-folder > button { flex: none; }
 .code-engine-file-words { display: grid; gap: 1px; flex: 1 1 auto; min-width: 0; }
 .code-engine-file-words > b { font-weight: 550; overflow-wrap: anywhere; }
 .code-engine-file-words > small { color: var(--soft); overflow-wrap: anywhere; }
@@ -30,6 +30,11 @@
 .code-engine-search { display: flex; gap: 8px; min-width: 0; }
 .code-engine-search > input { flex: 1 1 auto; min-width: 0; }
 .code-engine-search > button { flex: none; }
+.code-engine-sorts { justify-self: start; margin: 0; }
+.code-engine-folders > button { justify-self: start; }
+.code-engine-label { margin-top: 4px; color: var(--soft); }
+.code-engine-path { flex: 1 1 auto; min-width: 0; padding: 6px 10px; border-radius: 7px; background: var(--code); font-size: 12.5px; overflow-wrap: anywhere; }
+.code-engine-folder > .code-engine-path { padding: 2px 0; background: none; }
 .code-engine-repo { display: grid; }
 .code-engine-repo-head { display: grid; gap: 1px; width: 100%; min-height: 40px; padding: 6px 10px; border-radius: 7px; text-align: left; }
 .code-engine-repo-head > b { font-weight: 550; overflow-wrap: anywhere; }

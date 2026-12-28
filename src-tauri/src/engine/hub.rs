@@ -1,13 +1,14 @@
-//! The models of the engine: found on Hugging Face (repositories with GGUF files), downloaded into the data of TypeNova as
-//! `models/<owner>/<repository>/<file>` and checked against the SHA-256 the hub gives, and the settings the person gave each of them.
-//! A model is named by that path, `owner/repository/file.gguf`.
+//! The models of the engine: found on Hugging Face (repositories with GGUF files), downloaded into the main folder (`places.rs`) as
+//! `<owner>/<repository>/<file>` and checked against the SHA-256 the hub gives, and the settings the person gave each of them.
+//! A model is named by that path, `owner/repository/file.gguf`; a file of a folder of the person's own that is not laid out so is
+//! named `local/<its folder>/<file>`.
 
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, sync::{atomic::AtomicBool, OnceLock}, time::Duration};
+use std::{collections::{BTreeMap, HashSet}, fs, path::{Path, PathBuf}, sync::{atomic::AtomicBool, OnceLock}, time::Duration};
 
-use super::fetch::{self, Wanted};
+use super::{fetch::{self, Wanted}, places};
 
 const HUB: &str = "https://huggingface.co";
 
@@ -42,11 +43,15 @@ fn get_json(url: &str, query: &[(&str, &str)]) -> Result<Value, String> {
   answer.into_json().map_err(|error| error.to_string())
 }
 
-/// The repositories with GGUF files that fit the words, the most downloaded first.
-pub fn search(words: &str) -> Result<Value, String> {
+/// The orders of the hub a search may ask for.
+pub const SORTS: [&str; 3] = ["downloads", "likes", "trendingScore"];
+
+/// The repositories with GGUF files that fit the words, in one of the orders of the hub (the most first).
+pub fn search(words: &str, sort: &str) -> Result<Value, String> {
   let words = words.trim();
   if words.len() > 100 { return Err("the search is too long".into()); }
-  get_json(&format!("{}/api/models", hub()), &[("search", words), ("filter", "gguf"), ("sort", "downloads"), ("limit", "30")])
+  if !SORTS.contains(&sort) { return Err("not an order of the hub".into()); }
+  get_json(&format!("{}/api/models", hub()), &[("search", words), ("filter", "gguf"), ("sort", sort), ("limit", "30")])
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -74,10 +79,9 @@ pub fn files(repo: &str) -> Result<Vec<HubFile>, String> {
   Ok(gguf_files(&get_json(&format!("{}/api/models/{repo}/tree/main", hub()), &[("recursive", "true")])?))
 }
 
-pub fn models_folder(data: &Path) -> PathBuf { data.join("models") }
-
+/// Where a download of the hub goes: in the main folder.
 fn path_of(data: &Path, repo: &str, file: &str) -> PathBuf {
-  let mut path = models_folder(data);
+  let mut path = places::main_folder(data);
   for part in repo.split('/').chain(file.split('/')) { path.push(part); }
   path
 }
@@ -113,7 +117,7 @@ impl ModelSettings {
   }
 }
 
-fn settings_file(data: &Path) -> PathBuf { models_folder(data).join("settings.json") }
+fn settings_file(data: &Path) -> PathBuf { places::default_folder(data).join("settings.json") }
 
 fn all_settings(data: &Path) -> BTreeMap<String, ModelSettings> {
   let text = fs::read_to_string(settings_file(data)).unwrap_or_default();
@@ -128,7 +132,7 @@ pub fn save_settings(data: &Path, id: &str, settings: ModelSettings) -> Result<(
   if split_id(id).is_none() || !settings.valid() { return Err("the settings are not valid".into()); }
   let mut all = all_settings(data);
   all.insert(id.to_string(), settings);
-  fs::create_dir_all(models_folder(data)).map_err(|error| error.to_string())?;
+  fs::create_dir_all(places::default_folder(data)).map_err(|error| error.to_string())?;
   fs::write(settings_file(data), serde_json::to_string_pretty(&all).map_err(|error| error.to_string())?).map_err(|error| error.to_string())
 }
 
@@ -136,7 +140,11 @@ pub fn save_settings(data: &Path, id: &str, settings: ModelSettings) -> Result<(
 
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
-pub struct LocalModel { pub id: String, pub repo: String, pub file: String, pub size: u64, pub settings: ModelSettings }
+pub struct LocalModel {
+  pub id: String, pub repo: String, pub file: String, pub size: u64, pub settings: ModelSettings,
+  /// The folder it was found in, and whether that is a folder of TypeNova (else it is the person's own and the model is not removed).
+  pub folder: String, pub own: bool,
+}
 
 fn gguf_in(folder: &Path, depth: usize, found: &mut Vec<PathBuf>) {
   for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
@@ -146,35 +154,68 @@ fn gguf_in(folder: &Path, depth: usize, found: &mut Vec<PathBuf>) {
   }
 }
 
-pub fn installed(data: &Path) -> Vec<LocalModel> {
-  let root = models_folder(data);
-  let mut found = Vec::new();
-  gguf_in(&root, 4, &mut found);
+/// A file that is one model to load: not a projector of a model of pictures, not a later part of a split one.
+fn one_model(name: &str) -> bool {
+  let name = name.to_ascii_lowercase();
+  !name.contains("mmproj") && (!split_part().is_match(&name) || name.contains("-00001-of-"))
+}
+
+/// The name of a file that is not laid out as `owner/repository/file`, at any depth: `local/<the folder it is in>/<file>`.
+fn loose_id(root: &Path, relative: &str) -> Option<String> {
+  let parts: Vec<&str> = relative.split('/').collect();
+  let tag = match parts.len() {
+    1 => root.file_name()?.to_string_lossy().to_string(),
+    count => parts[count - 2].to_string(),
+  };
+  let tag: String = tag.chars().map(|c| if c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.') { c } else { '-' }).collect();
+  let id = format!("local/{tag}/{}", parts.last()?);
+  split_id(&id).map(|_| id)
+}
+
+struct Found { model: LocalModel, path: PathBuf }
+
+/// The models of all the folders: a name found in an earlier folder is not taken again.
+fn found(data: &Path) -> Vec<Found> {
   let all = all_settings(data);
-  let mut models: Vec<LocalModel> = found.into_iter().filter_map(|path| {
-    let id = path.strip_prefix(&root).ok()?.to_string_lossy().replace('\\', "/");
-    let (repo, file) = split_id(&id)?;
-    let size = fs::metadata(&path).ok()?.len();
-    Some(LocalModel { settings: all.get(&id).cloned().unwrap_or_default(), id, repo, file, size })
-  }).collect();
+  let mut seen = HashSet::new();
+  let mut list = Vec::new();
+  for (root, own) in places::searched(data) {
+    let mut files = Vec::new();
+    gguf_in(&root, 4, &mut files);
+    files.sort();
+    for path in files {
+      let Some(relative) = path.strip_prefix(&root).ok().map(|relative| relative.to_string_lossy().replace('\\', "/")) else { continue };
+      if !one_model(&relative) { continue; }
+      let Some(id) = split_id(&relative).map(|_| relative.clone()).or_else(|| loose_id(&root, &relative)) else { continue };
+      let (Some((repo, file)), Ok(meta)) = (split_id(&id), fs::metadata(&path)) else { continue };
+      if !seen.insert(id.clone()) { continue; }
+      let model = LocalModel { settings: all.get(&id).cloned().unwrap_or_default(), id, repo, file, size: meta.len(), folder: root.to_string_lossy().to_string(), own };
+      list.push(Found { model, path });
+    }
+  }
+  list
+}
+
+pub fn installed(data: &Path) -> Vec<LocalModel> {
+  let mut models: Vec<LocalModel> = found(data).into_iter().map(|item| item.model).collect();
   models.sort_by(|a, b| a.id.to_lowercase().cmp(&b.id.to_lowercase()));
   models
 }
 
 /// The file of a model that is there.
-pub fn file_of(data: &Path, id: &str) -> Option<PathBuf> {
-  let (repo, file) = split_id(id)?;
-  let path = path_of(data, &repo, &file);
-  path.is_file().then_some(path)
-}
+pub fn file_of(data: &Path, id: &str) -> Option<PathBuf> { found(data).into_iter().find(|item| item.model.id == id).map(|item| item.path) }
 
-/// Removes the file of a model (with an unfinished download of it), its settings, and the folders it leaves empty.
+/// Removes the file of a model of a folder of TypeNova (with an unfinished download of it), its settings, and the folders it leaves empty.
+/// A model of a folder of the person's own stays.
 pub fn remove(data: &Path, id: &str) -> Result<(), String> {
   let (repo, file) = split_id(id).ok_or("not a model")?;
-  let path = path_of(data, &repo, &file);
+  let (path, root) = match found(data).into_iter().find(|item| item.model.id == id) {
+    Some(item) if !item.model.own => return Err("A model in a folder of your own is not removed by TypeNova.".into()),
+    Some(item) => (item.path, PathBuf::from(item.model.folder)),
+    None => (path_of(data, &repo, &file), places::main_folder(data)),
+  };
   if path.exists() { fs::remove_file(&path).map_err(|error| error.to_string())?; }
   let _ = fs::remove_file(fetch::part_of(&path));
-  let root = models_folder(data);
   for folder in path.ancestors().skip(1).take_while(|folder| *folder != root) { if fs::remove_dir(folder).is_err() { break; } }
   let mut all = all_settings(data);
   if all.remove(id).is_some() { let _ = fs::write(settings_file(data), serde_json::to_string_pretty(&all).unwrap_or_default()); }
@@ -216,7 +257,7 @@ mod tests {
     let path = path_of(&data, "owner/repo-GGUF", "small-q4_k_m.gguf");
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(&path, b"GGUF").unwrap();
-    fs::write(models_folder(&data).join("notes.txt"), b"mine").unwrap();
+    fs::write(places::default_folder(&data).join("notes.txt"), b"mine").unwrap();
     assert_eq!(installed(&data).iter().map(|model| (model.id.as_str(), model.size, model.settings.context)).collect::<Vec<_>>(), vec![(id, 4, 16_384)]);
     let own = ModelSettings { context: 8_192, gpu_layers: Some(20), threads: Some(6) };
     save_settings(&data, id, own.clone()).unwrap();
@@ -226,8 +267,30 @@ mod tests {
     assert_eq!(file_of(&data, id), Some(path.clone()));
     remove(&data, id).unwrap();
     assert!(!path.exists() && !data.join("models").join("owner").exists(), "the empty folders go");
-    assert!(models_folder(&data).join("notes.txt").exists(), "only the model goes");
+    assert!(places::default_folder(&data).join("notes.txt").exists(), "only the model goes");
     assert_eq!(settings_of(&data, id), ModelSettings::default());
+    fs::remove_dir_all(&data).unwrap();
+  }
+
+  #[test]
+  fn a_folder_of_the_persons_own_is_searched_in_any_layout_and_kept() {
+    let data = std::env::temp_dir().join(format!("typenova-hub-own-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&data);
+    let mine = data.join("my-models");
+    let laid_out = mine.join("lmstudio-community").join("Qwen-GGUF").join("qwen-q4.gguf");
+    let loose = mine.join("old").join("chat models").join("llama-q8.gguf");
+    let spare = [mine.join("loose.gguf"), mine.join("mmproj-f16.gguf"), mine.join("big-00002-of-00002.gguf")];
+    for path in [&laid_out, &loose].into_iter().chain(spare.iter()) {
+      fs::create_dir_all(path.parent().unwrap()).unwrap();
+      fs::write(path, b"GGUF").unwrap();
+    }
+    places::save(&data, &places::Places { main: None, extra: vec![mine.to_string_lossy().to_string()] }).unwrap();
+    let models = installed(&data);
+    let ids: Vec<&str> = models.iter().map(|model| model.id.as_str()).collect();
+    assert_eq!(ids, vec!["lmstudio-community/Qwen-GGUF/qwen-q4.gguf", "local/chat-models/llama-q8.gguf", "local/my-models/loose.gguf"]);
+    assert!(models.iter().all(|model| !model.own && model.folder == mine.to_string_lossy()));
+    assert_eq!(file_of(&data, "local/chat-models/llama-q8.gguf"), Some(loose.clone()));
+    assert!(remove(&data, "local/chat-models/llama-q8.gguf").is_err() && loose.exists(), "a model of a folder of the person's own stays");
     fs::remove_dir_all(&data).unwrap();
   }
 }
