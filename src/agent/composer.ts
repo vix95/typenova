@@ -5,11 +5,15 @@ import { appConfirm } from "../ui/dialogs";
 import { el, iconButton, textButton } from "../ui/element";
 import { menuButton, type MenuItem } from "../ui/menu-button";
 import { showToast } from "../ui/toast";
-import { agentModel, contextSizes, validContext, validEffort, type Effort } from "./agent-model";
+import { agentModel, contextSizes, isOutsideModel, validContext, validEffort, type AgentModel, type Effort } from "./agent-model";
 import type { Message } from "./agent-run";
 import { bestFiles, nameAt, type Listed } from "./context-model";
+import { openModelPicker } from "./model-picker";
 import { knownModels } from "./models";
 import { MODES, type Mode } from "./permission-model";
+import { providerById, providerName } from "./provider-list";
+import { openProviders } from "./providers-dialog";
+import { openSampling, samplingTaken, samplingWords } from "./sampling-dialog";
 import type { Choices } from "./session-model";
 import { taskOffers } from "./task-mention";
 
@@ -55,6 +59,28 @@ function choiceButton(title: () => string, value: () => string, items: () => (Me
   return { element, refresh() { words.textContent = value(); button.dataset.tooltip = title(); button.setAttribute("aria-label", `${title()}: ${value()}`); } };
 }
 
+/** A menu holds a short list; with more models (OpenRouter, Bedrock) it holds those of Claude and of this computer, and the window with a search has all. */
+const MENU_MODELS = 24;
+
+function chooseModel(host: ComposerHost, item: AgentModel): void {
+  host.setChoices({ model: item.id, effort: validEffort(item, host.choices().effort), contextSize: validContext(item, host.choices().contextSize) });
+}
+
+function modelItems(host: ComposerHost): (MenuItem | null)[] {
+  const all = knownModels(), now = host.choices().model;
+  const shown = all.length <= MENU_MODELS ? all : all.filter(item => !isOutsideModel(item) || providerById(item.provider ?? "anthropic").where === "local" || item.id === now).slice(0, MENU_MODELS);
+  const label = (item: AgentModel): string => {
+    const name = isOutsideModel(item) ? `${providerName(item.provider ?? "anthropic") || langText("Własna usługa", "Own service")} · ${item.label}` : item.label;
+    return item.price ? langText(`${name}: ${String(item.price.input).replace(".", ",")} $ / ${String(item.price.output).replace(".", ",")} $ za 1 mln tokenów`, `${name}: $${item.price.input} / $${item.price.output} for 1M tokens`) : name;
+  };
+  return [
+    ...shown.map(item => ({ label: label(item), checked: item.id === now, run: () => chooseModel(host, item) })),
+    null,
+    { label: all.length > shown.length ? langText(`Wszystkie modele (${all.length})…`, `All models (${all.length})…`) : langText("Szukaj modelu…", "Search for a model…"), run: () => openModelPicker(now, item => chooseModel(host, item)) },
+    { label: langText("Dostawcy modeli…", "Model providers…"), run: openProviders },
+  ];
+}
+
 async function chooseMode(host: ComposerHost, mode: Mode): Promise<void> {
   const now = host.choices().mode;
   if (mode === "full" && now !== "full") {
@@ -78,16 +104,15 @@ function choiceButtons(host: ComposerHost): { elements: HTMLElement[]; refresh: 
   const of = () => agentModel(host.choices().model, knownModels());
   const all = [
     choiceButton(() => langText("Sposób pracy", "Way of working"), () => modeName(host.choices().mode), () => MODES.map(mode => ({ label: modeAbout(mode), checked: host.choices().mode === mode, run: () => void chooseMode(host, mode) }))),
-    choiceButton(() => langText("Model", "Model"), () => of().label.replace(/^Claude /, ""), () => knownModels().map(item => ({
-      label: item.price ? langText(`${item.label}: ${String(item.price.input).replace(".", ",")} $ / ${String(item.price.output).replace(".", ",")} $ za 1 mln tokenów`, `${item.label}: $${item.price.input} / $${item.price.output} for 1M tokens`) : item.label, checked: item.id === of().id,
-      run: () => host.setChoices({ model: item.id, effort: validEffort(item, host.choices().effort), contextSize: validContext(item, host.choices().contextSize) }),
-    }))),
+    choiceButton(() => langText("Model", "Model"), () => of().label.replace(/^Claude /, ""), () => modelItems(host)),
     choiceButton(() => langText("Wysiłek modelu", "Effort of the model"), () => effortName(host.choices().effort), () => of().efforts.map(effort => ({ label: effortName(effort), checked: host.choices().effort === effort, run: () => host.setChoices({ effort }) }))),
     choiceButton(() => langText("Rozmiar kontekstu: ile rozmowy model pamięta, zanim ją podsumuje", "Size of the context: how much of the conversation the model keeps before it sums it up"), () => langText(`Kontekst ${tokens(host.choices().contextSize)}`, `Context ${tokens(host.choices().contextSize)}`), () => contextSizes(of()).map(size => ({
       label: `${tokens(size)} ${langText("tokenów", "tokens")}`, checked: host.choices().contextSize === size, run: () => host.setChoices({ contextSize: size }),
     }))),
   ];
+  const effortChoice = all[2].element;
   const web = textButton("code-choice", langText("Internet", "Web"), () => host.setChoices({ web: !host.choices().web })), copy = textButton("code-choice", langText("Osobna kopia", "Own copy"), () => host.setCopy(!host.copy()));
+  const sampling = textButton("code-choice", "", () => openSampling(of(), host.choices().sampling ?? {}, next => host.setChoices({ sampling: next })));
   const sync = (button: HTMLButtonElement, shown: boolean, on: boolean, words: string, label: string): void => {
     button.hidden = !shown;
     button.querySelector("span")!.textContent = words;
@@ -96,11 +121,17 @@ function choiceButtons(host: ComposerHost): { elements: HTMLElement[]; refresh: 
     button.setAttribute("aria-label", `${words}: ${label}`);
   };
   return {
-    elements: [...all.map(item => item.element), web, copy],
+    elements: [...all.map(item => item.element), sampling, web, copy],
     refresh() {
       for (const item of all) item.refresh();
-      const own = host.copy();
-      sync(web, host.isNew(), host.choices().web, langText("Internet", "Web"), host.choices().web ? langText("Agent może szukać w internecie (0,01 $ za wyszukanie)", "The agent may search the web ($0.01 for a search)") : langText("Agent nie korzysta z internetu", "The agent does not use the web"));
+      const own = host.copy(), outside = isOutsideModel(of()), words = samplingWords(host.choices().sampling ?? {});
+      // A model with one way of thinking has nothing to choose; the web search and the parameters belong to some services only.
+      effortChoice.hidden = of().efforts.length <= 1;
+      sampling.hidden = !samplingTaken(of()).length;
+      sampling.querySelector("span")!.textContent = words;
+      sampling.dataset.tooltip = langText("Temperatura, top P i kary: jak model dobiera słowa", "Temperature, top P and the penalties: how the model chooses its words");
+      sampling.setAttribute("aria-label", `${words}: ${sampling.dataset.tooltip}`);
+      sync(web, host.isNew() && !outside, host.choices().web, langText("Internet", "Web"), host.choices().web ? langText("Agent może szukać w internecie (0,01 $ za wyszukanie)", "The agent may search the web ($0.01 for a search)") : langText("Agent nie korzysta z internetu", "The agent does not use the web"));
       sync(copy, host.isNew() && own !== null, !!own, langText("Osobna kopia", "Own copy"), own ? langText("Agent pracuje w osobnej kopii repozytorium, od ostatniego commita, na własnej gałęzi", "The agent works in a copy of the repository, from the last commit, on a branch of its own") : langText("Agent pracuje wprost w wybranym folderze", "The agent works right in the chosen folder"));
     },
   };

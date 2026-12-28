@@ -1,4 +1,5 @@
 /** The models the agent can work with: what each of them takes, what it costs, how large the conversation may grow, and the settings of a request that follow from it. Pure: no DOM, no network. */
+import { providerById, splitModel, type ProviderId } from "./provider-list.js";
 
 export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
 export const EFFORTS: readonly Effort[] = ["low", "medium", "high", "xhigh", "max"];
@@ -16,6 +17,8 @@ export interface AgentModel {
   handsOver: boolean;
   /** Dollars for a million tokens: read for the first time, written, and read again from the cache. Null when it is not known. */
   price: { input: number; output: number; cached: number } | null;
+  /** The service of the model; the Claude API when it is not named. */
+  provider?: ProviderId;
 }
 
 const MILLION = 1_000_000;
@@ -40,7 +43,36 @@ export const AGENT_MODELS: readonly AgentModel[] = [
   model("claude-sonnet-4-6", "Claude Sonnet 4.6", 3, 15, .3, { efforts: NO_XHIGH }),
 ];
 
-export const agentModel = (id: string, known: readonly AgentModel[] = AGENT_MODELS): AgentModel => known.find(item => item.id === id) ?? AGENT_MODELS.find(item => item.id === id) ?? AGENT_MODELS[0];
+export const agentModel = (id: string, known: readonly AgentModel[] = AGENT_MODELS): AgentModel => known.find(item => item.id === id) ?? AGENT_MODELS.find(item => item.id === id) ?? (isOutside(id) ? outsideModel(id) : AGENT_MODELS[0]);
+
+// ---- Models of other services
+
+const isOutside = (id: string): boolean => splitModel(id).provider !== "anthropic";
+export const isOutsideModel = (of: AgentModel): boolean => !!of.provider && of.provider !== "anthropic";
+
+/** What a model of another service takes is known only from its service: until then a careful guess, smaller for a model on this computer. */
+export const outsideContext = (provider: ProviderId): number => (providerById(provider).where === "local" ? 32_768 : 128_000);
+
+export function outsideModel(id: string, more: Partial<AgentModel> = {}): AgentModel {
+  const { provider, name } = splitModel(id);
+  return { id, label: name, context: outsideContext(provider), efforts: ["medium"], effort: "medium", tellsProgress: false, handsOver: false, price: null, provider, ...more };
+}
+
+// ---- How the words are chosen
+
+/** For the services that let it be set; a Claude model thinks and keeps its own. What is missing is the default of the model. */
+export interface Sampling { temperature?: number; topP?: number; frequencyPenalty?: number; presencePenalty?: number }
+export const SAMPLING_RANGES: Readonly<Record<keyof Sampling, readonly [number, number]>> = { temperature: [0, 2], topP: [0, 1], frequencyPenalty: [-2, 2], presencePenalty: [-2, 2] };
+
+export function parseSampling(value: unknown): Sampling {
+  const out: Sampling = {};
+  if (!isRecord(value)) return out;
+  for (const [name, [low, high]] of Object.entries(SAMPLING_RANGES) as [keyof Sampling, readonly [number, number]][]) {
+    const number = value[name];
+    if (typeof number === "number" && Number.isFinite(number) && number >= low && number <= high) out[name] = number;
+  }
+  return out;
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const supported = (tree: unknown, ...path: string[]): boolean => {
@@ -77,12 +109,16 @@ export function validEffort(of: AgentModel, wanted: string): Effort {
 /** How much of the conversation the model is given before it is summed up. Less is cheaper and quicker, more remembers more. */
 export const CONTEXT_SIZES: readonly number[] = [100_000, 200_000, 400_000, MILLION];
 export const DEFAULT_CONTEXT = 200_000;
-export const contextSizes = (of: AgentModel): number[] => CONTEXT_SIZES.filter(size => size <= of.context);
+/** A model of another service may be small: its sizes begin lower, and its whole size is always one of them. */
+const OUTSIDE_SIZES: readonly number[] = [16_000, 32_000, 64_000, ...CONTEXT_SIZES];
+export const contextSizes = (of: AgentModel): number[] => (isOutsideModel(of) ? [...OUTSIDE_SIZES.filter(size => size < of.context), of.context] : CONTEXT_SIZES.filter(size => size <= of.context));
 export const validContext = (of: AgentModel, size: number): number => { const sizes = contextSizes(of); return sizes.includes(size) ? size : sizes.filter(item => item <= size).pop() ?? sizes[0] ?? of.context; };
 
 export const MAX_OUTPUT = 64_000;
+/** Room kept for an answer: a Claude model may write long ones; a small model keeps a quarter of its size. */
+const reserveOf = (of: AgentModel): number => (isOutsideModel(of) ? Math.min(MAX_OUTPUT + 20_000, Math.round(of.context * .25)) : MAX_OUTPUT + 20_000);
 /** The conversation is summed up here: a little before the chosen size, and always with room for an answer. */
-export const compactAt = (of: AgentModel, size: number): number => Math.min(Math.round(size * .85), of.context - MAX_OUTPUT - 20_000);
+export const compactAt = (of: AgentModel, size: number): number => Math.min(Math.round(size * .85), of.context - reserveOf(of));
 
 // ---- What a request has cost
 

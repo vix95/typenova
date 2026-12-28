@@ -5838,13 +5838,14 @@ checksum = "bc7d623258602320d5c55d1bc22793b57daff0ec7efc270ea7d55ce1d5f5471c"
 
 [[package]]
 name = "typenova"
-version = "0.5.223"
+version = "0.5.224"
 dependencies = [
  "aes-gcm",
  "base64 0.22.1",
  "clipboard-win",
  "cpal",
  "hkdf",
+ "hmac",
  "ignore",
  "machine-uid",
  "ort",

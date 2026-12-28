@@ -1,5 +1,6 @@
 /** A session of the agent: its settings, the conversation as the service has it, and what the person sees of it. Pure: no DOM, no files. */
-import { agentModel, AGENT_MODELS, DEFAULT_CONTEXT, validContext, validEffort, type Effort } from "./agent-model.js";
+import { agentModel, AGENT_MODELS, DEFAULT_CONTEXT, parseSampling, validContext, validEffort, type Effort, type Sampling } from "./agent-model.js";
+import { validModelId } from "./provider-list.js";
 import { MODES, type Mode } from "./permission-model.js";
 import type { ApiMessage } from "./stream-model.js";
 import type { ExtraTool } from "./extras-model.js";
@@ -32,6 +33,8 @@ export interface Session {
   contextSize: number;
   mode: Mode;
   web: boolean;
+  /** How the words are chosen, for models of services that let it be set. */
+  sampling: Sampling;
   /** The rules, put together with the first message and the same from then on. */
   system: string;
   messages: ApiMessage[];
@@ -57,8 +60,8 @@ export const homeOf = (session: Session): string => session.origin?.folder ?? se
 /** What the list of sessions shows without opening them. */
 export interface SessionHead { id: string; title: string; folder: string; created: number; updated: number; cost: number }
 
-export interface Choices { model: string; effort: Effort; contextSize: number; mode: Mode; web: boolean }
-export const defaultChoices = (): Choices => ({ model: AGENT_MODELS[0].id, effort: AGENT_MODELS[0].effort, contextSize: DEFAULT_CONTEXT, mode: "ask", web: true });
+export interface Choices { model: string; effort: Effort; contextSize: number; mode: Mode; web: boolean; sampling: Sampling }
+export const defaultChoices = (): Choices => ({ model: AGENT_MODELS[0].id, effort: AGENT_MODELS[0].effort, contextSize: DEFAULT_CONTEXT, mode: "ask", web: true, sampling: {} });
 
 export const newSession = (id: string, folder: string, choices: Choices, now: number): Session => ({
   id, title: "", named: false, folder, created: now, updated: now, ...choices, system: "", messages: [], entries: [], todos: [], context: 0, cost: 0, changes: {}, seen: {}, toldMode: null, extras: [], origin: null,
@@ -75,10 +78,10 @@ export function parseChoices(value: unknown): Choices {
   const fallback = defaultChoices();
   if (!isRecord(value)) return fallback;
   // A model the service has got since the program was made is kept; what it takes is known once the list has come.
-  const model = /^claude-[a-z0-9-]+$/.test(text(value.model)) ? text(value.model) : fallback.model, of = agentModel(model);
+  const model = validModelId(text(value.model)) ? text(value.model) : fallback.model, of = agentModel(model);
   return {
     model, effort: validEffort(of, text(value.effort)), contextSize: validContext(of, amount(value.contextSize) || fallback.contextSize),
-    mode: MODES.includes(value.mode as Mode) ? value.mode as Mode : fallback.mode, web: value.web !== false,
+    mode: MODES.includes(value.mode as Mode) ? value.mode as Mode : fallback.mode, web: value.web !== false, sampling: parseSampling(value.sampling),
   };
 }
 

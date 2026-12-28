@@ -19,7 +19,10 @@ use zeroize::Zeroizing;
 
 /// The only names a secret may have (the API key of each provider that needs one); each is stored in its own file.
 /// A fixed list, so that a name can never point outside the data folder.
-const NAMES: [&str; 4] = ["anthropic-api-key", "openai-api-key", "gemini-api-key", "custom-api-key"];
+const NAMES: [&str; 11] = [
+  "anthropic-api-key", "openai-api-key", "gemini-api-key", "custom-api-key", "openrouter-api-key", "mistral-api-key", "groq-api-key",
+  "bedrock-api-key", "bedrock-access-key-id", "bedrock-secret-access-key", "bedrock-session-token",
+];
 const INSTALL_SECRET_FILE: &str = "secret-install.key";
 const FORMAT_VERSION: u8 = 1;
 const NONCE_LEN: usize = 12;

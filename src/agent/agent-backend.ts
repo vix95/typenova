@@ -1,7 +1,12 @@
 /** The agent's contact with the Rust side (`src-tauri/src/agent`): the stream of an answer, the files, the search, the commands, and what is written down for an agent. */
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { AiFailure } from "../ai/ai-client";
+import { recordActivity } from "./activity";
+import { costOf, type AgentModel, type Sampling } from "./agent-model";
 import type { ProjectContext } from "./context-model";
+import { providerById, type ProviderTarget } from "./provider-list";
+import { routeOf, type AgentRequest, type Route } from "./provider-route";
+import { providerSettings } from "./provider-settings";
 import { addEvent, newAnswer, StreamError, type Answer } from "./stream-model";
 
 /** What Rust says when a path is not in the folder of the session and the person has not allowed it. */
@@ -21,35 +26,60 @@ function failureOf(error: unknown): AiFailure {
   return item.kind ? new AiFailure(String(item.kind), String(item.message ?? ""), typeof item.status === "number" ? item.status : undefined) : new AiFailure("api", String(error));
 }
 
-/** Asks the model once. `onChange` is told the place of every part of the answer that changed. */
-export async function streamAnswer(request: { body: Record<string, unknown>; betas: string[] }, signal: AbortSignal, onChange: (answer: Answer, index: number) => void): Promise<Answer> {
+/** Asks the model once. `onChange` is told the place of every part of the answer that changed. A model of another service is asked in its protocol, and every request is written in the log of activity. */
+export async function streamAnswer(request: AgentRequest, signal: AbortSignal, onChange: (answer: Answer, index: number) => void, of: AgentModel, sampling: Sampling): Promise<Answer> {
   if (signal.aborted) throw new Stopped(null);
-  const id = crypto.randomUUID(), answer = newAnswer(), channel = new Channel<string>();
+  const id = crypto.randomUUID(), answer = newAnswer(), channel = new Channel<string>(), route = routeOf(request, of, sampling, providerSettings());
+  const log = activityLog(route, of, answer);
   let failed: unknown = null;
   let settle: (error: unknown) => void = () => undefined;
   const cut = new Promise<never>((_, reject) => { settle = reject; });
   cut.catch(() => undefined);
   const cancel = (): void => { void invoke("ai_cancel", { id }).catch(() => undefined); };
   const stop = (): void => { cancel(); settle(new Stopped(answer)); };
+  const take = (events: string[]): void => { for (const event of events) { const index = addEvent(answer, event); log.saw(index); onChange(answer, index); } };
   channel.onmessage = data => {
     if (signal.aborted || failed) return;
-    try { onChange(answer, addEvent(answer, data)); } catch (error) { failed = error; cancel(); settle(error); }
+    try { take(route.decode(data)); } catch (error) { failed = error; cancel(); settle(error); }
   };
   signal.addEventListener("abort", stop, { once: true });
   try {
-    await Promise.race([invoke("agent_stream", { request: { id, ...request }, onEvent: channel }), cut]);
+    await Promise.race([invoke("agent_stream", { request: { id, ...route.request }, onEvent: channel }), cut]);
     // The command may return a moment before the last events are handed over.
     for (let waited = 0; !answer.done && waited < 20; waited++) await new Promise(done => window.setTimeout(done, 25));
     if (failed) throw failed;
+    // Another service may end its stream without a word of its end.
+    if (!answer.done) take(route.end());
     if (!answer.done) throw new AiFailure("connection", "The answer broke off.");
+    log.done("ok", null);
     return answer;
   } catch (error) {
-    if (signal.aborted) throw new Stopped(answer);
-    throw failureOf(error);
+    if (signal.aborted) { log.done("stopped", null); throw new Stopped(answer); }
+    const failure = failureOf(error);
+    log.done(failure.kind, failure.status ?? null);
+    throw failure;
   } finally { signal.removeEventListener("abort", stop); }
 }
 
-export const listAgentModels = (): Promise<unknown> => invoke("agent_models");
+/** Measures a request for the log: when its first part came, and how it ended. */
+function activityLog(route: Route, of: AgentModel, answer: Answer): { saw: (index: number) => void; done: (status: string, code: number | null) => void } {
+  const at = Date.now(), start = performance.now();
+  let first: number | null = null;
+  return {
+    saw: index => { if (first === null && index >= 0) first = Math.round(performance.now() - start); },
+    done: (status, code) => {
+      const usage = answer.usage;
+      recordActivity({
+        at, provider: route.provider, endpoint: route.endpoint, model: of.id, status, code,
+        input: usage.input_tokens ?? 0, output: usage.output_tokens ?? 0, cacheRead: usage.cache_read_input_tokens ?? 0, cacheWrite: usage.cache_creation_input_tokens ?? 0,
+        // A model on this computer costs nothing; one without a price list has an unknown cost.
+        cost: of.price ? costOf(of, usage) : providerById(route.provider).where === "local" ? 0 : null, firstMs: first, ms: Math.round(performance.now() - start),
+      });
+    },
+  };
+}
+
+export const listAgentModels = (provider?: ProviderTarget): Promise<unknown> => invoke("agent_models", { provider: provider ?? null });
 
 // ---- Files
 
