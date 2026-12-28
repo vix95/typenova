@@ -64,3 +64,16 @@ test("the settings of a model are taken only when they are valid", async () => {
   assert.equal(percentOf(50, 200), 25);
   assert.equal(percentOf(5, 0), 0);
 });
+
+test("a folder of downloads chosen before stays searched, and the orders of the hub are known", async () => {
+  const { withMain, isHubSort } = await load();
+  const data = "C:\\Users\\me\\AppData\\Roaming\\typenova\\models";
+  assert.deepEqual(withMain({ main: null, default: data, extra: [] }, "D:\\Models"), { main: "D:\\Models", extra: [] });
+  assert.deepEqual(withMain({ main: "D:\\Models", default: data, extra: ["E:\\LM"] }, "F:\\Big"), { main: "F:\\Big", extra: ["E:\\LM", "D:\\Models"] });
+  assert.deepEqual(withMain({ main: "D:\\Models", default: data, extra: ["E:\\LM"] }, null), { main: null, extra: ["E:\\LM", "D:\\Models"] });
+  assert.deepEqual(withMain({ main: "D:\\Models", default: data, extra: ["E:\\LM\\"] }, "e:\\lm"), { main: "e:\\lm", extra: ["D:\\Models"] }, "the new main one leaves the others");
+  assert.deepEqual(withMain({ main: "D:\\Models", default: data, extra: [] }, "D:\\Models\\"), { main: "D:\\Models\\", extra: [] }, "the same folder is not added");
+  const full = Array.from({ length: 10 }, (_, index) => `E:\\M${index}`);
+  assert.deepEqual(withMain({ main: "D:\\Models", default: data, extra: full }, null).extra, full, "no more than ten");
+  assert.ok(isHubSort("likes") && isHubSort("trendingScore") && isHubSort("downloads") && !isHubSort("createdAt") && !isHubSort(null));
+});

@@ -80,6 +80,8 @@ export function initAiSettingsBindings(): void {
   $("aiOpenOptions").addEventListener("click", () => { openAiOptions(); void refreshKeyInfo().then(refreshActiveModels); });
   $("aiAgentFiles").addEventListener("click", () => void import("../agent/code-page").then(module => module.openAgentFiles("project")));
   $("aiAgentFilesGlobal").addEventListener("click", () => void import("../agent/code-page").then(module => module.openAgentFiles("global")));
+  $("aiAgentProviders").addEventListener("click", () => void import("../agent/providers-dialog").then(module => module.openProviders()));
+  $("aiLocalModels").addEventListener("click", () => void import("../agent/engine-dialog").then(module => module.openEngine()));
   // The keys are saved when the window is confirmed or closed in any way; they are not saved while they are typed.
   $("aiOptionsClose").addEventListener("click", () => { void commitAllKeys().then(() => dialog.close()); });
   dialog.addEventListener("close", () => { void commitAllKeys(); endKeyEditing(); renderAll(); });

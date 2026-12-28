@@ -42,7 +42,7 @@ import { exportHtml, printDocument } from "../preview/export-print";
 import { readFullscreen, refreshPreview } from "../preview/preview-commands";
 import { goToMisspelling, openSpellSuggestionsAtCaret, toggleSpellChecking } from "../spelling/spell-commands";
 import { openSpellWordsDialog } from "../spelling/spell-options";
-import { openAgentFiles, openClaudeInTerminal, openCode, openTeamsWindow } from "../agent/code-page";
+import { openAgentFiles, openClaudeInTerminal, openCode, openTeamPage, openTeamsWindow } from "../agent/code-page";
 import { openChatPage } from "../agent/chat-page";
 import { closeActiveTerminal, newTerminal, openTerminalSettings, renameActiveTerminal, restartActiveTerminal, showTerminalHistory, splitActiveTerminal, toggleSideMode, toggleTerminalFullscreen, toggleTerminalPanel } from "../terminal/terminal-panel";
 import { showToast } from "../ui/toast";
@@ -153,7 +153,9 @@ export const commands: readonly Command[] = [
   { pl: "Kod: praca z agentem", en: "Code: work with the agent", ai: true, run: () => openCode() },
   { pl: "Kod: nowa sesja agenta", en: "Code: new session of the agent", ai: true, run: () => openCode(true) },
   { pl: "Kod: pliki agenta (instrukcje, umiejętności, polecenia)…", en: "Code: agent files (instructions, skills, commands)…", ai: true, run: () => void openAgentFiles() },
-  { pl: "Kod: Mój zespół (zespoły agentów)…", en: "Code: My team (teams of agents)…", ai: true, run: () => openTeamsWindow() },
+  { pl: "Mój zespół: praca zespołu agentów", en: "My team: the work of a team of agents", ai: true, run: () => openTeamPage() },
+  { pl: "Mój zespół: nowa sesja zespołu", en: "My team: new session of a team", ai: true, run: () => openTeamPage(true) },
+  { pl: "Mój zespół: zespoły agentów (członkowie, przepływ)…", en: "My team: teams of agents (members, flow)…", ai: true, run: () => openTeamsWindow() },
   { pl: "Kod: otwórz Claude w terminalu", en: "Code: open Claude in the terminal", ai: true, run: () => openClaudeInTerminal() },
   { pl: "Kod: wróć do ostatniej rozmowy z Claude w terminalu", en: "Code: go on with the last conversation with Claude in the terminal", ai: true, run: () => openClaudeInTerminal(undefined, true) },
   { pl: "Foldery: otwórz folder zamiast obecnych…", en: "Folders: open a folder instead of the current ones…", run: press("openProject") },

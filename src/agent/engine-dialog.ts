@@ -1,6 +1,7 @@
 /**
  * The window of the local models of the Code page: what this computer has, the engine (llama.cpp, downloaded with the first model in the version
- * that suits the computer), the models on this computer with loading, settings and removal, the download that goes on, and the models to discover.
+ * that suits the computer), the models on this computer with loading, settings and removal, the download that goes on, the folders of the models,
+ * and the models to discover.
  */
 import { AiFailure } from "../ai/ai-client";
 import { langText } from "../i18n/language";
@@ -10,6 +11,7 @@ import { el, iconButton, textButton } from "../ui/element";
 import { showToast } from "../ui/toast";
 import { cancelDownload, downloadModel, engineChanged, engineHardware, engineState, installEngine, loadModel, removeEngine, removeModel, saveModelSettings, unloadModel } from "./engine";
 import { discoverSection, sizeText } from "./engine-discover";
+import { foldersSection } from "./engine-folders";
 import { modelLabel, percentOf, quantOf, VARIANT_NAMES, type EngineState, type Hardware, type HubFile, type LocalModel, type Variant } from "./engine-model";
 import { openModelSettings } from "./engine-settings-dialog";
 import { failureText } from "./failure-text";
@@ -127,7 +129,7 @@ function engineBox(ctx: Ctx): Part {
 function modelRow(ctx: Ctx, model: LocalModel): HTMLElement {
   const row = el("div", "code-engine-model"), words = el("div", "code-engine-file-words"), label = modelLabel(model.id), now = ctx.state;
   const loaded = now?.loaded?.id === model.id ? now.loaded : null, loading = ctx.loading === model.id || (loaded && !loaded.ready);
-  const facts = [sizeText(model.size), quantOf(model.file), langText(`kontekst ${Math.round(model.settings.context / 1024)}k`, `context ${Math.round(model.settings.context / 1024)}k`), model.repo];
+  const facts = [sizeText(model.size), quantOf(model.file), langText(`kontekst ${Math.round(model.settings.context / 1024)}k`, `context ${Math.round(model.settings.context / 1024)}k`), model.repo.startsWith("local/") ? "" : model.repo, model.own ? "" : model.folder];
   words.append(el("b", "", label), el("small", "", facts.filter(Boolean).join(" · ")));
   const chip = el("span", "code-engine-chip", loading ? langText("Ładowanie…", "Loading…") : loaded ? langText("Załadowany", "Loaded") : "");
   chip.hidden = !loading && !loaded;
@@ -151,6 +153,8 @@ function modelRow(ctx: Ctx, model: LocalModel): HTMLElement {
     void refreshModels();
   })());
   remove.disabled = !!ctx.job;
+  // A model of a folder of the person's own is only read: TypeNova does not remove it.
+  remove.hidden = !model.own;
   row.append(words, chip, toggle, settings, remove);
   return row;
 }
@@ -204,7 +208,8 @@ export function openEngine(): void {
   const ctx: Ctx = { state: null, hardware: null, job: null, problem: null, loading: null, variant: null, redraw: () => undefined, reload: async () => undefined };
   const engine = engineBox(ctx), models = modelsBox(ctx), progress = progressBox(ctx);
   const discover = discoverSection({ hardware: () => ctx.hardware, busy: () => !!ctx.job, have: (repo, file) => !!ctx.state?.models.some(model => model.id === `${repo}/${file}`), get: (repo, file) => void getModel(ctx, repo, file) });
-  ctx.redraw = () => { engine.refresh(); models.refresh(); progress.refresh(); discover.refresh(); };
+  const folders = foldersSection({ busy: () => !!ctx.job, changed: async () => { await ctx.reload(); void refreshModels(); } });
+  ctx.redraw = () => { engine.refresh(); models.refresh(); progress.refresh(); folders.refresh(); discover.refresh(); };
   ctx.reload = async () => {
     try { ctx.state = await engineState(); } catch (error) { ctx.problem = String(error); }
     ctx.redraw();
@@ -214,7 +219,7 @@ export function openEngine(): void {
   actions.append(close);
   content.append(title,
     el("p", "muted", langText("Modele działają na tym komputerze, bez internetu i bez kosztów. Rozmowa nie jest nigdzie wysyłana.", "The models run on this computer, without the internet and without costs. The conversation is not sent anywhere.")),
-    machine, engine.element, progress.element, models.element, discover.element, actions);
+    machine, engine.element, progress.element, models.element, folders.element, discover.element, actions);
   dialog.append(content);
   // A model the agent loads, or one that is let go, shows here too.
   const timer = window.setInterval(() => void ctx.reload(), 1500);

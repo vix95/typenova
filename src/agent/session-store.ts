@@ -52,6 +52,19 @@ export function saveSoon(session: Session): void {
 
 export const flushSessions = (): void => { for (const id of [...timers.keys()]) saveNow(id); };
 
+/** A list kept before 0.5.230 does not say which sessions are of a team: each of those is read once to know, and the list keeps it. */
+export async function learnKinds(): Promise<void> {
+  await heads.ready;
+  const unknown = heads.get().filter(head => head.team === undefined);
+  if (!unknown.length) return;
+  const known = new Map<string, boolean>();
+  for (const head of unknown) {
+    const session = open.get(head.id) ?? await readTextFile(fileOf(head.id), base).then(parseSession).catch(() => null);
+    known.set(head.id, !!session?.team);
+  }
+  heads.set(heads.get().map(head => (head.team === undefined && known.has(head.id) ? { ...head, team: known.get(head.id) } : head)));
+}
+
 export function createSession(folder: string, choices: Choices): Session {
   const session = newSession(newId(), folder, choices, Date.now());
   open.set(session.id, session);

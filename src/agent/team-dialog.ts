@@ -1,4 +1,4 @@
-/** The window "My team": the person's teams of agents, each member with its role, instructions, model, effort, context, parameters and access, and the flow of the work. Every change is kept at once. */
+/** The window "My team": the person's teams of agents, each member with its role, instructions, model, effort, context, parameters and access, and the flow of the work. Every change is kept at once, and "Cancel" puts the teams back as they were when the window opened. */
 import { newId } from "../app/data-store";
 import { langText } from "../i18n/language";
 import { appConfirm } from "../ui/dialogs";
@@ -9,7 +9,7 @@ import { agentModel, contextSizes, CONTEXT_SIZES, EFFORTS, type Effort } from ".
 import { effortName, modelItems, tokens } from "./composer";
 import { knownModels } from "./models";
 import { openSampling, samplingTaken, samplingWords } from "./sampling-dialog";
-import { deleteTeam, onTeamsChanged, saveTeam, teams } from "./team-store";
+import { deleteTeam, onTeamsChanged, restoreTeams, saveTeam, teams } from "./team-store";
 import { ACCESSES, MAX_MEMBERS, MAX_ROUNDS, MAX_STEPS, newMember, newTeam, teamFromTemplate, teamProblems, TEMPLATES, templateTitle, type Access, type Member, type Problem, type Team } from "./team-model";
 
 const language = (): "pl" | "en" => (document.documentElement.lang === "en" ? "en" : "pl");
@@ -177,7 +177,7 @@ export function openTeams(chosen: string | null = null, closed?: (current: strin
   const layout = el("div", "team-layout"), list = el("nav", "team-list"), place = el("div", "team-place"), actions = el("div", "dialog-actions");
   title.id = "teamDialogTitle";
   dialog.setAttribute("aria-labelledby", title.id);
-  let current = chosen ?? teams()[0]?.id ?? null;
+  let current: string | null = chosen ?? teams()[0]?.id ?? null;
   const keep = (team: Team): void => { current = team.id; saveTeam(team); };
   const remove = async (team: Team): Promise<void> => {
     if (!await appConfirm(langText(`Usunąć zespół „${team.name}”? Sesje, które już z nim pracują, zostają.`, `Delete the team “${team.name}”? Sessions that work with it already stay.`), { confirmLabel: langText("Usuń", "Delete"), primaryAction: "cancel" })) return;
@@ -212,7 +212,23 @@ export function openTeams(chosen: string | null = null, closed?: (current: strin
     if (focused >= 0) controls()[focused]?.focus({ preventScroll: true });
   };
   const done = textButton("primary", langText("Gotowe", "Done"), () => dialog.close());
-  actions.append(done);
+  // "Cancel" and Esc put back the teams of the opening, after asking when something was changed.
+  const before = structuredClone(teams());
+  let asking = false;
+  const cancel = async (): Promise<void> => {
+    if (asking) return;
+    if (JSON.stringify(teams()) !== JSON.stringify(before)) {
+      asking = true;
+      const discard = await appConfirm(langText("Odrzucić zmiany w zespołach?", "Discard the changes of the teams?"), { confirmLabel: langText("Odrzuć", "Discard"), primaryAction: "cancel" });
+      asking = false;
+      if (!discard) return;
+      restoreTeams(before);
+      current = before.find(team => team.id === current)?.id ?? before.find(team => team.id === chosen)?.id ?? null;
+    }
+    dialog.close();
+  };
+  dialog.addEventListener("cancel", event => { event.preventDefault(); void cancel(); });
+  actions.append(textButton("", langText("Anuluj", "Cancel"), () => void cancel()), done);
   layout.append(list, place);
   content.append(title, el("p", "muted", langText(
     "Zespół to kilku agentów z własnymi rolami, instrukcjami i modelami, także lokalnymi. Każdy członek pyta o zgodę tak samo jak agent główny. Zespoły są Twoje, nie projektu.",

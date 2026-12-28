@@ -1,4 +1,4 @@
-/** On the Code page, before a session begins: the agent works as a coder or as one of the person's teams, and which. The choice is remembered for the next session. */
+/** On the "My team" page, before a session begins: the team it works as. The choice is remembered for the next session. */
 import { langText } from "../i18n/language";
 import { el, textButton } from "../ui/element";
 import { ICONS } from "../ui/icons";
@@ -9,14 +9,14 @@ import { teamById, teams } from "./team-store";
 
 const TEAM_KEY = "typenova.agent.team";
 
-/** The team a new session begins with, or null for a coder. */
+/** The team chosen last, or null when none was. */
 export function lastTeam(): string | null { try { return localStorage.getItem(TEAM_KEY) || null; } catch { return null; } }
 export function rememberTeam(id: string | null): void { try { localStorage.setItem(TEAM_KEY, id ?? ""); } catch { /* it is just not remembered */ } }
 
 export interface TeamStartHost {
-  /** The chosen team; "" while the team mode is on and no team is chosen; null for a coder. */
-  team: () => string | null;
-  setTeam: (id: string | null) => void;
+  /** The chosen team; "" while none is chosen. */
+  team: () => string;
+  setTeam: (id: string) => void;
   openTeams: (id: string | null) => void;
 }
 
@@ -28,24 +28,8 @@ export function teamSummary(team: Team): string {
   return langText(`Po kolei: ${steps}.`, `One after another: ${steps}.`);
 }
 
-function modeSwitch(host: TeamStartHost): HTMLElement {
-  const box = el("div", "team-kinds");
-  box.setAttribute("role", "group");
-  box.setAttribute("aria-label", langText("Tryb agenta", "Mode of the agent"));
-  const coder = textButton("", langText("Koder", "Coder"), () => host.setTeam(null), "code");
-  const team = textButton("", langText("Mój zespół", "My team"), () => { if (host.team() === null) host.setTeam(lastTeam() ?? teams()[0]?.id ?? ""); }, "team");
-  coder.setAttribute("aria-pressed", String(host.team() === null));
-  team.setAttribute("aria-pressed", String(host.team() !== null));
-  coder.dataset.tooltip = langText("Jeden agent czyta, zmienia pliki i uruchamia polecenia", "One agent reads, changes files and runs commands");
-  team.dataset.tooltip = langText("Twój zespół agentów dzieli się pracą według przepływu, który ustawisz", "Your team of agents shares the work by the flow you set");
-  box.append(coder, team);
-  return box;
-}
-
 export function teamStart(host: TeamStartHost): HTMLElement {
   const box = el("div", "team-start"), chosen = host.team();
-  box.append(modeSwitch(host));
-  if (chosen === null) return box;
   const team = chosen ? teamById(chosen) : undefined;
   const choose = el("button", "plain-button team-choose");
   choose.type = "button";

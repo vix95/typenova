@@ -1,8 +1,8 @@
-/** The part of the window of local models that finds models on Hugging Face: a search (the most downloaded at first), the GGUF files of a repository, whether each fits this computer, and the file suggested for it. */
+/** The part of the window of local models that finds models on Hugging Face: a search in the order chosen (suggested, the most downloaded or the most liked), the GGUF files of a repository, whether each fits this computer, and the file suggested for it. */
 import { formatSize } from "../servers/ftp-model";
 import { langText } from "../i18n/language";
 import { el, textButton } from "../ui/element";
-import { fitOf, parseRepos, quantOf, suggestedFile, type Fit, type Hardware, type HubFile, type HubRepo } from "./engine-model";
+import { fitOf, isHubSort, parseRepos, quantOf, suggestedFile, HUB_SORTS, type Fit, type Hardware, type HubFile, type HubRepo, type HubSort } from "./engine-model";
 import { hubFiles, searchHub } from "./engine";
 
 export interface DiscoverHost {
@@ -48,6 +48,57 @@ function fileRow(host: DiscoverHost, repo: string, file: HubFile, all: readonly 
   return { element: row, refresh };
 }
 
+/** The orders of the search: their names, what each means, and the heading of the list without words. */
+function sortTexts(sort: HubSort): { words: string; tip: string; heading: string } {
+  switch (sort) {
+    case "trendingScore": return {
+      words: langText("Polecane", "Suggested"),
+      tip: langText("Polecane przez Hugging Face: modele, które teraz zyskują najwięcej uwagi", "Suggested by Hugging Face: the models that gain the most attention now"),
+      heading: langText("Odkryj modele: polecane", "Discover models: suggested"),
+    };
+    case "likes": return {
+      words: langText("Polubienia", "Likes"),
+      tip: langText("Najpierw modele z największą liczbą polubień", "The models with the most likes first"),
+      heading: langText("Odkryj modele: najczęściej lubiane", "Discover models: the most liked"),
+    };
+    default: return {
+      words: langText("Pobrania", "Downloads"),
+      tip: langText("Najpierw modele pobierane najczęściej", "The most downloaded models first"),
+      heading: langText("Odkryj modele: najczęściej pobierane", "Discover models: the most downloaded"),
+    };
+  }
+}
+
+const SORT_KEY = "typenova.engine.sort";
+
+function keptSort(): HubSort {
+  const kept = localStorage.getItem(SORT_KEY);
+  return isHubSort(kept) ? kept : "downloads";
+}
+
+/** The switch of the order of the search; the order chosen stays for the next time. */
+function sortSwitch(chosen: () => HubSort, choose: (sort: HubSort) => void): { element: HTMLElement; refresh: () => void } {
+  const group = el("div", "mode-switch code-engine-sorts");
+  group.setAttribute("role", "group");
+  const buttons = HUB_SORTS.map(sort => {
+    const button = textButton("", "", () => choose(sort));
+    button.dataset.sort = sort;
+    return button;
+  });
+  group.append(...buttons);
+  const refresh = (): void => {
+    group.setAttribute("aria-label", langText("Kolejność wyników", "Order of the results"));
+    for (const button of buttons) {
+      const sort = button.dataset.sort as HubSort, texts = sortTexts(sort);
+      button.querySelector("span")!.textContent = texts.words;
+      button.dataset.tooltip = texts.tip;
+      button.setAttribute("aria-pressed", String(sort === chosen()));
+    }
+  };
+  refresh();
+  return { element: group, refresh };
+}
+
 export function discoverSection(host: DiscoverHost): { element: HTMLElement; refresh: () => void } {
   const box = el("section", "code-engine-discover"), heading = el("h3", "", langText("Odkryj modele", "Discover models"));
   const bar = el("form", "code-engine-search"), input = el("input"), list = el("div", "code-engine-repos"), refreshers = new Set<() => void>();
@@ -58,7 +109,13 @@ export function discoverSection(host: DiscoverHost): { element: HTMLElement; ref
   const go = el("button", "plain-button", langText("Szukaj", "Search"));
   go.type = "submit";
   bar.append(input, go);
-  let asked = 0;
+  let asked = 0, sort = keptSort();
+  const sorts = sortSwitch(() => sort, next => {
+    sort = next;
+    localStorage.setItem(SORT_KEY, next);
+    sorts.refresh();
+    void search();
+  });
 
   const openRepo = async (repo: HubRepo, toggle: HTMLButtonElement, files: HTMLElement): Promise<void> => {
     const open = toggle.getAttribute("aria-expanded") !== "true";
@@ -96,16 +153,16 @@ export function discoverSection(host: DiscoverHost): { element: HTMLElement; ref
     list.replaceChildren(el("p", "muted", langText("Szukam…", "Searching…")));
     refreshers.clear();
     try {
-      const repos = parseRepos(await searchHub(words));
+      const repos = parseRepos(await searchHub(words, sort));
       if (mine !== asked) return;
-      heading.textContent = words ? langText("Odkryj modele", "Discover models") : langText("Odkryj modele: najczęściej pobierane", "Discover models: the most downloaded");
+      heading.textContent = words ? langText("Odkryj modele", "Discover models") : sortTexts(sort).heading;
       list.replaceChildren(...(repos.length ? repos.map(repoRow) : [el("p", "muted", langText("Nic nie znaleziono. Spróbuj innych słów.", "Nothing was found. Try other words."))]));
     } catch (error) {
       if (mine === asked) list.replaceChildren(el("p", "code-engine-problem", langText(`Nie udało się połączyć z Hugging Face: ${String(error)}`, `Hugging Face could not be reached: ${String(error)}`)));
     } finally { if (mine === asked) list.removeAttribute("aria-busy"); }
   };
   bar.addEventListener("submit", event => { event.preventDefault(); void search(); });
-  box.append(heading, el("p", "muted", langText("Modele w formacie GGUF z serwisu huggingface.co. Mniejsza kwantyzacja (Q4) to mniejszy plik i trochę słabsze odpowiedzi.", "Models in the GGUF format from huggingface.co. A smaller quantization (Q4) is a smaller file and slightly weaker answers.")), bar, list);
+  box.append(heading, el("p", "muted", langText("Modele w formacie GGUF z serwisu huggingface.co. Mniejsza kwantyzacja (Q4) to mniejszy plik i trochę słabsze odpowiedzi.", "Models in the GGUF format from huggingface.co. A smaller quantization (Q4) is a smaller file and slightly weaker answers.")), bar, sorts.element, list);
   void search();
   return { element: box, refresh: () => { for (const refresh of refreshers) refresh(); } };
 }

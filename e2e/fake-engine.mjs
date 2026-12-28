@@ -20,20 +20,22 @@ export const FILE = "tiny-coder-Q4_K_M.gguf";
 export const FAKE_SERVER_COMMAND = JSON.stringify([process.execPath, path.join(HERE, "fake-llama-server.mjs")]);
 
 /**
- * The hub. `slow` sends a file in parts with a pause between them, so that a test can see the progress and pause it. It keeps the ranges asked for.
+ * The hub. `slow` sends a file in parts with a pause between them, so that a test can see the progress and pause it. It keeps the ranges and the orders asked for.
  * `catalog` ({ repos, tree: { [repo]: [{ path, size }] } }) puts listings in the place of the test model, for pictures; its files cannot be downloaded.
  * Start the program with `TYPENOVA_E2E_HF_URL` set to `base`.
  */
 export async function startFakeHub({ slow = false, catalog = null } = {}) {
   const files = { [FILE]: modelBytes(6 * MB, 7), "tiny-coder-Q8_0.gguf": modelBytes(11 * MB, 3) };
   const repos = catalog?.repos ?? [{ id: REPO, downloads: 128_400, likes: 312 }, { id: "typenova-test/Huge-Model-GGUF", downloads: 2_100, likes: 9 }, { id: "typenova-test/Gated-GGUF", gated: true, downloads: 9_999_999 }];
-  const ranges = [];
+  const ranges = [], sorts = [];
   const server = http.createServer(async (request, response) => {
     const url = new URL(request.url, "http://127.0.0.1");
     if (url.pathname === "/api/models") {
-      const words = (url.searchParams.get("search") ?? "").toLowerCase();
+      const words = (url.searchParams.get("search") ?? "").toLowerCase(), sort = url.searchParams.get("sort") ?? "";
+      sorts.push(sort);
+      const order = sort === "likes" || sort === "downloads" ? (a, b) => (b[sort] ?? 0) - (a[sort] ?? 0) : () => 0;
       response.writeHead(200, { "content-type": "application/json" });
-      response.end(JSON.stringify(repos.filter(repo => repo.id.toLowerCase().includes(words))));
+      response.end(JSON.stringify(repos.filter(repo => repo.id.toLowerCase().includes(words)).sort(order)));
       return;
     }
     const listed = catalog?.tree[decodeURIComponent(url.pathname).replace(/^\/api\/models\/|\/tree\/main$/g, "")];
@@ -66,7 +68,7 @@ export async function startFakeHub({ slow = false, catalog = null } = {}) {
   });
   await new Promise(done => server.listen(0, "127.0.0.1", done));
   const base = `http://127.0.0.1:${server.address().port}`;
-  return { base, ranges, size: files[FILE].length, close: () => new Promise(done => { server.closeAllConnections(); server.close(done); }) };
+  return { base, ranges, sorts, size: files[FILE].length, close: () => new Promise(done => { server.closeAllConnections(); server.close(done); }) };
 }
 
 /**

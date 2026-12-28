@@ -1,4 +1,4 @@
-// "My team" of the Code page, against the real program: a team is made from a template in its window, one member works on a local model and the
+// "My team", against the real program: a team is made from a template in its window, one member works on a local model and the
 // others on Claude, a check sends the work back, a member asks for permission on the board, the board shows the flow and the log, and it all stays
 // after a restart. A second team has a lead that hands work to two members at once.
 import fs from "node:fs";
@@ -30,10 +30,11 @@ async function looks(app, name) {
 /** Chooses an item of the menu that is open. */
 const chooseItem = (app, words) => app.waitFor(`(() => { const b = [...document.querySelectorAll('.pop-menu:not([hidden]) button')].find(b => ${words}.test(b.textContent)); if (!b) return false; b.click(); return true; })()`, { what: `the item ${words}` });
 
-/** Makes a team from a template in the window "My team", which is opened from the Code page. */
+/** Makes a team from a template in the window "My team", which is opened from the page "My team". */
 async function teamFromTemplate(app, template) {
-  await press(app, "/^(Mój zespół|My team)$/", ".team-start");
-  await app.waitFor(`!!document.querySelector('.team-choose')`, { what: "the choice of the team" });
+  if (await app.evaluate(`document.getElementById('teamPage').hidden`)) await app.click("#sidebarTeamTab");
+  await app.waitFor(`!document.getElementById('teamPage').hidden && !!document.querySelector('#teamPage .team-choose')`, { what: "the page My team and the choice of the team" });
+  assert.equal(await app.evaluate(`document.querySelectorAll('#teamPage .team-start .team-kinds').length`), 0, "the page of the teams has no switch between a coder and a team");
   await app.click(".team-choose");
   await chooseItem(app, "/(utwórz i ustaw|make and set up)/");
   await app.waitFor(`!!document.querySelector('dialog.team-dialog[open]')`, { what: "the window of the teams" });
@@ -87,7 +88,8 @@ test("a team of a local and two Claude members works one after another, a check 
     assert.match(await app.evaluate(`document.querySelector('.team-inside .code-status b')?.textContent ?? ''`), /^(Programista|Coder)$/, "the member is named in bold in its state");
     assert.match(await app.evaluate(`document.querySelector('.team-inside .code-status').textContent`), /(czeka na Twoją decyzję|waits for your decision)/);
     assert.match(await app.evaluate(`document.querySelector('.team-inside .code-scroll').getAttribute('aria-label')`), /^(Rozmowa|Conversation): (Programista|Coder)$/);
-    assert.equal(await app.evaluate(`document.querySelector('#sidebarCodeTab .side-count, #codeCount').textContent`), (await app.evaluate(`document.documentElement.lang`)) === "en" ? "waits" : "czeka");
+    assert.equal(await app.evaluate(`document.getElementById('teamCount').textContent`), (await app.evaluate(`document.documentElement.lang`)) === "en" ? "waits" : "czeka");
+    assert.equal(await app.evaluate(`document.getElementById('codeCount').textContent`), "", "the count of Code is only of the sessions of the coder");
     await looks(app, "team-ask");
     await press(app, "/^(Zezwól|Allow)$/", ".team-board .code-tool.is-waiting");
     await app.waitFor(`/# The plan/.test(document.querySelector('.team-board .code-tool.is-waiting')?.innerText ?? '')`, { timeout: 30000, what: "the second question, after the work was sent back" });
@@ -115,13 +117,17 @@ test("a team of a local and two Claude members works one after another, a check 
     assert.match(await app.evaluate(`document.querySelector('.team-inside .code-answer-name')?.textContent ?? ''`), /^(Pomysłodawca|Thinker)$/, "an answer of a member is signed with its name");
     assert.equal(await app.evaluate(`getComputedStyle(document.querySelector('.team-inside .code-answer-name')).fontWeight`), "700");
     await looks(app, "team-board");
+    assert.match(await app.evaluate(`document.querySelector('#teamPage .code-sessions').innerText`), /Add a plan file/);
+    await app.click("#sidebarCodeTab");
+    await app.waitFor(`!document.getElementById('codePage').hidden && !!document.querySelector('#codePage .code-sessions')`, { what: "the Code page" });
+    assert.doesNotMatch(await app.evaluate(`document.querySelector('#codePage .code-sessions').innerText`), /Add a plan file/, "a session of a team is not on the Code page");
 
     // The session is written a moment after it changed.
     await app.sleep(1500);
     await app.evaluate(`location.reload()`);
     await app.sleep(1500);
     await app.ready();
-    await app.click("#sidebarCodeTab");
+    await app.click("#sidebarTeamTab");
     await app.waitFor(`/(Skończył pracę|Has finished)/.test(document.querySelector('.team-now')?.textContent ?? '')`, { what: "the board after a restart" });
     assert.equal(await app.evaluate(`document.querySelectorAll('.team-flow-row.is-done').length`), 3);
     await app.click(".team-flow-row:nth-child(2) .team-flow-open");
@@ -146,7 +152,21 @@ test("a lead hands work to two members at once and sums up what they gave back",
   const app = await start(claude, { projects: [folder] });
   try {
     await giveKey(app);
-    await app.click("#sidebarCodeTab");
+    // "Cancel" puts the teams back as they were when the window opened, after asking.
+    await app.click("#sidebarTeamTab");
+    await app.waitFor(`!!document.querySelector('#teamPage .team-choose')`, { what: "the choice of the team" });
+    await app.click(".team-choose");
+    await chooseItem(app, "/(utwórz i ustaw|make and set up)/");
+    await app.click(".team-new");
+    await chooseItem(app, "/(Pusty zespół|An empty team)/");
+    await app.waitFor(`document.querySelectorAll('.team-dialog .team-list .side-row').length === 1`, { what: "the new team in the list" });
+    const actions = await app.evaluate(`[...document.querySelectorAll('.team-dialog .dialog-actions button')].map(b => b.textContent).join('|')`);
+    assert.match(actions, /^(Anuluj|Cancel)\|(Gotowe|Done)$/, "Cancel stands beside Done");
+    await looks(app, "team-cancel");
+    await press(app, "/^(Anuluj|Cancel)$/", ".team-dialog");
+    await press(app, "/^(Odrzuć|Discard)$/", "dialog[open]");
+    await app.waitFor(`!document.querySelector('dialog.team-dialog')`, { what: "the window closed" });
+    assert.match(await app.evaluate(`document.querySelector('#teamPage .team-choose').textContent`), /(Utwórz pierwszy zespół|Make your first team)/, "the team made in the window is gone");
     await teamFromTemplate(app, "/(Kierownik i trzech specjalistów|A lead and three specialists)/");
     await press(app, "/^(Gotowe|Done)$/", ".team-dialog");
     await app.waitFor(`/(Kierownik|Lead): /.test(document.querySelector('.team-start')?.textContent ?? '')`, { what: "the summary of the team" });

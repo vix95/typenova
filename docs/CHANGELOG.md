@@ -2,6 +2,21 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.230] - 2026-12-28
+
+### Added
+
+- "My team" page: the sessions of teams have a page of their own under Code in the side panel, apart from the sessions of the coder.
+- Local models: a folder of downloads of the person's choice and up to ten more folders of models (for example on another disk or those of LM Studio), searched for GGUF files in any layout and shared by every repository. TypeNova only reads the models of those folders and never removes them.
+- Local models: the models found on Hugging Face are sorted as suggested (what is gaining attention now), by downloads or by likes, and the choice is kept.
+- Settings › AI: "Model providers" and "Local models" open their windows from the settings too.
+
+### Changed
+
+- Code and Chat pages: the effort of the model is drawn as rising bars, as in Claude Code. Its window has one bar for each level the model knows, says what the level is good for, and is walked with the arrow keys.
+- "My team" window: Cancel leaves the teams as they were before the window opened, and asks first when something was changed.
+- A new icon of the program: a white T over a yellow stroke of a highlighter.
+
 ## [0.5.229] - 2026-12-28
 
 ### Changed
