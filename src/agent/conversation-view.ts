@@ -16,7 +16,7 @@ class StatusLine {
   private words = "";
   constructor() { this.element.setAttribute("role", "status"); this.element.hidden = true; }
 
-  draw(session: Session | null): void {
+  draw(session: Session | null, name: string | null = null): void {
     const run = session ? runOf(session.id) : undefined;
     window.clearTimeout(this.timer);
     this.element.hidden = !run;
@@ -26,17 +26,23 @@ class StatusLine {
       "waiting-service": langText("API jest zajęte, zaraz spróbuje ponownie", "The API is busy, trying again in a moment"),
       checking: langText("Sprawdza, czy cel jest osiągnięty", "Checking whether the goal is reached"),
     };
-    const words = isWaiting(session.id) ? langText("Czeka na Twoją decyzję", "Waiting for your decision") : steps[run.step];
-    if (this.words !== words || !this.element.childElementCount) {
-      this.words = words;
-      const clock = el("span", "code-time");
+    // A member of a team is named, in bold, before what it does.
+    const named = {
+      thinking: langText("myśli", "is thinking"), writing: langText("pisze", "is writing"), working: langText("pracuje", "is working"), summing: langText("podsumowuje rozmowę", "is summing the conversation up"),
+      "waiting-service": langText("czeka, bo API jest zajęte", "waits, as the API is busy"), checking: langText("sprawdza cel", "checks the goal"),
+    };
+    const waiting = isWaiting(session.id), words = name ? (waiting ? langText("czeka na Twoją decyzję", "waits for your decision") : named[run.step]) : waiting ? langText("Czeka na Twoją decyzję", "Waiting for your decision") : steps[run.step];
+    if (this.words !== `${name}|${words}` || !this.element.childElementCount) {
+      this.words = `${name}|${words}`;
+      const clock = el("span", "code-time"), said = el("span");
       // The seconds are for the eye: read out, they would never stop.
       clock.setAttribute("aria-hidden", "true");
-      this.element.replaceChildren(el("span", "code-pulse"), el("span", "", words), clock);
+      if (name) said.append(el("b", "", name), ` ${words}`); else said.textContent = words;
+      this.element.replaceChildren(el("span", "code-pulse"), said, clock);
     }
     const seconds = Math.round((Date.now() - run.since) / 1000);
     this.element.lastElementChild!.textContent = seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
-    this.timer = window.setTimeout(() => this.draw(session), 1000);
+    this.timer = window.setTimeout(() => this.draw(session, name), 1000);
   }
 }
 
@@ -70,7 +76,8 @@ export class ConversationView {
   private all = true;
   private frame = 0;
 
-  constructor(private readonly onAgain: (session: Session) => void) {
+  /** `name`: of the conversation of a member of a team, its name, shown in bold with its answers and its state. */
+  constructor(private readonly onAgain: (session: Session) => void, private readonly name: () => string | null = () => null) {
     this.scroller.tabIndex = 0;
     this.scroller.setAttribute("role", "log");
     this.scroller.append(this.list, this.status.element);
@@ -79,7 +86,8 @@ export class ConversationView {
 
   show(next: Session | null): void {
     if (this.session !== next) { this.session = next; this.nodes.clear(); this.opened.clear(); this.list.replaceChildren(); }
-    this.scroller.setAttribute("aria-label", langText("Rozmowa z agentem", "Conversation with the agent"));
+    const name = this.name();
+    this.scroller.setAttribute("aria-label", name ? langText(`Rozmowa: ${name}`, `Conversation: ${name}`) : langText("Rozmowa z agentem", "Conversation with the agent"));
     this.all = true;
     cancelAnimationFrame(this.frame);
     this.draw();
@@ -118,7 +126,7 @@ export class ConversationView {
     }
     this.waiting.clear();
     this.all = false;
-    this.status.draw(session);
+    this.status.draw(session, this.name());
     if (follow) this.toEnd();
   }
 
@@ -151,8 +159,9 @@ export class ConversationView {
         return box;
       }
       case "text": {
-        const box = el("div", "code-answer markdown-body");
+        const box = el("div", "code-answer markdown-body"), name = this.name();
         drawAnswer(box, entry.text, session, this.files, !this.isComing(entry));
+        if (name) box.prepend(el("b", "code-answer-name", name));
         return box;
       }
     }

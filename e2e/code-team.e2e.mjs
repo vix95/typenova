@@ -84,6 +84,9 @@ test("a team of a local and two Claude members works one after another, a check 
     await write(app, "Add a plan file");
     await app.waitFor(`!!document.querySelector('.team-board .code-tool.is-waiting')`, { timeout: 30000, what: "the question of the coder on the board" });
     assert.match(await app.evaluate(`document.querySelector('.team-now').textContent`), /(Czeka na Twoją zgodę|Waits for your permission): (Programista|Coder)/);
+    assert.match(await app.evaluate(`document.querySelector('.team-inside .code-status b')?.textContent ?? ''`), /^(Programista|Coder)$/, "the member is named in bold in its state");
+    assert.match(await app.evaluate(`document.querySelector('.team-inside .code-status').textContent`), /(czeka na Twoją decyzję|waits for your decision)/);
+    assert.match(await app.evaluate(`document.querySelector('.team-inside .code-scroll').getAttribute('aria-label')`), /^(Rozmowa|Conversation): (Programista|Coder)$/);
     assert.equal(await app.evaluate(`document.querySelector('#sidebarCodeTab .side-count, #codeCount').textContent`), (await app.evaluate(`document.documentElement.lang`)) === "en" ? "waits" : "czeka");
     await looks(app, "team-ask");
     await press(app, "/^(Zezwól|Allow)$/", ".team-board .code-tool.is-waiting");
@@ -109,6 +112,8 @@ test("a team of a local and two Claude members works one after another, a check 
     assert.match(await app.evaluate(`document.querySelector('.code-entries').innerText`), /(Recenzent|Reviewer)[\s\S]*Good now/);
     await app.click(".team-flow-row:first-child .team-flow-open");
     await app.waitFor(`/Idea: write plan.md/.test(document.querySelector('.team-inside').innerText)`, { what: "the conversation of the first member" });
+    assert.match(await app.evaluate(`document.querySelector('.team-inside .code-answer-name')?.textContent ?? ''`), /^(Pomysłodawca|Thinker)$/, "an answer of a member is signed with its name");
+    assert.equal(await app.evaluate(`getComputedStyle(document.querySelector('.team-inside .code-answer-name')).fontWeight`), "700");
     await looks(app, "team-board");
 
     // The session is written a moment after it changed.

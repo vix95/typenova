@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.229] - 2026-12-28
+
+### Changed
+
+- Code page: the conversation of a member on the board of a team is signed with its name in bold: above each of its answers and in its state ("Coder waits for your decision", "is thinking", "is writing"), and the conversation is named after the member for screen readers.
+
 ## [0.5.228] - 2026-12-28
 
 ### Added
