@@ -2,6 +2,12 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.221] - 2026-12-28
+
+### Changed
+
+- The window of the agent files edits instructions, skills, commands and the agent files of a project in a window of its own, over it, instead of closing and opening the file in the editor. `Ctrl+S` saves, and closing with changes asks first. A new file that is cancelled before it was saved is not kept.
+
 ## [0.5.220] - 2026-12-27
 
 ### Added
