@@ -2,6 +2,19 @@
 
 All notable changes to TypeNova are recorded here, newest first. Every entry corresponds to a commit of this repository and links to it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are the ones in `package.json`.
 
+## [0.5.225] - 2026-12-28
+
+### Added
+
+- Code page: local models run by TypeNova itself. The new "Local models" window (in the model menu, the model picker, the card "TypeNova (llama.cpp)" of the providers, and on the Code page when no provider is set) shows the processor, the memory and the graphics cards of the computer, finds GGUF models on Hugging Face (the most downloaded, or by a search), lists the files of a model with their size and quantization, says whether each fits the graphics card, the card and the memory, or only the processor, and suggests one.
+- Code page: the llama.cpp engine is downloaded with the first model (the installer stays as it was), in the version that suits the computer (CUDA 12.4 for an NVIDIA card, Vulkan for another card, otherwise the processor), which the person may change; it can be removed again.
+- Code page: downloads of the engine and of models show their progress and the time left, can be paused, and go on where they stopped.
+- Code page: a local model is loaded by its first request or with "Load", let go with "Unload" or after 15 minutes without use, and has its own settings (context, layers on the graphics card, threads). It answers the agent like any other provider, with tools.
+
+### Security
+
+- The engine archives are checked against SHA-256 sums fixed in the program and the models against the sums Hugging Face gives; a damaged file is thrown away. The engine listens only on 127.0.0.1, its web page is off, and names of models are checked so that no file is written or removed outside the folder of the models.
+
 ## [0.5.224] - 2026-12-28
 
 ### Added

@@ -70,6 +70,12 @@ pub async fn agent_stream(app: AppHandle, request: AgentRequest, on_event: Chann
     let secrets = |name: &str| secrets::read_secret(&app, name);
     match request.provider.clone().unwrap_or(Target::Anthropic) {
       Target::Anthropic => stream(&base(), &key(&app)?, &request, &cancel, &send),
+      // The engine of TypeNova: the model of the request is loaded first, and the address is its own, whatever the window says.
+      Target::Openai { id, .. } if id == "engine" => {
+        let model = request.body["model"].as_str().unwrap_or_default().to_string();
+        let (address, _using) = crate::engine::serve_for_agent(&app, &model, &cancel)?;
+        providers::openai_stream("llamacpp", &address, &secrets, &request.body, &cancel, &send)
+      }
       Target::Openai { id, url } => providers::openai_stream(&id, &url, &secrets, &request.body, &cancel, &send),
       Target::Bedrock { region, auth, profile, model } => providers::bedrock_stream(&region, &auth, &profile, &model, &secrets, &request.body, &cancel, &send),
     }
@@ -89,6 +95,7 @@ pub async fn agent_models(app: AppHandle, provider: Option<Target>) -> Result<Va
     let secrets = |name: &str| secrets::read_secret(&app, name);
     match provider.unwrap_or(Target::Anthropic) {
       Target::Anthropic => list(&base(), &*key(&app)?),
+      Target::Openai { id, .. } if id == "engine" => crate::engine::models_for_agent(&app),
       Target::Openai { id, url } => providers::openai_models(&id, &url, &secrets),
       Target::Bedrock { region, auth, profile, .. } => providers::bedrock_models(&region, &auth, &profile, &secrets),
     }

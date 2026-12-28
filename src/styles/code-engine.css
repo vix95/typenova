@@ -1,0 +1,47 @@
+/* The local models of the Code page: the window (engine-dialog.ts), the models to discover (engine-discover.ts) and the settings of a model (engine-settings-dialog.ts). */
+
+.code-engine-dialog { width: min(820px, calc(100vw - 32px)); }
+.code-engine-dialog .dialog-content { width: auto; max-height: min(88vh, 960px); overflow: auto; }
+.code-engine-dialog h3 { margin: 0; font-size: 13px; font-weight: 650; }
+.code-engine-machine { margin: 4px 0 16px; padding: 10px 12px; border-radius: 8px; background: var(--code); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.code-engine-box, .code-engine-discover { display: grid; gap: 8px; margin: 0 0 18px; }
+.code-engine-state { margin: 0; font-size: 13px; line-height: 1.5; }
+.code-engine-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.code-engine-row > select, .code-engine-row > progress { flex: 1 1 auto; min-width: 0; }
+.code-engine-row > button { flex: none; }
+.code-engine-progress { display: grid; gap: 8px; margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.code-engine-progress-words { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.code-engine-problem { margin: 0; color: var(--ui-deleted); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+
+.code-engine-models, .code-engine-repos { display: grid; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; }
+.code-engine-repos { max-height: min(44vh, 460px); overflow: auto; }
+.code-engine-models > p, .code-engine-repos > p, .code-engine-files > p { margin: 10px 8px; }
+.code-engine-model, .code-engine-file { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 8px 6px 10px; border-radius: 7px; }
+.code-engine-model:hover, .code-engine-file:hover { background: var(--hover); }
+.code-engine-model > button, .code-engine-file > button { flex: none; }
+.code-engine-file-words { display: grid; gap: 1px; flex: 1 1 auto; min-width: 0; }
+.code-engine-file-words > b { font-weight: 550; overflow-wrap: anywhere; }
+.code-engine-file-words > small { color: var(--soft); overflow-wrap: anywhere; }
+.code-engine-file.is-too-big .code-engine-file-words > small { color: var(--ui-deleted); }
+.code-engine-tag { justify-self: start; margin-top: 3px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--hover); color: var(--ink); font-size: 11.5px; font-weight: 600; }
+.code-engine-chip { flex: none; padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--soft); font-size: 12px; white-space: nowrap; }
+.code-engine-chip.is-ready { border-color: var(--accent); color: var(--ink); }
+
+.code-engine-search { display: flex; gap: 8px; min-width: 0; }
+.code-engine-search > input { flex: 1 1 auto; min-width: 0; }
+.code-engine-search > button { flex: none; }
+.code-engine-repo { display: grid; }
+.code-engine-repo-head { display: grid; gap: 1px; width: 100%; min-height: 40px; padding: 6px 10px; border-radius: 7px; text-align: left; }
+.code-engine-repo-head > b { font-weight: 550; overflow-wrap: anywhere; }
+.code-engine-repo-head > small { color: var(--soft); }
+.code-engine-repo-head:hover { background: var(--hover); }
+.code-engine-repo-head[aria-expanded="true"] { background: var(--hover); box-shadow: inset 3px 0 0 var(--accent); }
+:root[data-contrast="high"] .code-engine-repo-head[aria-expanded="true"] { outline: 1px solid var(--ink); outline-offset: -1px; }
+.code-engine-files { display: grid; gap: 2px; margin: 2px 0 6px 14px; padding-left: 8px; border-left: 1px solid var(--line); }
+
+.code-engine-settings-dialog { width: min(540px, calc(100vw - 32px)); }
+.code-engine-settings-dialog .dialog-content { width: auto; }
+.code-engine-settings-name { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.code-engine-settings { display: grid; gap: 14px; margin: 8px 0; }
+.code-engine-setting { display: grid; grid-template-columns: minmax(0, 1fr) 180px; align-items: center; gap: 4px 12px; }
+.code-engine-setting > small { grid-column: 1 / -1; line-height: 1.45; }

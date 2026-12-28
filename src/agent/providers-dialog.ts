@@ -3,6 +3,7 @@ import { langText } from "../i18n/language";
 import { el, textButton } from "../ui/element";
 import { showToast } from "../ui/toast";
 import { openActivity } from "./activity-view";
+import { openEngine } from "./engine-dialog";
 import { MODELS_EVENT, modelsFailure, modelsOf, refreshModels } from "./models";
 import { BEDROCK_SESSION_TOKEN, CODE_PROVIDERS, cleanUrl, secretNames, validProfile, validRegion, type BedrockAuth, type CodeProvider } from "./provider-list";
 import { providerMissing, providerSettings, PROVIDERS_EVENT, removeSecret, saveProviderSettings, saveSecret, secretInfo } from "./provider-settings";
@@ -110,6 +111,7 @@ function providerCard(provider: CodeProvider, updates: Update[]): HTMLElement {
   head.append(toggle, words);
   toggle.addEventListener("change", () => saveProviderSettings(provider.id, { on: toggle.checked }));
   if (provider.ownUrl) body.append(urlField(provider));
+  if (provider.id === "engine") body.append(textButton("plain-button code-provider-open", langText("Modele lokalne…", "Local models…"), () => { document.querySelector<HTMLDialogElement>(".code-providers-dialog")?.close(); openEngine(); }, "arrowDown"));
   if (provider.kind === "bedrock") body.append(bedrockFields(updates));
   else if (provider.key !== "none") {
     const key = secretField(secretNames(provider.id)[0], provider.key === "optional" ? langText("Klucz API (jeśli usługa go wymaga)", "API key (if the service asks for one)") : langText("Klucz API", "API key"));

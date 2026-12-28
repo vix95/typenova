@@ -40,6 +40,7 @@ import { branchName } from "./extras-model";
 import { hasAgentKey, installModels, knownModels, modelReady } from "./models";
 import { openModelPicker } from "./model-picker";
 import { openProviders } from "./providers-dialog";
+import { openEngine } from "./engine-dialog";
 import { openActivity } from "./activity-view";
 import { createSession, deleteSession, flushSessions, lastChoices, onSessionsChanged, openSession, rememberChoices, renameSession, rulesOf, sessionHeads, sessionsReady, setRules } from "./session-store";
 import { groupHeads, homeOf, type Choices, type Session, type SessionHead } from "./session-model";
@@ -401,8 +402,9 @@ function drawWelcome(): void {
   if (hasAgentKey()) return;
   const note = el("div", "code-note is-info");
   note.append(
-    el("p", "", langText("Do pracy potrzebny jest dostawca modeli: klucz API Claude, inna usługa w chmurze (OpenAI, OpenRouter, Mistral, Groq, Amazon Bedrock) albo model lokalny (Ollama, LM Studio, llama.cpp). Klucze są szyfrowane i zostają na tym komputerze.", "A provider of models is needed: a Claude API key, another cloud service (OpenAI, OpenRouter, Mistral, Groq, Amazon Bedrock) or a local model (Ollama, LM Studio, llama.cpp). Keys are encrypted and stay on this computer.")),
+    el("p", "", langText("Do pracy potrzebny jest dostawca modeli: klucz API Claude, inna usługa w chmurze (OpenAI, OpenRouter, Mistral, Groq, Amazon Bedrock) albo model lokalny (pobrany przez TypeNova, Ollama, LM Studio, llama.cpp). Klucze są szyfrowane i zostają na tym komputerze.", "A provider of models is needed: a Claude API key, another cloud service (OpenAI, OpenRouter, Mistral, Groq, Amazon Bedrock) or a local model (downloaded by TypeNova, Ollama, LM Studio, llama.cpp). Keys are encrypted and stay on this computer.")),
     textButton("primary", langText("Dodaj klucz API Claude", "Add the Claude API key"), () => openAiOptions()),
+    textButton("", langText("Modele lokalne…", "Local models…"), openEngine),
     textButton("", langText("Inni dostawcy…", "Other providers…"), openProviders),
   );
   welcome.append(note);

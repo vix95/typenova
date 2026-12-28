@@ -13,6 +13,7 @@ import { knownModels } from "./models";
 import { MODES, type Mode } from "./permission-model";
 import { providerById, providerName } from "./provider-list";
 import { openProviders } from "./providers-dialog";
+import { openEngine } from "./engine-dialog";
 import { openSampling, samplingTaken, samplingWords } from "./sampling-dialog";
 import type { Choices } from "./session-model";
 import { taskOffers } from "./task-mention";
@@ -78,6 +79,7 @@ function modelItems(host: ComposerHost): (MenuItem | null)[] {
     null,
     { label: all.length > shown.length ? langText(`Wszystkie modele (${all.length})…`, `All models (${all.length})…`) : langText("Szukaj modelu…", "Search for a model…"), run: () => openModelPicker(now, item => chooseModel(host, item)) },
     { label: langText("Dostawcy modeli…", "Model providers…"), run: openProviders },
+    { label: langText("Modele lokalne…", "Local models…"), run: openEngine },
   ];
 }
 
